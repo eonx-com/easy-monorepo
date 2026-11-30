@@ -3,7 +3,9 @@ declare(strict_types=1);
 
 namespace EonX\EasyPagination\Tests\Unit\Bundle;
 
+use EonX\EasyPagination\Exception\InvalidPageDefaultException;
 use EonX\EasyPagination\Exception\InvalidPerPageDefaultException;
+use EonX\EasyPagination\Exception\InvalidPerPageMaxException;
 use EonX\EasyPagination\Provider\PaginationConfigProviderInterface;
 use EonX\EasyPagination\Provider\PaginationProviderInterface;
 use EonX\EasyPagination\Resolver\DefaultPaginationResolver;
@@ -11,8 +13,6 @@ use EonX\EasyPagination\Resolver\FromHttpFoundationRequestPaginationResolver;
 use EonX\EasyPagination\Tests\Stub\Kernel\KernelStub;
 use EonX\EasyPagination\Tests\Unit\AbstractUnitTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\Attributes\TestWith;
-use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\HttpFoundation\Request;
 
 final class EasyPaginationBundleTest extends AbstractUnitTestCase
@@ -50,6 +50,36 @@ final class EasyPaginationBundleTest extends AbstractUnitTestCase
         ];
     }
 
+    /**
+     * @see testItThrowsOnValuesBelowOne
+     */
+    public static function provideValuesBelowOne(): iterable
+    {
+        yield 'page_default 0' => [
+            'config' => 'page_perPage_0_15.php',
+            'exception' => InvalidPageDefaultException::class,
+            'message' => 'The default page must be at least 1, 0 given.',
+        ];
+
+        yield 'per_page_default 0' => [
+            'config' => 'page_perPage_1_0.php',
+            'exception' => InvalidPerPageDefaultException::class,
+            'message' => 'The default page size must be at least 1, 0 given.',
+        ];
+
+        yield 'per_page_default 0 from env' => [
+            'config' => 'page_perPage_1_env_0.php',
+            'exception' => InvalidPerPageDefaultException::class,
+            'message' => 'The default page size must be at least 1, 0 given.',
+        ];
+
+        yield 'per_page_max 0' => [
+            'config' => 'page_perPage_1_15_max_0.php',
+            'exception' => InvalidPerPageMaxException::class,
+            'message' => 'The maximum page size must be at least 1 or null, 0 given.',
+        ];
+    }
+
     public function testItResolvesPerPageDefaultFromEnv(): void
     {
         $kernel = new KernelStub(__DIR__ . '/../../Fixture/config/page_perPage_1_env_30.php');
@@ -61,31 +91,17 @@ final class EasyPaginationBundleTest extends AbstractUnitTestCase
         self::assertSame(30, $config->getPerPageDefault());
     }
 
-    #[TestWith(['page_perPage_0_15.php', 'page_default'])]
-    #[TestWith(['page_perPage_1_0.php', 'per_page_default'])]
-    public function testItThrowsOnDefaultsBelowOne(string $config, string $node): void
+    /**
+     * @param class-string<\Throwable> $exception
+     */
+    #[DataProvider('provideValuesBelowOne')]
+    public function testItThrowsOnValuesBelowOne(string $config, string $exception, string $message): void
     {
         $kernel = new KernelStub(__DIR__ . '/../../Fixture/config/' . $config);
-
-        $this->expectException(InvalidConfigurationException::class);
-        $this->expectExceptionMessage(\sprintf(
-            'The value 0 is too small for path "easy_pagination.pagination.%s". Should be greater than or equal to 1',
-            $node
-        ));
-
-        $kernel->boot();
-    }
-
-    /**
-     * Symfony does not check min() on env placeholders, so the config provider rejects the value at runtime
-     */
-    public function testItThrowsOnPerPageDefaultFromEnvBelowOne(): void
-    {
-        $kernel = new KernelStub(__DIR__ . '/../../Fixture/config/page_perPage_1_env_0.php');
         $kernel->boot();
 
-        $this->expectException(InvalidPerPageDefaultException::class);
-        $this->expectExceptionMessage('The default page size must be at least 1, 0 given.');
+        $this->expectException($exception);
+        $this->expectExceptionMessage($message);
 
         $kernel->getContainer()
             ->get(PaginationConfigProviderInterface::class);
