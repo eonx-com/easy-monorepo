@@ -6,6 +6,7 @@ namespace EonX\EasySwoole\Tests\Unit\Bundle\CompilerPass;
 use EonX\EasySwoole\Bundle\CompilerPass\SymfonyServicesResetCompilerPass;
 use EonX\EasySwoole\Common\Resetter\SymfonyServicesAppStateResetter;
 use EonX\EasySwoole\Tests\Unit\AbstractUnitTestCase;
+use stdClass;
 use Symfony\Component\DependencyInjection\Argument\IteratorArgument;
 use Symfony\Component\DependencyInjection\Compiler\CheckAliasValidityPass;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -14,7 +15,6 @@ use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\DependencyInjection\ServicesResetter;
 use Symfony\Component\HttpKernel\DependencyInjection\ServicesResetter as HttpKernelServicesResetter;
 use Symfony\Component\HttpKernel\DependencyInjection\ServicesResetterInterface;
-use stdClass;
 
 final class SymfonyServicesResetCompilerPassTest extends AbstractUnitTestCase
 {
