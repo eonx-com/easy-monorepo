@@ -13,6 +13,8 @@ final class SymfonyServicesResetCompilerPass implements CompilerPassInterface
 {
     private const string SERVICES_RESETTER = 'services_resetter';
 
+    private const string TAG_TRACKED_FOR_RESET = 'container.tracked_for_reset';
+
     public function process(ContainerBuilder $container): void
     {
         $symfonyServicesAppStateResetter = $container->getDefinition(SymfonyServicesAppStateResetter::class);
@@ -24,7 +26,7 @@ final class SymfonyServicesResetCompilerPass implements CompilerPassInterface
         }
 
         $servicesResetter = $container->getDefinition(self::SERVICES_RESETTER);
-        $this->removeCachePools($servicesResetter);
+        $this->removeCachePools($container, $servicesResetter);
 
         // It is important to call `setArguments` instead of `setArgument` here
         $symfonyServicesAppStateResetter->setArguments([
@@ -37,10 +39,18 @@ final class SymfonyServicesResetCompilerPass implements CompilerPassInterface
     }
 
     /**
-     * Removes the cache pools from the arguments set by ResettableServicePass, so they persist between requests.
+     * Removes the cache pools from what ResettableServicePass collected, so they persist between requests.
      */
-    private function removeCachePools(Definition $servicesResetter): void
+    private function removeCachePools(ContainerBuilder $container, Definition $servicesResetter): void
     {
+        // Since Symfony 8.2, non-shared services are reset through this tag instead of the resetter arguments
+        foreach (\array_keys($container->findTaggedServiceIds(self::TAG_TRACKED_FOR_RESET)) as $serviceId) {
+            if ($this->shouldReset($serviceId) === false) {
+                $container->getDefinition($serviceId)
+                    ->clearTag(self::TAG_TRACKED_FOR_RESET);
+            }
+        }
+
         $arguments = $servicesResetter->getArguments();
         $resettableServices = $arguments[0] ?? null;
 

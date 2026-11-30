@@ -14,6 +14,7 @@ use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\DependencyInjection\ServicesResetter;
 use Symfony\Component\HttpKernel\DependencyInjection\ServicesResetter as HttpKernelServicesResetter;
 use Symfony\Component\HttpKernel\DependencyInjection\ServicesResetterInterface;
+use stdClass;
 
 final class SymfonyServicesResetCompilerPassTest extends AbstractUnitTestCase
 {
@@ -50,6 +51,32 @@ final class SymfonyServicesResetCompilerPassTest extends AbstractUnitTestCase
         self::assertSame(self::getServicesResetterClass(), $innerServicesResetter->getClass());
         self::assertSame(['app.service'], \array_keys($innerResettableServices->getValues()));
         self::assertSame(['app.service' => 'reset'], $innerServicesResetter->getArgument(1));
+    }
+
+    public function testItRemovesNonSharedCachePoolsFromResetTracking(): void
+    {
+        $container = new ContainerBuilder();
+        $container->setDefinition(
+            SymfonyServicesAppStateResetter::class,
+            new Definition(SymfonyServicesAppStateResetter::class)
+        );
+        $container->setDefinition(
+            'services_resetter',
+            new Definition(self::getServicesResetterClass(), [new IteratorArgument([]), []])
+        );
+        foreach (['app.service', 'cache.app', 'cache_pool', 'app.cache', 'app_cache'] as $serviceId) {
+            $container->setDefinition($serviceId, new Definition(stdClass::class))
+                ->setShared(false)
+                ->addTag('container.tracked_for_reset', ['method' => ['reset', false, null]]);
+        }
+
+        new SymfonyServicesResetCompilerPass()
+            ->process($container);
+
+        self::assertSame(
+            ['app.service'],
+            \array_keys($container->findTaggedServiceIds('container.tracked_for_reset'))
+        );
     }
 
     public function testItReplacesServicesResetterWithValidInterfaceAlias(): void
