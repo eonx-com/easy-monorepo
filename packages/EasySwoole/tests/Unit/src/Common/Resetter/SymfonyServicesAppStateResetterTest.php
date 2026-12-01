@@ -52,13 +52,14 @@ final class SymfonyServicesAppStateResetterTest extends AbstractUnitTestCase
         self::assertSame(1, $servicesResetter->getResetCount());
     }
 
-    public function testResetStateDoesNothingWithoutServicesResetter(): void
+    public function testResetStateResetsServicesResetter(): void
     {
-        $sut = new SymfonyServicesAppStateResetter();
-
-        $this->expectNotToPerformAssertions();
+        $servicesResetter = new ServicesResetterStub();
+        $sut = new SymfonyServicesAppStateResetter($servicesResetter);
 
         $sut->resetState();
+
+        self::assertSame(1, $servicesResetter->getResetCount());
     }
 
     #[RequiresMethod(ShutdownInterface::class, 'reset')]

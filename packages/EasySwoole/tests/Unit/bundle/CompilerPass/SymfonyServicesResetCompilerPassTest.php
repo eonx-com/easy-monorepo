@@ -86,11 +86,12 @@ final class SymfonyServicesResetCompilerPassTest extends AbstractUnitTestCase
             'services_resetter',
             new Definition(self::getServicesResetterClass(), [new IteratorArgument([]), []])
         );
-        foreach (['app.cache_warmer', $cachePoolId] as $serviceId) {
-            $container->setDefinition($serviceId, new Definition(stdClass::class))
-                ->setShared(false)
-                ->addTag('container.tracked_for_reset', ['method' => ['reset', false, null]]);
-        }
+        $container->setDefinition('app.cache_warmer', new Definition(stdClass::class))
+            ->setShared(false)
+            ->addTag('container.tracked_for_reset', ['method' => ['reset', false, null]]);
+        $container->setDefinition($cachePoolId, new Definition(stdClass::class))
+            ->setShared(false)
+            ->addTag('container.tracked_for_reset', ['method' => ['reset', false, null]]);
 
         new SymfonyServicesResetCompilerPass()
             ->process($container);
