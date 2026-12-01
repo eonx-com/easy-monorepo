@@ -7,5 +7,15 @@ use Symfony\Contracts\Service\ResetInterface;
 
 final class ServicesResetterStub implements ResetInterface
 {
-    public function reset(): void {}
+    private int $resetCount = 0;
+
+    public function getResetCount(): int
+    {
+        return $this->resetCount;
+    }
+
+    public function reset(): void
+    {
+        $this->resetCount++;
+    }
 }

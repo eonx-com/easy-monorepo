@@ -494,6 +494,9 @@ Laravel:
   `EasySwooleRunner` passes the kernel debug flag. When it is off and EasyErrorHandler is not available, the runner
   writes the error details to the output.
 - The TLS private key file written from the `PRIVATE_KEY_PEM` env var gets mode `0600`.
+- `SymfonyServicesAppStateResetter` wraps the Symfony `services_resetter` instead of reading its arguments. Its
+  constructor is `(?ResetInterface $servicesResetter = null, ?int $priority = null)`, and `shouldReset()` is removed:
+  `SymfonyServicesResetCompilerPass` removes the cache pools from the wrapped resetter at compile time.
 
 ### EasyTest
 
