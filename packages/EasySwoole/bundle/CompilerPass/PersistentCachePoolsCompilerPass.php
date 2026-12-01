@@ -5,6 +5,7 @@ namespace EonX\EasySwoole\Bundle\CompilerPass;
 
 use EonX\EasySwoole\Common\Resetter\SymfonyServicesAppStateResetter;
 use Psr\Cache\CacheItemPoolInterface;
+use Psr\SimpleCache\CacheInterface as SimpleCacheInterface;
 use Symfony\Component\DependencyInjection\ChildDefinition;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -16,6 +17,11 @@ use Symfony\Component\DependencyInjection\Definition;
  */
 final class PersistentCachePoolsCompilerPass implements CompilerPassInterface
 {
+    private const array CACHE_INTERFACES = [
+        CacheItemPoolInterface::class,
+        SimpleCacheInterface::class,
+    ];
+
     private const string CACHE_POOL_TAG = 'cache.pool';
 
     private const string CACHE_TAGGABLE_TAG = 'cache.taggable';
@@ -48,15 +54,25 @@ final class PersistentCachePoolsCompilerPass implements CompilerPassInterface
     }
 
     /**
-     * Cache adapters registered as plain autoconfigured services have the "kernel.reset" tag, but no "cache.pool" tag.
+     * Caches registered as plain autoconfigured services have the "kernel.reset" tag, but no "cache.pool" tag. A PSR-16
+     * cache wrapping a pool resets the pool when it is reset.
      */
-    private function hasCacheItemPoolClass(ContainerBuilder $container, Definition $definition): bool
+    private function hasCacheClass(ContainerBuilder $container, Definition $definition): bool
     {
         $class = $container->getParameterBag()
             ->resolveValue($definition->getClass());
         $reflectionClass = \is_string($class) ? $container->getReflectionClass($class, false) : null;
 
-        return $reflectionClass?->implementsInterface(CacheItemPoolInterface::class) === true;
+        if ($reflectionClass === null) {
+            return false;
+        }
+
+        // The psr/simple-cache package is optional
+        return \array_any(
+            self::CACHE_INTERFACES,
+            static fn(string $cacheInterface): bool => \interface_exists($cacheInterface)
+                && $reflectionClass->implementsInterface($cacheInterface)
+        );
     }
 
     private function isCachePool(ContainerBuilder $container, Definition $definition): bool
@@ -67,7 +83,7 @@ final class PersistentCachePoolsCompilerPass implements CompilerPassInterface
 
         // Walk up the parents, as since Symfony 8.2 the adapters of a chain pool inherit the tag from their parent only
         for ($current = $definition; $current !== null; $current = $this->findParent($container, $current)) {
-            if ($current->hasTag(self::CACHE_POOL_TAG) || $this->hasCacheItemPoolClass($container, $current)) {
+            if ($current->hasTag(self::CACHE_POOL_TAG) || $this->hasCacheClass($container, $current)) {
                 return true;
             }
         }

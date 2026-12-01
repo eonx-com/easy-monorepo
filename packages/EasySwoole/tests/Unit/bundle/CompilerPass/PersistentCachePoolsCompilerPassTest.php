@@ -15,6 +15,7 @@ use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\Cache\CacheBundle;
 use Symfony\Component\Cache\DependencyInjection\CachePoolPass;
+use Symfony\Component\Cache\Psr16Cache;
 use Symfony\Component\DependencyInjection\ChildDefinition;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\Compiler\ResettableServicePass;
@@ -46,6 +47,12 @@ final class PersistentCachePoolsCompilerPassTest extends AbstractUnitTestCase
             'serviceId' => 'app.array_adapter',
             'definitions' => [
                 'app.array_adapter' => new Definition(ArrayAdapter::class),
+            ],
+        ];
+        yield 'PSR-16 cache' => [
+            'serviceId' => 'app.psr16_cache',
+            'definitions' => [
+                'app.psr16_cache' => new Definition(Psr16Cache::class),
             ],
         ];
         yield 'cache adapter with the class from a parameter' => [
@@ -115,39 +122,6 @@ final class PersistentCachePoolsCompilerPassTest extends AbstractUnitTestCase
                 'app.child' => new ChildDefinition('app.parent'),
             ],
         ];
-    }
-
-    public function testCachePoolsKeepItemsWhenServicesAreReset(): void
-    {
-        $kernel = new FrameworkKernelStub(
-            __DIR__ . '/../../../../var',
-            [__DIR__ . '/../../../Fixture/config/cache_pools.php'],
-            [new EasySwooleBundle()]
-        );
-        $kernel->boot();
-        $container = $kernel->getContainer();
-        foreach (self::PERSISTENT_CACHE_POOLS as $cachePoolId) {
-            /** @var \Psr\Cache\CacheItemPoolInterface $cachePool */
-            $cachePool = $container->get($cachePoolId);
-            $cachePool->save($cachePool->getItem(self::CACHE_ITEM_KEY)->set('value'));
-        }
-        /** @var \EonX\EasySwoole\Tests\Stub\Resetter\ServicesResetterStub $service */
-        $service = $container->get('app.cache');
-        /** @var \Symfony\Contracts\Service\ResetInterface $sut */
-        $sut = $container->get('services_resetter');
-
-        $sut->reset();
-
-        foreach (self::PERSISTENT_CACHE_POOLS as $cachePoolId) {
-            /** @var \Psr\Cache\CacheItemPoolInterface $cachePool */
-            $cachePool = $container->get($cachePoolId);
-            self::assertTrue(
-                $cachePool->hasItem(self::CACHE_ITEM_KEY),
-                \sprintf('Cache pool "%s" must not be reset between requests.', $cachePoolId)
-            );
-        }
-        // Services that are not cache pools are reset, whatever their id
-        self::assertSame(1, $service->getResetCount());
     }
 
     /**
@@ -240,6 +214,46 @@ final class PersistentCachePoolsCompilerPassTest extends AbstractUnitTestCase
                 ->getBeforeOptimizationPasses()
         );
         self::assertSame($expectedPassOrder, \array_values(\array_intersect($passes, $expectedPassOrder)));
+    }
+
+    public function testServicesResetterDoesNotResetCachePools(): void
+    {
+        $kernel = new FrameworkKernelStub(
+            __DIR__ . '/../../../../var',
+            [__DIR__ . '/../../../Fixture/config/cache_pools.php'],
+            [new EasySwooleBundle()]
+        );
+        $kernel->boot();
+        $container = $kernel->getContainer();
+        foreach (self::PERSISTENT_CACHE_POOLS as $cachePoolId) {
+            /** @var \Psr\Cache\CacheItemPoolInterface $cachePool */
+            $cachePool = $container->get($cachePoolId);
+            $cachePool->save($cachePool->getItem(self::CACHE_ITEM_KEY)->set('value'));
+        }
+        /** @var \Psr\SimpleCache\CacheInterface $psr16Cache */
+        $psr16Cache = $container->get('app.psr16_cache');
+        $psr16Cache->set(self::CACHE_ITEM_KEY, 'value');
+        /** @var \EonX\EasySwoole\Tests\Stub\Resetter\ServicesResetterStub $service */
+        $service = $container->get('app.cache');
+        /** @var \Symfony\Contracts\Service\ResetInterface $sut */
+        $sut = $container->get('services_resetter');
+
+        $sut->reset();
+
+        foreach (self::PERSISTENT_CACHE_POOLS as $cachePoolId) {
+            /** @var \Psr\Cache\CacheItemPoolInterface $cachePool */
+            $cachePool = $container->get($cachePoolId);
+            self::assertTrue(
+                $cachePool->hasItem(self::CACHE_ITEM_KEY),
+                \sprintf('Cache pool "%s" must not be reset between requests.', $cachePoolId)
+            );
+        }
+        self::assertTrue(
+            $psr16Cache->has(self::CACHE_ITEM_KEY),
+            'PSR-16 cache "app.psr16_cache" must not be reset between requests.'
+        );
+        // Services that are not cache pools are reset, whatever their id
+        self::assertSame(1, $service->getResetCount());
     }
 
     /**

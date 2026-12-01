@@ -108,6 +108,7 @@
         "phpspec/prophecy-phpunit": "^2.0",
         "phpstan/phpstan": "^1.11",
         "psr-discovery/discovery": "^1.0.2",
+        "psr/simple-cache": "^3.0",
         "symfony/amazon-sqs-messenger": "^7.4 || ^8.0",
         "symfony/browser-kit": "^7.4 || ^8.0",
         "symfony/clock": "^7.4 || ^8.0",
