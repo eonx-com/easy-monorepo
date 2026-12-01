@@ -13,10 +13,14 @@ final class SymfonyServicesResetCompilerPass implements CompilerPassInterface
 {
     private const string SERVICES_RESETTER = 'services_resetter';
 
-    private const string TAG_TRACKED_FOR_RESET = 'container.tracked_for_reset';
+    private const string TRACKED_FOR_RESET_TAG = 'container.tracked_for_reset';
 
     public function process(ContainerBuilder $container): void
     {
+        if ($container->hasDefinition(SymfonyServicesAppStateResetter::class) === false) {
+            return;
+        }
+
         $symfonyServicesAppStateResetter = $container->getDefinition(SymfonyServicesAppStateResetter::class);
 
         if ($container->hasDefinition(self::SERVICES_RESETTER) === false) {
@@ -43,11 +47,11 @@ final class SymfonyServicesResetCompilerPass implements CompilerPassInterface
      */
     private function removeCachePools(ContainerBuilder $container, Definition $servicesResetter): void
     {
-        // Since Symfony 8.2, non-shared services are reset through this tag instead of the resetter arguments
-        foreach (\array_keys($container->findTaggedServiceIds(self::TAG_TRACKED_FOR_RESET)) as $serviceId) {
+        // Since Symfony 8.1, non-shared services are reset through this tag instead of the resetter arguments
+        foreach (\array_keys($container->findTaggedServiceIds(self::TRACKED_FOR_RESET_TAG)) as $serviceId) {
             if ($this->shouldReset($serviceId) === false) {
                 $container->getDefinition($serviceId)
-                    ->clearTag(self::TAG_TRACKED_FOR_RESET);
+                    ->clearTag(self::TRACKED_FOR_RESET_TAG);
             }
         }
 
@@ -73,9 +77,6 @@ final class SymfonyServicesResetCompilerPass implements CompilerPassInterface
 
     private function shouldReset(string $serviceId): bool
     {
-        return \str_starts_with($serviceId, 'cache.') === false
-            && \str_starts_with($serviceId, 'cache_') === false
-            && \str_ends_with($serviceId, '.cache') === false
-            && \str_ends_with($serviceId, '_cache') === false;
+        return \preg_match('/^cache[._]|[._]cache$/', $serviceId) !== 1;
     }
 }

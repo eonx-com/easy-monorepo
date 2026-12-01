@@ -1,50 +1,74 @@
 <?php
 declare(strict_types=1);
 
-namespace EonX\EasySwoole\Tests\Unit\src\Common\Resetter;
+namespace EonX\EasySwoole\Tests\Unit\Common\Resetter;
 
 use EonX\EasySwoole\Common\Resetter\SymfonyServicesAppStateResetter;
 use EonX\EasySwoole\Tests\Stub\Resetter\ServicesResetterStub;
 use EonX\EasySwoole\Tests\Stub\Resetter\ShutdownServicesResetterStub;
 use EonX\EasySwoole\Tests\Unit\AbstractUnitTestCase;
+use PHPUnit\Framework\Attributes\RequiresMethod;
 use Symfony\Contracts\Service\ShutdownInterface;
 
 final class SymfonyServicesAppStateResetterTest extends AbstractUnitTestCase
 {
-    public function testItDoesNothingWithoutServicesResetter(): void
+    public function testResetDoesNothingWithoutServicesResetter(): void
     {
         $sut = new SymfonyServicesAppStateResetter();
 
-        $sut->resetState();
-        $sut->reset(true);
+        $this->expectNotToPerformAssertions();
 
-        self::assertSame(0, $sut->getPriority());
+        $sut->reset(true);
     }
 
-    public function testItForwardsShutdownToServicesResetter(): void
+    #[RequiresMethod(ShutdownInterface::class, 'reset')]
+    public function testResetForwardsShutdownToServicesResetter(): void
     {
-        if (\interface_exists(ShutdownInterface::class) === false) {
-            self::markTestSkipped('ShutdownInterface is not available in the installed symfony/service-contracts.');
-        }
-
         $servicesResetter = new ShutdownServicesResetterStub();
         $sut = new SymfonyServicesAppStateResetter($servicesResetter);
 
-        $sut->resetState();
         $sut->reset(true);
 
-        self::assertSame([false, true], $servicesResetter->getCalls());
+        self::assertSame([true], $servicesResetter->getCalls());
     }
 
-    public function testItResetsServicesResetter(): void
+    public function testResetResetsServicesResetter(): void
     {
         $servicesResetter = new ServicesResetterStub();
         $sut = new SymfonyServicesAppStateResetter($servicesResetter);
 
-        $sut->resetState();
         $sut->reset();
+
+        self::assertSame(1, $servicesResetter->getResetCount());
+    }
+
+    public function testResetResetsServicesResetterWithoutShutdownSupportOnShutdown(): void
+    {
+        $servicesResetter = new ServicesResetterStub();
+        $sut = new SymfonyServicesAppStateResetter($servicesResetter);
+
         $sut->reset(true);
 
-        self::assertSame(3, $servicesResetter->getResetCount());
+        self::assertSame(1, $servicesResetter->getResetCount());
+    }
+
+    public function testResetStateDoesNothingWithoutServicesResetter(): void
+    {
+        $sut = new SymfonyServicesAppStateResetter();
+
+        $this->expectNotToPerformAssertions();
+
+        $sut->resetState();
+    }
+
+    #[RequiresMethod(ShutdownInterface::class, 'reset')]
+    public function testResetStateResetsServicesResetterWithoutShutdown(): void
+    {
+        $servicesResetter = new ShutdownServicesResetterStub();
+        $sut = new SymfonyServicesAppStateResetter($servicesResetter);
+
+        $sut->resetState();
+
+        self::assertSame([false], $servicesResetter->getCalls());
     }
 }
