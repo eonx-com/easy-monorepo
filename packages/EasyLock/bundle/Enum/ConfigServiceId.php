@@ -9,5 +9,7 @@ enum ConfigServiceId: string
 
     case LockFactory = 'easy_lock.lock_factory';
 
+    case MessengerLockContentionRetryStrategy = 'easy_lock.messenger.lock_contention_retry_strategy';
+
     case Store = 'easy_lock.store';
 }

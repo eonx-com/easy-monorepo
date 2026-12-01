@@ -88,7 +88,8 @@ When another process holds the lock, the result depends on the `retry` value of 
     (for example a custom SQS handler) and listeners of `WorkerMessageHandledEvent`. The code that sent the message
     to the transport does not get this envelope
 - `retry` is `true`: the middleware throws `EonX\EasyLock\Common\Exception\ShouldRetryException`. The retry
-  strategy of the transport decides if the message is retried. No log record is written by the middleware.
+  strategy of the transport decides if the message is retried. No log record is written by the middleware. To retry
+  such messages with a separate retry limit, see the "Lock contention retries" section below.
 
 Removing the message is correct only when the process that holds the lock does the same work, for example when the
 transport delivers the same message two times. If different messages use the same lock resource, the work of the
@@ -124,6 +125,119 @@ process is killed, the Lambda function times out), the lock stays until the TTL 
 - Make it shorter than the time after which the transport delivers an unacknowledged message again: the visibility
   timeout for SQS, `redeliver_timeout` for the Doctrine transport. If the TTL is longer, the next delivery after a
   worker failure finds the old lock and the message is removed without being handled.
+
+###### Lock contention retries
+
+By default, a message that throws `ShouldRetryException` is retried by the retry strategy of the transport. The wait
+for a lock and real errors then use the same retry count: a message that waits for a lock several times has fewer
+retries left for real errors, and the short delays of the default strategy can send it to the failure transport
+while the lock is still held.
+
+You can give lock contention its own retry limit and delays:
+
+```php
+// config/packages/easy_lock.php
+namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+return static function (ContainerConfigurator $containerConfigurator): void {
+    $containerConfigurator->extension('easy_lock', [
+        'messenger' => [
+            'middleware' => [
+                'lock_contention_retry' => [
+                    'enabled' => true,
+                    // The values below are the defaults
+                    'max_retries' => 13,
+                    'delay' => 5000, // milliseconds
+                    'multiplier' => 2,
+                    'max_delay' => 600000, // milliseconds
+                    'jitter' => 0.1,
+                ],
+            ],
+        ],
+    ]);
+};
+```
+
+When this option is enabled and a message consumed by a worker throws `ShouldRetryException`, the middleware:
+
+- sends the message again to the transport it came from, with a delay and with
+  `EonX\EasyLock\Messenger\Stamp\LockContentionRetryStamp`, which holds the number of lock contention retries. The
+  `RedeliveryStamp` retry count is not changed, so the retries for real errors stay available
+- writes a log record with the `lock_not_acquired_log_level` level and adds `LockNotAcquiredStamp` to the returned
+  envelope. The worker acknowledges the original message. No error is reported
+- throws `EonX\EasyLock\Messenger\Exception\LockContentionRetriesExhaustedException` when the message used all its
+  lock contention retries. This exception is unrecoverable: the message is not retried and goes to the failure
+  transport, where you can retry it manually
+
+With the default values the message waits for the lock for about 70 minutes in total.
+
+This also applies when a handler acquires a lock with `LockerInterface::processWithLock()` and `retry` is `true`,
+and all the handlers that failed did so with `ShouldRetryException`. Handlers that already handled the message are
+not called again.
+
+The middleware does not use the lock contention retry, and throws the exception as before, when:
+
+- the message is a batch item of `eonx-com/easy-batch`, which has its own logic for items that are not handled
+- the message is retried from the failure transport
+- the transport of the message is not known or cannot send messages
+
+Limitations:
+
+- Only lock data with `retry: true` throws `ShouldRetryException`. Messages with `retry: false` are still removed
+  from the transport when the lock is busy.
+- Do not enable this option for Amazon SQS FIFO queues. They do not support a delay per message, so the retries
+  happen immediately and the retry limit is used in seconds.
+- The message for retry is a new message in the transport. When the application counts the retries for real errors
+  from the receive count of the transport (for example the SQS handler of `eonx-com/easy-serverless`), this count
+  starts again.
+- The message is sent for retry before the original message is acknowledged. If the acknowledgement fails, the
+  transport delivers the original message again, like with the standard retry of Symfony Messenger.
+
+###### Refreshing locks on keepalive
+
+A handler that runs longer than the lock TTL loses its lock. `messenger:consume --keepalive` keeps the current
+message alive in the transport while the handler runs, but it does not refresh the lock. Enable this option to
+refresh, on the same alarm signal, all the locks that `LockerInterface::processWithLock()` holds in the worker
+process:
+
+```php
+// config/packages/easy_lock.php
+namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+return static function (ContainerConfigurator $containerConfigurator): void {
+    $containerConfigurator->extension('easy_lock', [
+        'refresh_locks_on_keepalive' => true,
+    ]);
+};
+```
+
+Each refresh sets the expiration of the lock to its TTL again, so a short TTL is enough for a long handler. If a
+refresh fails, a `warning` record is written to the `lock` channel and the handler continues.
+
+Requirements:
+
+- `symfony/console` and the `pcntl` extension must be installed, and the worker must run with `--keepalive`. Without
+  the alarm signal nothing is refreshed, for example in AWS Lambda.
+- The keepalive interval must be shorter than the lock TTL.
+- The transport must support keepalive. For Amazon SQS set `visibility_timeout` in the transport options, and set
+  `buffer_size` to `1`: keepalive covers only the message that is being handled, and the other messages in the
+  buffer become visible again.
+
+Be careful with the lock store connection. The refresh runs in the signal handler on the connection of the lock
+store. When this is the connection that the handler uses, and the handler is inside a database transaction:
+
+- the refresh is part of this transaction. It is rolled back with it, and it fails if the transaction is already
+  aborted
+- the lock row stays locked until the transaction ends, so another process that tries to acquire this lock waits
+  instead of failing immediately
+
+To avoid this, use a dedicated connection for the lock store (the `connection` option or the `easy_lock.connection`
+service).
+
+If a lock is already expired when it is refreshed, Symfony releases it and the refresh fails. The handler continues
+without the lock, so keep the keepalive interval well below the TTL.
+
+This option is available only for the Symfony bundle.
 
 [1]: https://getcomposer.org/
 [2]: https://symfony.com/doc/current/components/lock.html

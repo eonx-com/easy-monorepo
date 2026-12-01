@@ -16,5 +16,9 @@ return static function (ContainerConfigurator $container): void {
     $services
         ->set(ProcessWithLockMiddleware::class)
         ->arg('$lockNotAcquiredLogLevel', param(ConfigParam::MessengerMiddlewareLockNotAcquiredLogLevel->value))
+        // Set explicitly, so autowiring does not inject the service container. Both are replaced when
+        // the lock contention retry is enabled
+        ->arg('$senderLocator', null)
+        ->arg('$lockContentionRetryStrategy', null)
         ->tag('monolog.logger', ['channel' => BundleParam::LogChannel->value]);
 };

@@ -8,6 +8,7 @@ use Doctrine\DBAL\Driver\PDO\Exception as PdoException;
 use EonX\EasyAsync\Common\Exception\ShouldKillWorkerExceptionInterface;
 use EonX\EasyLock\Common\Exception\LockAcquiringException;
 use EonX\EasyLock\Common\Exception\ShouldRetryException;
+use EonX\EasyLock\Common\Registry\AcquiredLockRegistry;
 use EonX\EasyLock\Common\ValueObject\LockData;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -22,6 +23,7 @@ final class Locker implements LockerInterface
         private readonly PersistingStoreInterface $store,
         private readonly LoggerInterface $logger = new NullLogger(),
         private ?LockFactory $lockFactory = null,
+        private readonly ?AcquiredLockRegistry $acquiredLockRegistry = null,
     ) {
     }
 
@@ -56,15 +58,18 @@ final class Locker implements LockerInterface
         if ($lockAcquired === false) {
             // Throw exception to indicate we want ot retry
             if ($lockData->shouldRetry()) {
-                throw new ShouldRetryException(\sprintf('Should retry "%s"', $lockData->getResource()));
+                throw ShouldRetryException::forLockData($lockData);
             }
 
             return null;
         }
 
+        $this->acquiredLockRegistry?->add($lock, $lockData->getResource());
+
         try {
             return $func();
         } finally {
+            $this->acquiredLockRegistry?->remove($lock);
             $lock->release();
         }
     }

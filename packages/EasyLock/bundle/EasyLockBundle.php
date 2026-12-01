@@ -4,9 +4,12 @@ declare(strict_types=1);
 namespace EonX\EasyLock\Bundle;
 
 use EonX\EasyLock\Bundle\CompilerPass\RegisterLockStoreServiceCompilerPass;
+use EonX\EasyLock\Bundle\CompilerPass\RegisterMessengerSenderLocatorCompilerPass;
 use EonX\EasyLock\Bundle\CompilerPass\ReorderMessengerMiddlewareCompilerPass;
 use EonX\EasyLock\Bundle\Enum\ConfigParam;
+use LogicException;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
+use Symfony\Component\Console\Event\ConsoleSignalEvent;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
@@ -22,6 +25,7 @@ final class EasyLockBundle extends AbstractBundle
     {
         $container
             ->addCompilerPass(new RegisterLockStoreServiceCompilerPass())
+            ->addCompilerPass(new RegisterMessengerSenderLocatorCompilerPass())
             // -9 to run before easy-async and easy-batch so middleware is after
             // @todo change to -10 in 7.0 to allow adding more middleware in the middle
             ->addCompilerPass(new ReorderMessengerMiddlewareCompilerPass(), priority: -9);
@@ -42,6 +46,16 @@ final class EasyLockBundle extends AbstractBundle
 
         if ($this->isBundleEnabled('DoctrineBundle', $builder)) {
             $container->import('config/doctrine.php');
+        }
+
+        if ($config['refresh_locks_on_keepalive']) {
+            if (\class_exists(ConsoleSignalEvent::class) === false) {
+                throw new LogicException(
+                    'The "easy_lock.refresh_locks_on_keepalive" option requires the "symfony/console" package.'
+                );
+            }
+
+            $container->import('config/console.php');
         }
 
         $this->registerMessengerConfiguration($config, $container, $builder);
@@ -78,6 +92,23 @@ final class EasyLockBundle extends AbstractBundle
                 $config['messenger']['middleware']['lock_not_acquired_log_level']
             );
 
+        $retryConfig = $config['messenger']['middleware']['lock_contention_retry'];
+        $parameters = $container->parameters();
+        $parameters->set(ConfigParam::LockContentionRetryEnabled->value, $retryConfig['enabled']);
+
         $container->import('config/messenger_middleware.php');
+
+        if ($retryConfig['enabled'] === false) {
+            return;
+        }
+
+        $parameters
+            ->set(ConfigParam::LockContentionRetryDelay->value, $retryConfig['delay'])
+            ->set(ConfigParam::LockContentionRetryJitter->value, $retryConfig['jitter'])
+            ->set(ConfigParam::LockContentionRetryMaxDelay->value, $retryConfig['max_delay'])
+            ->set(ConfigParam::LockContentionRetryMaxRetries->value, $retryConfig['max_retries'])
+            ->set(ConfigParam::LockContentionRetryMultiplier->value, $retryConfig['multiplier']);
+
+        $container->import('config/messenger_lock_contention_retry.php');
     }
 }

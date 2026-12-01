@@ -19,7 +19,8 @@
         "doctrine/doctrine-bundle": "^2.12",
         "doctrine/orm": "^2.20",
         "laravel/lumen-framework": "^11.0",
-        "phpunit/phpunit": "^10.5.63|^11.5.50|^12.5.8"
+        "phpunit/phpunit": "^10.5.63|^11.5.50|^12.5.8",
+        "symfony/console": "^7.2"
     },
     "autoload": {
         "psr-4": {
@@ -39,6 +40,7 @@
     "suggest": {
         "eonx-com/easy-async": "For EasyAsync integration",
         "eonx-com/easy-logging": "For Laravel and EasyLogging integration",
+        "symfony/console": "For refreshing the locks on the keepalive signal of the Messenger worker",
         "symfony/messenger": "For Symfony Messenger integration"
     },
     "extra": {

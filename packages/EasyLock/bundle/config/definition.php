@@ -8,6 +8,12 @@ return static function (DefinitionConfigurator $definition) {
     $definition->rootNode()
         ->children()
             ->stringNode('connection')->defaultValue('doctrine.dbal.default_connection')->end()
+            ->booleanNode('refresh_locks_on_keepalive')
+                ->info(
+                    'Refresh the locks acquired by Locker on the alarm signal of "messenger:consume --keepalive"'
+                )
+                ->defaultFalse()
+            ->end()
             ->arrayNode('messenger')
                 ->addDefaultsIfNotSet()
                 ->children()
@@ -28,6 +34,28 @@ return static function (DefinitionConfigurator $definition) {
                                     LogLevel::EMERGENCY,
                                 ])
                                 ->defaultValue(LogLevel::WARNING)
+                            ->end()
+                            ->arrayNode('lock_contention_retry')
+                                ->info(
+                                    'Retry a message that throws ShouldRetryException with its own retry limit and'
+                                    . ' delays, separate from the retry strategy of the transport'
+                                )
+                                ->canBeEnabled()
+                                ->children()
+                                    ->integerNode('max_retries')->min(0)->defaultValue(13)->end()
+                                    ->integerNode('delay')
+                                        ->info('Delay before the first retry, in milliseconds')
+                                        ->min(0)
+                                        ->defaultValue(5000)
+                                    ->end()
+                                    ->floatNode('multiplier')->min(1)->defaultValue(2)->end()
+                                    ->integerNode('max_delay')
+                                        ->info('Maximum delay, in milliseconds. Use 0 for no maximum')
+                                        ->min(0)
+                                        ->defaultValue(600000)
+                                    ->end()
+                                    ->floatNode('jitter')->min(0)->max(1)->defaultValue(0.1)->end()
+                                ->end()
                             ->end()
                         ->end()
                     ->end()
