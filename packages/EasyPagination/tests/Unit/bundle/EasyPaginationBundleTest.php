@@ -56,25 +56,25 @@ final class EasyPaginationBundleTest extends AbstractUnitTestCase
     public static function provideValuesBelowOne(): iterable
     {
         yield 'page_default 0' => [
-            'config' => 'page_perPage_0_15.php',
+            'config' => __DIR__ . '/../../Fixture/config/page_perPage_0_15.php',
             'exception' => InvalidPageDefaultException::class,
             'message' => 'The default page must be at least 1, 0 given.',
         ];
 
         yield 'per_page_default 0' => [
-            'config' => 'page_perPage_1_0.php',
+            'config' => __DIR__ . '/../../Fixture/config/page_perPage_1_0.php',
             'exception' => InvalidPerPageDefaultException::class,
             'message' => 'The default page size must be at least 1, 0 given.',
         ];
 
         yield 'per_page_default 0 from env' => [
-            'config' => 'page_perPage_1_env_0.php',
+            'config' => __DIR__ . '/../../Fixture/config/page_perPage_1_env_0.php',
             'exception' => InvalidPerPageDefaultException::class,
             'message' => 'The default page size must be at least 1, 0 given.',
         ];
 
         yield 'per_page_max 0' => [
-            'config' => 'page_perPage_1_15_max_0.php',
+            'config' => __DIR__ . '/../../Fixture/config/page_perPage_1_15_max_0.php',
             'exception' => InvalidPerPageMaxException::class,
             'message' => 'The maximum page size must be at least 1 or null, 0 given.',
         ];
@@ -97,7 +97,7 @@ final class EasyPaginationBundleTest extends AbstractUnitTestCase
     #[DataProvider('provideValuesBelowOne')]
     public function testItThrowsOnValuesBelowOne(string $config, string $exception, string $message): void
     {
-        $kernel = new KernelStub(__DIR__ . '/../../Fixture/config/' . $config);
+        $kernel = new KernelStub($config);
         $kernel->boot();
 
         $this->expectException($exception);
