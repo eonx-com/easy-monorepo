@@ -8,6 +8,7 @@ use EonX\EasyServerless\Bundle\EasyServerlessBundle;
 use EonX\EasyServerless\Tests\Stub\Kernel\FrameworkKernelStub;
 use EonX\EasyServerless\Tests\Unit\AbstractUnitTestCase;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
+use Symfony\Component\Cache\CacheBundle;
 use Symfony\Component\Cache\DependencyInjection\CachePoolPass;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\Compiler\ResettableServicePass;
@@ -69,6 +70,11 @@ final class PersistentSystemCacheCompilerPassTest extends AbstractUnitTestCase
         // Since Symfony 8.1, FrameworkBundle requires ServicesBundle, which registers ResettableServicePass
         if (\class_exists(ServicesBundle::class)) {
             new ServicesBundle()
+                ->build($container);
+        }
+        // Since Symfony 8.2, FrameworkBundle requires CacheBundle, which registers CachePoolPass
+        if (\class_exists(CacheBundle::class)) {
+            new CacheBundle()
                 ->build($container);
         }
         // FrameworkBundle is registered before EasyServerlessBundle, as in applications

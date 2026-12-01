@@ -52,7 +52,8 @@ parameters:
           reportUnmatched: false
 
         # ---- EasyAsync ----
-        - message: '#Offset .* on array\{body\: string, headers\?\: array<string, string>\} on left side of \?\? always exists and is not nullable#'
+        # SerializerInterface::decode() PHPDoc declares "body" as always set (its shape changes between Symfony versions)
+        - identifier: nullCoalesce.offset
           path: %currentWorkingDirectory%/packages/EasyAsync/src/Messenger/Serializer/MessageSerializer.php
 
         # ---- EasyBankFiles ----
@@ -75,7 +76,8 @@ parameters:
         - message: '#Unreachable statement \- code above always terminates#'
           path: %currentWorkingDirectory%/packages/EasyEncryption/src/Common/Encryptor/Encryptor.php
 
-        - message: '#Offset .* on array\{body\: string, headers\?\: array<string, string>\} on left side of \?\? always exists and is not nullable#'
+        # SerializerInterface::decode() PHPDoc declares "body" as always set (its shape changes between Symfony versions)
+        - identifier: nullCoalesce.offset
           path: %currentWorkingDirectory%/packages/EasyEncryption/src/Encryptable/Serializer/EncryptableAwareMessengerSerializer.php
 
         # ---- EasyErrorHandler ----
