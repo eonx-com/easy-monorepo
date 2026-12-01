@@ -1,0 +1,77 @@
+<?php
+declare(strict_types=1);
+
+namespace EonX\EasySwoole\Bundle\CompilerPass;
+
+use EonX\EasySwoole\Common\Resetter\SymfonyServicesAppStateResetter;
+use Psr\Cache\CacheItemPoolInterface;
+use Symfony\Component\DependencyInjection\ChildDefinition;
+use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\Definition;
+
+/**
+ * Removes the "kernel.reset" tag from the cache pools before ResettableServicePass collects the tagged services into
+ * "services_resetter", so the cache pools keep their items between requests.
+ */
+final class PersistentCachePoolsCompilerPass implements CompilerPassInterface
+{
+    private const string CACHE_POOL_TAG = 'cache.pool';
+
+    private const string CACHE_TAGGABLE_TAG = 'cache.taggable';
+
+    private const string KERNEL_RESET_TAG = 'kernel.reset';
+
+    public function process(ContainerBuilder $container): void
+    {
+        // Resetting the services is disabled, so the cache pools are reset the Symfony way
+        if ($container->hasDefinition(SymfonyServicesAppStateResetter::class) === false) {
+            return;
+        }
+
+        foreach (\array_keys($container->findTaggedServiceIds(self::KERNEL_RESET_TAG)) as $serviceId) {
+            $definition = $container->getDefinition($serviceId);
+
+            if ($this->isCachePool($container, $definition)) {
+                $definition->clearTag(self::KERNEL_RESET_TAG);
+            }
+        }
+    }
+
+    private function findParent(ContainerBuilder $container, Definition $definition): ?Definition
+    {
+        if ($definition instanceof ChildDefinition === false || $container->has($definition->getParent()) === false) {
+            return null;
+        }
+
+        return $container->findDefinition($definition->getParent());
+    }
+
+    /**
+     * Cache adapters registered as plain autoconfigured services have the "kernel.reset" tag, but no "cache.pool" tag.
+     */
+    private function hasCacheItemPoolClass(ContainerBuilder $container, Definition $definition): bool
+    {
+        $class = $container->getParameterBag()
+            ->resolveValue($definition->getClass());
+        $reflectionClass = \is_string($class) ? $container->getReflectionClass($class, false) : null;
+
+        return $reflectionClass?->implementsInterface(CacheItemPoolInterface::class) === true;
+    }
+
+    private function isCachePool(ContainerBuilder $container, Definition $definition): bool
+    {
+        if ($definition->hasTag(self::CACHE_TAGGABLE_TAG)) {
+            return true;
+        }
+
+        // Walk up the parents, as since Symfony 8.2 the adapters of a chain pool inherit the tag from their parent only
+        for ($current = $definition; $current !== null; $current = $this->findParent($container, $current)) {
+            if ($current->hasTag(self::CACHE_POOL_TAG) || $this->hasCacheItemPoolClass($container, $current)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}

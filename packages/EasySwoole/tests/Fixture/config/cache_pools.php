@@ -1,0 +1,54 @@
+<?php
+declare(strict_types=1);
+
+namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+use EonX\EasySwoole\Tests\Stub\Resetter\ServicesResetterStub;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
+
+return static function (ContainerConfigurator $containerConfigurator): void {
+    $containerConfigurator->extension('framework', [
+        'cache' => [
+            'app' => 'cache.adapter.array',
+            'system' => 'cache.adapter.array',
+            'pools' => [
+                'app.array_pool' => [
+                    'adapter' => 'cache.adapter.array',
+                    'public' => true,
+                ],
+                'app.app_child_pool' => [
+                    'adapter' => 'cache.app',
+                    'public' => true,
+                ],
+                'app.chain_pool' => [
+                    'adapters' => ['cache.adapter.array', 'cache.adapter.array'],
+                    'public' => true,
+                ],
+                'app.tag_aware_pool' => [
+                    'adapter' => 'cache.adapter.array',
+                    'public' => true,
+                    'tags' => true,
+                ],
+            ],
+        ],
+        'secret' => 'secret',
+    ]);
+
+    $containerConfigurator->extension('easy_swoole', [
+        'doctrine' => false,
+        'easy_admin' => false,
+        'easy_batch' => false,
+        'easy_bugsnag' => false,
+        'easy_encryption' => false,
+        'easy_logging' => false,
+    ]);
+
+    $services = $containerConfigurator->services();
+    // Autoconfigured, so it gets the "kernel.reset" tag, but no "cache.pool" tag
+    $services->set('app.array_adapter', ArrayAdapter::class)
+        ->autoconfigure()
+        ->public();
+    $services->set('app.cache', ServicesResetterStub::class)
+        ->public()
+        ->tag('kernel.reset', ['method' => 'reset']);
+};

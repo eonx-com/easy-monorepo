@@ -11,6 +11,7 @@ use EonX\EasyLogging\Bundle\EasyLoggingBundle;
 use EonX\EasySwoole\Bundle\CompilerPass\AddDoctrineDbalConnectionNameToParamsCompilerPass;
 use EonX\EasySwoole\Bundle\CompilerPass\EasyErrorHandlerPublicCompilerPass;
 use EonX\EasySwoole\Bundle\CompilerPass\EasyEventDispatcherPublicCompilerPass;
+use EonX\EasySwoole\Bundle\CompilerPass\PersistentCachePoolsCompilerPass;
 use EonX\EasySwoole\Bundle\CompilerPass\ResetEasyBatchProcessorCompilerPass;
 use EonX\EasySwoole\Bundle\CompilerPass\SymfonyServicesResetCompilerPass;
 use EonX\EasySwoole\Bundle\Enum\ConfigParam;
@@ -68,6 +69,10 @@ final class EasySwooleBundle extends AbstractBundle
             ->addCompilerPass(new EasyEventDispatcherPublicCompilerPass())
             ->addCompilerPass(new EasyErrorHandlerPublicCompilerPass())
             ->addCompilerPass(new ResetEasyBatchProcessorCompilerPass())
+            // Must run after CachePoolPass (32) adds the "kernel.reset" tags, and before ResettableServicePass (-32)
+            // collects them into "services_resetter"
+            ->addCompilerPass(new PersistentCachePoolsCompilerPass(), priority: -31)
+            // Must run after ResettableServicePass (-32) builds "services_resetter"
             ->addCompilerPass(new SymfonyServicesResetCompilerPass(), priority: -33);
     }
 
