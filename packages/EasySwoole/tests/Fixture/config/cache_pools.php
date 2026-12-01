@@ -31,7 +31,6 @@ return static function (ContainerConfigurator $containerConfigurator): void {
                 ],
             ],
         ],
-        'secret' => 'secret',
     ]);
 
     $containerConfigurator->extension('easy_swoole', [

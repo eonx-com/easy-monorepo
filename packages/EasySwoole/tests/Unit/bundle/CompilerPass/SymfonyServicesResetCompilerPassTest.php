@@ -5,12 +5,12 @@ namespace EonX\EasySwoole\Tests\Unit\Bundle\CompilerPass;
 
 use EonX\EasySwoole\Bundle\CompilerPass\SymfonyServicesResetCompilerPass;
 use EonX\EasySwoole\Common\Resetter\SymfonyServicesAppStateResetter;
-use EonX\EasySwoole\Tests\Stub\Resetter\ServicesResetterStub;
 use EonX\EasySwoole\Tests\Unit\AbstractUnitTestCase;
 use Symfony\Component\DependencyInjection\Argument\IteratorArgument;
 use Symfony\Component\DependencyInjection\Compiler\CheckAliasValidityPass;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Definition;
+use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\DependencyInjection\ServicesResetter;
 use Symfony\Component\HttpKernel\DependencyInjection\ServicesResetter as HttpKernelServicesResetter;
 use Symfony\Component\HttpKernel\DependencyInjection\ServicesResetterInterface;
@@ -67,7 +67,19 @@ final class SymfonyServicesResetCompilerPassTest extends AbstractUnitTestCase
     public function testItWrapsServicesResetterDefinitionUnchanged(): void
     {
         $container = self::createContainer();
-        $container->setDefinition('services_resetter', new Definition(ServicesResetterStub::class));
+        // PersistentCachePoolsCompilerPass keeps the cache pools out, so the cache pool here must stay
+        $servicesResetterArguments = [
+            new IteratorArgument([
+                'cache.app' => new Reference('cache.app'),
+            ]),
+            [
+                'cache.app' => 'reset',
+            ],
+        ];
+        $container->setDefinition(
+            'services_resetter',
+            new Definition(self::getServicesResetterClass(), $servicesResetterArguments)
+        );
 
         new SymfonyServicesResetCompilerPass()
             ->process($container);
@@ -75,8 +87,8 @@ final class SymfonyServicesResetCompilerPassTest extends AbstractUnitTestCase
         /** @var \Symfony\Component\DependencyInjection\Definition $innerServicesResetter */
         $innerServicesResetter = $container->getDefinition('services_resetter')
             ->getArgument('$servicesResetter');
-        self::assertSame(ServicesResetterStub::class, $innerServicesResetter->getClass());
-        self::assertSame([], $innerServicesResetter->getArguments());
+        self::assertSame(self::getServicesResetterClass(), $innerServicesResetter->getClass());
+        self::assertSame($servicesResetterArguments, $innerServicesResetter->getArguments());
     }
 
     private static function createContainer(): ContainerBuilder

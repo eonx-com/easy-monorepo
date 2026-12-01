@@ -7,7 +7,7 @@ use EonX\EasySwoole\Bundle\CompilerPass\PersistentCachePoolsCompilerPass;
 use EonX\EasySwoole\Bundle\CompilerPass\SymfonyServicesResetCompilerPass;
 use EonX\EasySwoole\Bundle\EasySwooleBundle;
 use EonX\EasySwoole\Common\Resetter\SymfonyServicesAppStateResetter;
-use EonX\EasySwoole\Tests\Stub\Kernel\EasySwooleFrameworkKernelStub;
+use EonX\EasySwoole\Tests\Stub\Kernel\FrameworkKernelStub;
 use EonX\EasySwoole\Tests\Unit\AbstractUnitTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use stdClass;
@@ -119,9 +119,10 @@ final class PersistentCachePoolsCompilerPassTest extends AbstractUnitTestCase
 
     public function testCachePoolsKeepItemsWhenServicesAreReset(): void
     {
-        $kernel = new EasySwooleFrameworkKernelStub(
+        $kernel = new FrameworkKernelStub(
             __DIR__ . '/../../../../var',
-            [__DIR__ . '/../../../Fixture/config/cache_pools.php']
+            [__DIR__ . '/../../../Fixture/config/cache_pools.php'],
+            [new EasySwooleBundle()]
         );
         $kernel->boot();
         $container = $kernel->getContainer();
