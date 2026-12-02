@@ -8,8 +8,11 @@ final class JwtStringSanitizer extends AbstractStringSanitizer
     /**
      * Compact JWS (3 parts) or JWE (5 parts). AWS ALB adds "=" padding to the parts
      */
-    private const JWT_PATTERN = '/(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]++=*+'
-        . '\.[A-Za-z0-9_-]*+=*+\.[A-Za-z0-9_-]*+=*+(?:\.[A-Za-z0-9_-]*+=*+\.[A-Za-z0-9_-]*+=*+)?+/';
+    private const JWT_PATTERN = '/(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]++' . self::PADDING
+        . '\.[A-Za-z0-9_-]*+' . self::PADDING . '\.[A-Za-z0-9_-]*+' . self::PADDING
+        . '(?:\.[A-Za-z0-9_-]*+' . self::PADDING . '\.[A-Za-z0-9_-]*+' . self::PADDING . ')?+/';
+
+    private const PADDING = '(?:=|%3[Dd])*+';
 
     public function sanitizeString(string $string, string $maskPattern, array $keysToMask): string
     {

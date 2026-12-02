@@ -45,6 +45,10 @@ final class JwtStringSanitizerTest extends AbstractUnitTestCase
             'input' => 'eyJhbGciOiJFUzI1NiJ9.eyJzdWIiOiIxMjMifQ==.c2lnbmF0dXJl==;',
             'expectedOutput' => '*REDACTED*;',
         ];
+        yield 'URL-encoded padding' => [
+            'input' => '?code=eyJhbGciOiJFUzI1NiJ9.eyJzdWIiOiIxMjMifQ%3D%3D.c2lnbmF0dXJl%3d%3d&state=abc',
+            'expectedOutput' => '?code=*REDACTED*&state=abc',
+        ];
         yield 'Base64 JSON without dots' => [
             'input' => 'eyJzdWIiOiIxMjMifQ',
             'expectedOutput' => 'eyJzdWIiOiIxMjMifQ',
