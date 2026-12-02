@@ -78,7 +78,9 @@ they are enabled:
 
 Both sanitizers mask a value by the name of its key: the default keys of EasyUtils plus the configured keys
 (`easy_utils.sensitive_data_sanitizer.keys_to_mask` in Symfony, `easy-utils.sensitive_data.keys_to_mask` in
-Laravel/Lumen). A key matches only as a whole, for example `name` does not cover `accountName`. So:
+Laravel/Lumen). A key matches only as a whole, for example `name` does not cover `accountName`. Card numbers and JSON
+Web Tokens (a JWS or JWE in compact form whose header part starts with `eyJ`) are masked in any string, whatever
+their key is. So:
 
 - Add the names of the sensitive fields of each remote API to `keys_to_mask`. Check the list again when the API adds
   a field.

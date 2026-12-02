@@ -36,6 +36,7 @@ final class EasyUtilsBundle extends AbstractBundle
         'cvc',
         'cvv',
         'id_token',
+        'jwt',
         'number',
         'passphrase',
         'password',
