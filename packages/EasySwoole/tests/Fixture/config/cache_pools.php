@@ -59,4 +59,14 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set('app.cache', ServicesResetterStub::class)
         ->public()
         ->tag('kernel.reset', ['method' => 'reset']);
+    // Since Symfony 8.1, non-shared services are reset through the "container.tracked_for_reset" tag
+    $services->set('app.non_shared_pool')
+        ->parent('cache.adapter.array')
+        ->share(false)
+        ->public()
+        ->tag('cache.pool');
+    $services->set('app.non_shared_service', ServicesResetterStub::class)
+        ->share(false)
+        ->public()
+        ->tag('kernel.reset', ['method' => 'reset']);
 };

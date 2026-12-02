@@ -81,10 +81,21 @@ final class PersistentCachePoolsCompilerPass implements CompilerPassInterface
             return true;
         }
 
+        $isClassChecked = false;
+
         // Walk up the parents, as since Symfony 8.2 the adapters of a chain pool inherit the tag from their parent only
         for ($current = $definition; $current !== null; $current = $this->findParent($container, $current)) {
-            if ($current->hasTag(self::CACHE_POOL_TAG) || $this->hasCacheClass($container, $current)) {
+            if ($current->hasTag(self::CACHE_POOL_TAG)) {
                 return true;
+            }
+
+            // Only the nearest class counts, as a child can override the class of its parent
+            if ($isClassChecked === false && $current->getClass() !== null) {
+                if ($this->hasCacheClass($container, $current)) {
+                    return true;
+                }
+
+                $isClassChecked = true;
             }
         }
 

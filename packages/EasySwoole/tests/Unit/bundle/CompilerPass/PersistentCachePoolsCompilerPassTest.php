@@ -20,8 +20,10 @@ use Symfony\Component\DependencyInjection\ChildDefinition;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\Compiler\ResettableServicePass;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Definition;
 use Symfony\Component\DependencyInjection\Kernel\ServicesBundle;
+use Symfony\Component\DependencyInjection\ServicesResetter;
 use Symfony\Component\HttpKernel\DependencyInjection\ResettableServicePass as HttpKernelResettableServicePass;
 
 final class PersistentCachePoolsCompilerPassTest extends AbstractUnitTestCase
@@ -112,6 +114,15 @@ final class PersistentCachePoolsCompilerPassTest extends AbstractUnitTestCase
             'serviceId' => 'cache.app_helper',
             'definitions' => [
                 'cache.app_helper' => new Definition(stdClass::class),
+            ],
+        ];
+        yield 'child overriding the class of a cache adapter' => [
+            'serviceId' => 'app.child',
+            'definitions' => [
+                'app.parent' => new Definition(ArrayAdapter::class)
+                    ->setAbstract(true),
+                'app.child' => new ChildDefinition('app.parent')
+                    ->setClass(stdClass::class),
             ],
         ];
         yield 'child of a service that is not a cache pool' => [
@@ -218,13 +229,7 @@ final class PersistentCachePoolsCompilerPassTest extends AbstractUnitTestCase
 
     public function testServicesResetterDoesNotResetCachePools(): void
     {
-        $kernel = new FrameworkKernelStub(
-            __DIR__ . '/../../../../var',
-            [__DIR__ . '/../../../Fixture/config/cache_pools.php'],
-            [new EasySwooleBundle()]
-        );
-        $kernel->boot();
-        $container = $kernel->getContainer();
+        $container = self::bootKernel();
         foreach (self::PERSISTENT_CACHE_POOLS as $cachePoolId) {
             /** @var \Psr\Cache\CacheItemPoolInterface $cachePool */
             $cachePool = $container->get($cachePoolId);
@@ -254,6 +259,37 @@ final class PersistentCachePoolsCompilerPassTest extends AbstractUnitTestCase
         );
         // Services that are not cache pools are reset, whatever their id
         self::assertSame(1, $service->getResetCount());
+    }
+
+    public function testServicesResetterDoesNotResetNonSharedCachePools(): void
+    {
+        $container = self::bootKernel();
+        /** @var \Psr\Cache\CacheItemPoolInterface $cachePool */
+        $cachePool = $container->get('app.non_shared_pool');
+        $cachePool->save($cachePool->getItem(self::CACHE_ITEM_KEY)->set('value'));
+        /** @var \EonX\EasySwoole\Tests\Stub\Resetter\ServicesResetterStub $service */
+        $service = $container->get('app.non_shared_service');
+        /** @var \Symfony\Contracts\Service\ResetInterface $sut */
+        $sut = $container->get('services_resetter');
+
+        $sut->reset();
+
+        self::assertTrue($cachePool->hasItem(self::CACHE_ITEM_KEY));
+        // Symfony 8.1 started to reset non-shared services, together with moving ServicesResetter to the
+        // DependencyInjection component
+        self::assertSame(\class_exists(ServicesResetter::class) ? 1 : 0, $service->getResetCount());
+    }
+
+    private static function bootKernel(): ContainerInterface
+    {
+        $kernel = new FrameworkKernelStub(
+            __DIR__ . '/../../../../var',
+            [__DIR__ . '/../../../Fixture/config/cache_pools.php'],
+            [new EasySwooleBundle()]
+        );
+        $kernel->boot();
+
+        return $kernel->getContainer();
     }
 
     /**
