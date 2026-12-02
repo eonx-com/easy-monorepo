@@ -111,6 +111,12 @@ Tips:
 - [ ] Symfony: if you need SQL query breadcrumbs, set `'doctrine_dbal' => true` in `easy_bugsnag`. In 7.0 they are
   disabled by default.
 
+### EasyPagination
+
+- [ ] Laravel: if you set `user_default_resolver`, rename it to `use_default_resolver`. 7.0 ignores the misspelled
+  key, see [EasyPagination](#easypagination-1).
+- [ ] Set `page_default` and `per_page_default` to at least 1. In 7.0 a lower value throws an exception.
+
 ### EasyServerless
 
 - [ ] Symfony: use `EonX\EasyServerless\Bundle\SqsHandler\SqsHandler` as the Lambda SQS handler. Stop using
@@ -444,6 +450,12 @@ Laravel:
 - `PaginationFromRequestListener` priority changed from 10000 to 10010.
 - `PaginationConfigProviderInterface` declares `getPerPageMax(): ?int`. Implement it in custom config providers (return
   `null` for no limit).
+- Laravel: the misspelled `user_default_resolver` config key is no longer read. Use `use_default_resolver`.
+- `page_default` and `per_page_default` must be at least 1. A lower value fails when `PaginationConfigProvider` is
+  created, with `InvalidPageDefaultException` or `InvalidPerPageDefaultException`. Your own
+  `PaginationConfigProviderInterface` implementations must also return defaults of at least 1, and a `getPerPageMax()`
+  of at least 1 or `null`: with a page size of 0, `FromHttpFoundationRequestPaginationResolver` now throws
+  `DivisionByZeroError`.
 
 ### EasySecurity
 
