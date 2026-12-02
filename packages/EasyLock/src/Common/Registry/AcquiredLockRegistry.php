@@ -41,14 +41,7 @@ final class AcquiredLockRegistry
             try {
                 $lock->refresh();
             } catch (Throwable $throwable) {
-                $this->logger->warning(
-                    'Failed to refresh the lock "{resource}": {error}. The work continues, but the lock can be lost.',
-                    [
-                        'error' => $throwable->getMessage(),
-                        'exception' => $throwable,
-                        'resource' => $resource,
-                    ]
-                );
+                $this->logRefreshFailure($resource, $throwable);
             }
         }
     }
@@ -56,5 +49,21 @@ final class AcquiredLockRegistry
     public function remove(LockInterface $lock): void
     {
         unset($this->locks[$lock]);
+    }
+
+    private function logRefreshFailure(string $resource, Throwable $throwable): void
+    {
+        try {
+            $this->logger->warning(
+                'Failed to refresh the lock "{resource}": {error}. The work continues, but the lock can be lost.',
+                [
+                    'error' => $throwable->getMessage(),
+                    'exception' => $throwable,
+                    'resource' => $resource,
+                ]
+            );
+        } catch (Throwable) {
+            // A logger that fails must not stop the refresh of the other locks
+        }
     }
 }

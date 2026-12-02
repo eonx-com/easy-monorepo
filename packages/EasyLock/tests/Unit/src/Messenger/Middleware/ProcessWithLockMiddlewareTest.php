@@ -271,6 +271,23 @@ final class ProcessWithLockMiddlewareTest extends AbstractUnitTestCase
         self::assertSame(60.0, $stamp->getTtl());
     }
 
+    public function testItSendsMessageForLockContentionRetryWhenNestedHandlerThrowsShouldRetryException(): void
+    {
+        // A handler dispatches another message, and the handler of this other message does not acquire its lock
+        $envelope = new Envelope(new stdClass(), [new ConsumedByWorkerStamp(), new ReceivedStamp('async')]);
+        $nestedException = new HandlerFailedException(
+            new Envelope(new stdClass()),
+            [ShouldRetryException::forLockData(LockData::create('nested-resource', 60.0, true))]
+        );
+        $exception = new HandlerFailedException($envelope, [$nestedException]);
+
+        $result = $this->createMiddlewareWithLockContentionRetry()
+            ->handle($envelope, new StackMiddleware(new ThrowingMiddlewareStub($exception)));
+
+        self::assertCount(1, $this->sender->getSentEnvelopes());
+        self::assertSame('nested-resource', $result->last(LockNotAcquiredStamp::class)?->getResource());
+    }
+
     public function testItSendsMessageForLockContentionRetryWithItsOwnRetryCount(): void
     {
         $lock = $this->locker->createLock(self::RESOURCE);

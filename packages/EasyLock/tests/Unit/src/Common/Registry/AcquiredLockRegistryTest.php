@@ -6,6 +6,7 @@ namespace EonX\EasyLock\Tests\Unit\Common\Registry;
 use EonX\EasyLock\Common\Registry\AcquiredLockRegistry;
 use EonX\EasyLock\Tests\Stub\Lock\LockStub;
 use EonX\EasyLock\Tests\Stub\Logger\LoggerStub;
+use EonX\EasyLock\Tests\Stub\Logger\ThrowingLoggerStub;
 use EonX\EasyLock\Tests\Unit\AbstractUnitTestCase;
 use Psr\Log\LogLevel;
 
@@ -44,5 +45,19 @@ final class AcquiredLockRegistryTest extends AbstractUnitTestCase
 
         self::assertSame(1, $lock->getRefreshCallCount());
         self::assertSame(0, $removedLock->getRefreshCallCount());
+    }
+
+    public function testRefreshAllRefreshesOtherLocksWhenLoggerFails(): void
+    {
+        $registry = new AcquiredLockRegistry(new ThrowingLoggerStub());
+        $failingLock = new LockStub(failOnRefresh: true);
+        $lock = new LockStub();
+        $registry->add($failingLock, 'failing-resource');
+        $registry->add($lock, 'some-resource');
+
+        $registry->refreshAll();
+
+        self::assertSame(1, $failingLock->getRefreshCallCount());
+        self::assertSame(1, $lock->getRefreshCallCount());
     }
 }

@@ -72,7 +72,8 @@ final class ProcessWithLockMiddleware implements MiddlewareInterface
 
         $lockData = null;
 
-        foreach ($throwable->getWrappedExceptions() as $wrappedException) {
+        // Recursive: a handler can dispatch another message, its failure is then wrapped two times
+        foreach ($throwable->getWrappedExceptions(recursive: true) as $wrappedException) {
             // If one of the handlers failed for another reason, it is a real error
             if (($wrappedException instanceof ShouldRetryException) === false) {
                 return null;
