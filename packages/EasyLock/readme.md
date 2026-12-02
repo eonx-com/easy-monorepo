@@ -232,6 +232,9 @@ Requirements:
 
 - `symfony/console` and the `pcntl` extension must be installed, and the worker must run with `--keepalive`. Without
   the alarm signal nothing is refreshed, for example in AWS Lambda.
+- The worker must run through the console `Application`, for example with `bin/console messenger:consume`. Only the
+  `Application` dispatches the console signal events. If the runtime returns the `messenger:consume` command itself,
+  these events are not dispatched and nothing is refreshed.
 - The keepalive interval must be shorter than the lock TTL.
 - The transport must support keepalive. For Amazon SQS set `visibility_timeout` in the transport options, and set
   `buffer_size` to `1`: keepalive covers only the message that is being handled, and the other messages in the
