@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace EonX\EasyLock\Bundle;
 
 use EonX\EasyLock\Bundle\CompilerPass\RegisterLockStoreServiceCompilerPass;
-use EonX\EasyLock\Bundle\CompilerPass\RegisterMessengerSenderLocatorCompilerPass;
 use EonX\EasyLock\Bundle\CompilerPass\ReorderMessengerMiddlewareCompilerPass;
 use EonX\EasyLock\Bundle\Enum\ConfigParam;
 use LogicException;
@@ -25,7 +24,6 @@ final class EasyLockBundle extends AbstractBundle
     {
         $container
             ->addCompilerPass(new RegisterLockStoreServiceCompilerPass())
-            ->addCompilerPass(new RegisterMessengerSenderLocatorCompilerPass())
             // -9 to run before easy-async and easy-batch so middleware is after
             // @todo change to -10 in 7.0 to allow adding more middleware in the middle
             ->addCompilerPass(new ReorderMessengerMiddlewareCompilerPass(), priority: -9);

@@ -79,10 +79,24 @@ final class ProcessWithLockMiddlewareTest extends AbstractUnitTestCase
             ]),
         ];
 
-        yield 'no received stamp' => [new Envelope($message, [new ConsumedByWorkerStamp()])];
+        yield 'no received stamp' => [
+            new Envelope($message, [
+                new ConsumedByWorkerStamp(),
+            ]),
+        ];
+
+        yield 'transport that is not in the transports of the lock contention retry' => [
+            new Envelope($message, [
+                new ConsumedByWorkerStamp(),
+                new ReceivedStamp('other'),
+            ]),
+        ];
 
         yield 'unknown transport' => [
-            new Envelope($message, [new ConsumedByWorkerStamp(), new ReceivedStamp('unknown')]),
+            new Envelope($message, [
+                new ConsumedByWorkerStamp(),
+                new ReceivedStamp('unknown'),
+            ]),
         ];
     }
 
@@ -99,7 +113,10 @@ final class ProcessWithLockMiddlewareTest extends AbstractUnitTestCase
         ];
 
         yield 'envelope with lock data stamp' => [
-            new Envelope(new stdClass(), [new ConsumedByWorkerStamp(), new WithLockDataStamp(self::RESOURCE)]),
+            new Envelope(
+                new stdClass(),
+                [new ConsumedByWorkerStamp(), new WithLockDataStamp(self::RESOURCE)]
+            ),
         ];
     }
 
@@ -433,9 +450,13 @@ final class ProcessWithLockMiddlewareTest extends AbstractUnitTestCase
         $middleware = new ProcessWithLockMiddleware(
             $this->logger,
             LogLevel::WARNING,
-            new ServiceLocator(['async' => fn (): SenderStub => $this->sender]),
+            new ServiceLocator([
+                'async' => fn (): SenderStub => $this->sender,
+                'other' => fn (): SenderStub => $this->sender,
+            ]),
             new MultiplierRetryStrategy(maxRetries: 3, delayMilliseconds: 1000, multiplier: 2, jitter: 0.0),
-            [ExcludedStampStub::class]
+            [ExcludedStampStub::class],
+            ['async']
         );
         $middleware->setLocker($this->locker);
 

@@ -19,9 +19,11 @@ return static function (ContainerConfigurator $container): void {
         ->arg('$maxDelayMilliseconds', param(ConfigParam::LockContentionRetryMaxDelay->value))
         ->arg('$jitter', param(ConfigParam::LockContentionRetryJitter->value));
 
-    // The sender locator argument is set by RegisterMessengerSenderLocatorCompilerPass
     $services
         ->get(ProcessWithLockMiddleware::class)
+        // The receiver locator of Symfony Messenger has the transports by name and by service id
+        ->arg('$senderLocator', service('messenger.receiver_locator'))
+        ->arg('$lockContentionRetryTransports', param(ConfigParam::LockContentionRetryTransports->value))
         ->arg(
             '$lockContentionRetryStrategy',
             service(ConfigServiceId::MessengerLockContentionRetryStrategy->value)

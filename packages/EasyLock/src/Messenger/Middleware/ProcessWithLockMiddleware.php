@@ -36,8 +36,10 @@ final class ProcessWithLockMiddleware implements MiddlewareInterface
      * The lock contention retries are off when $lockContentionRetryStrategy is null. The strategy gives the retry
      * limit and the delays. $senderLocator has the transports by name, to send a message for retry. A message with
      * one of the $lockContentionRetryExcludedStamps stamp classes is not sent for a lock contention retry.
+     * When $lockContentionRetryTransports is not empty, only messages of these transports are sent for retry.
      *
      * @param string[] $lockContentionRetryExcludedStamps
+     * @param string[] $lockContentionRetryTransports
      */
     public function __construct(
         private readonly LoggerInterface $logger = new NullLogger(),
@@ -45,6 +47,7 @@ final class ProcessWithLockMiddleware implements MiddlewareInterface
         private readonly ?ContainerInterface $senderLocator = null,
         private readonly ?RetryStrategyInterface $lockContentionRetryStrategy = null,
         private readonly array $lockContentionRetryExcludedStamps = [],
+        private readonly array $lockContentionRetryTransports = [],
     ) {
     }
 
@@ -116,6 +119,11 @@ final class ProcessWithLockMiddleware implements MiddlewareInterface
         $transportName = $envelope->last(ReceivedStamp::class)?->getTransportName();
 
         if ($transportName === null || $this->senderLocator?->has($transportName) !== true) {
+            return null;
+        }
+
+        if (\count($this->lockContentionRetryTransports) > 0
+            && \in_array($transportName, $this->lockContentionRetryTransports, true) === false) {
             return null;
         }
 
