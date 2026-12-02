@@ -194,6 +194,9 @@ Limitations:
   option.
 - Do not enable this option for Amazon SQS FIFO queues. They do not support a delay per message, so the retries
   happen immediately and the retry limit is used in seconds.
+- Do not enable this option for an AMQP transport with more than one queue bound to its exchange. The message for
+  retry has no `RedeliveryStamp` when it did not fail with a real error before, so the AMQP transport publishes it
+  to the exchange again and all the bound queues receive it.
 - The serializer of the transport must keep the stamps of the message, as the default serializer of Symfony Messenger
   does. A serializer that does not keep `LockContentionRetryStamp` (for example `MessageSerializer` of
   `eonx-com/easy-async`) loses the retry count, so the message is retried without a limit. Do not enable this
