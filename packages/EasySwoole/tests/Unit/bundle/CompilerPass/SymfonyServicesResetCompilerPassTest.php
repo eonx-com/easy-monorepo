@@ -12,8 +12,9 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Definition;
 use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\DependencyInjection\ServicesResetter;
+use Symfony\Component\DependencyInjection\ServicesResetterInterface;
 use Symfony\Component\HttpKernel\DependencyInjection\ServicesResetter as HttpKernelServicesResetter;
-use Symfony\Component\HttpKernel\DependencyInjection\ServicesResetterInterface;
+use Symfony\Component\HttpKernel\DependencyInjection\ServicesResetterInterface as HttpKernelServicesResetterInterface;
 
 final class SymfonyServicesResetCompilerPassTest extends AbstractUnitTestCase
 {
@@ -24,7 +25,7 @@ final class SymfonyServicesResetCompilerPassTest extends AbstractUnitTestCase
             'services_resetter',
             new Definition(self::getServicesResetterClass(), [new IteratorArgument([]), []])
         );
-        $container->setAlias(ServicesResetterInterface::class, 'services_resetter');
+        $container->setAlias(self::getServicesResetterInterface(), 'services_resetter');
 
         new SymfonyServicesResetCompilerPass()
             ->process($container);
@@ -109,5 +110,16 @@ final class SymfonyServicesResetCompilerPassTest extends AbstractUnitTestCase
     {
         // Symfony 8.1 moved ServicesResetter from HttpKernel to the DependencyInjection component
         return \class_exists(ServicesResetter::class) ? ServicesResetter::class : HttpKernelServicesResetter::class;
+    }
+
+    /**
+     * @return class-string
+     */
+    private static function getServicesResetterInterface(): string
+    {
+        // Symfony 8.1 deprecated the HttpKernel ServicesResetterInterface in favour of the DependencyInjection one
+        return \interface_exists(ServicesResetterInterface::class)
+            ? ServicesResetterInterface::class
+            : HttpKernelServicesResetterInterface::class;
     }
 }

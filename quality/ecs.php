@@ -83,12 +83,13 @@ return ECSConfig::configure()
             'packages/EasyLock/src/Common/Exception/LockAcquiringException.php',
         ],
         DateTimeImmutableFixer::class => null,
-        // Conditional class declarations for DBAL 3/4 compatibility, the else branch can't be avoided
+        // Conditional class declarations for DBAL 3/4 and Symfony 8.1 compatibility, the else branch can't be avoided
         DisallowElseSniff::class => [
             'packages/EasyAsync/tests/Stub/Connection/BrokenConnection.php',
             'packages/EasyBugsnag/src/Doctrine/Connection/BreadcrumbLoggerConnection.php',
             'packages/EasyBugsnag/src/Doctrine/Statement/BreadcrumbLoggerStatement.php',
             'packages/EasyBugsnag/src/Doctrine/ValueObject/QueryBreadcrumb.php',
+            'packages/EasySwoole/src/Common/Resetter/SymfonyServicesResetterInterface.php',
             'packages/EasySwoole/src/Doctrine/Connection/DbalConnection.php',
             'packages/EasySwoole/src/Doctrine/Driver/DbalDriver.php',
             'packages/EasySwoole/src/Doctrine/Factory/CoroutineConnectionFactory.php',
