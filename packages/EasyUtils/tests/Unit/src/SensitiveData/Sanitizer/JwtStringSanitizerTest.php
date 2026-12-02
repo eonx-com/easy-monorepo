@@ -49,6 +49,10 @@ final class JwtStringSanitizerTest extends AbstractUnitTestCase
             'input' => '?code=eyJhbGciOiJFUzI1NiJ9.eyJzdWIiOiIxMjMifQ%3D%3D.c2lnbmF0dXJl%3d%3d&state=abc',
             'expectedOutput' => '?code=*REDACTED*&state=abc',
         ];
+        yield 'After URL-encoded characters' => [
+            'input' => '?code=%20' . self::JWS . '&state=%22' . self::JWS . '%22',
+            'expectedOutput' => '?code=%20*REDACTED*&state=%22*REDACTED*%22',
+        ];
         yield 'Base64 JSON without dots' => [
             'input' => 'eyJzdWIiOiIxMjMifQ',
             'expectedOutput' => 'eyJzdWIiOiIxMjMifQ',
