@@ -234,6 +234,24 @@ final class ProcessWithLockMiddlewareTest extends AbstractUnitTestCase
         self::assertTrue($this->locker->createLock(self::RESOURCE)->acquire());
     }
 
+    public function testItRethrowsShouldRetryExceptionWithoutLockData(): void
+    {
+        // Not thrown by the locker, so it is not known which lock is busy
+        $envelope = new Envelope(new stdClass(), [new ConsumedByWorkerStamp(), new ReceivedStamp('async')]);
+        $exception = new ShouldRetryException('Thrown by a handler');
+
+        try {
+            $this->createMiddlewareWithLockContentionRetry()
+                ->handle($envelope, new StackMiddleware(new ThrowingMiddlewareStub($exception)));
+
+            self::fail(\sprintf('%s was not thrown', ShouldRetryException::class));
+        } catch (ShouldRetryException $thrownException) {
+            self::assertSame($exception, $thrownException);
+            self::assertSame([], $this->sender->getSentEnvelopes());
+            self::assertSame([], $this->logger->getRecords());
+        }
+    }
+
     public function testItRethrowsWhenHandlerFailedWithAnotherException(): void
     {
         $envelope = new Envelope(new stdClass(), [new ConsumedByWorkerStamp(), new ReceivedStamp('async')]);
@@ -325,7 +343,7 @@ final class ProcessWithLockMiddlewareTest extends AbstractUnitTestCase
                 // The message already failed 3 times with real errors and waited for the lock 2 times
                 new RedeliveryStamp(3),
                 new DelayStamp(123),
-                new LockContentionRetryStamp(2),
+                new LockContentionRetryStamp(2, 3),
             ]
         );
 
@@ -340,6 +358,7 @@ final class ProcessWithLockMiddlewareTest extends AbstractUnitTestCase
         self::assertSame(4000, $sentEnvelopes[0]->last(DelayStamp::class)?->getDelay());
         self::assertCount(1, $sentEnvelopes[0]->all(LockContentionRetryStamp::class));
         self::assertSame(3, $sentEnvelopes[0]->last(LockContentionRetryStamp::class)?->getRetryCount());
+        self::assertSame(3, $sentEnvelopes[0]->last(LockContentionRetryStamp::class)->getRedeliveryCount());
         // The retry count for real errors is not changed
         self::assertCount(1, $sentEnvelopes[0]->all(RedeliveryStamp::class));
         self::assertSame(3, $sentEnvelopes[0]->last(RedeliveryStamp::class)?->getRetryCount());
@@ -360,6 +379,33 @@ final class ProcessWithLockMiddlewareTest extends AbstractUnitTestCase
             'delay' => 4000,
             'retry_count' => 3,
         ], $records[0]['context']);
+
+        $lock->release();
+    }
+
+    public function testItStartsLockContentionRetriesAgainAfterRetryForRealError(): void
+    {
+        $lock = $this->locker->createLock(self::RESOURCE);
+        $lock->acquire();
+        $envelope = new Envelope(
+            new WithLockDataMessageStub(LockData::create(self::RESOURCE, retry: true)),
+            [
+                new ConsumedByWorkerStamp(),
+                new ReceivedStamp('async'),
+                // The message used all its lock contention retries, then failed with a real error and was retried
+                new LockContentionRetryStamp(3, 0),
+                new RedeliveryStamp(1),
+            ]
+        );
+
+        $this->createMiddlewareWithLockContentionRetry()
+            ->handle($envelope, new StackMiddleware($this->handler));
+
+        $sentEnvelopes = $this->sender->getSentEnvelopes();
+        self::assertCount(1, $sentEnvelopes);
+        self::assertSame(1000, $sentEnvelopes[0]->last(DelayStamp::class)?->getDelay());
+        self::assertSame(1, $sentEnvelopes[0]->last(LockContentionRetryStamp::class)?->getRetryCount());
+        self::assertSame(1, $sentEnvelopes[0]->last(LockContentionRetryStamp::class)->getRedeliveryCount());
 
         $lock->release();
     }
@@ -465,7 +511,8 @@ final class ProcessWithLockMiddlewareTest extends AbstractUnitTestCase
             ]),
             new MultiplierRetryStrategy(maxRetries: 3, delayMilliseconds: 1000, multiplier: 2, jitter: 0.0),
             [ExcludedStampStub::class],
-            ['async', 'receive-only']
+            // 'unknown' is not in the sender locator
+            ['async', 'receive-only', 'unknown']
         );
         $middleware->setLocker($this->locker);
 

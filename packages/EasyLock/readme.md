@@ -160,7 +160,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 };
 ```
 
-When this option is enabled and a message consumed by a worker throws `ShouldRetryException`, the middleware:
+When this option is enabled and a message consumed by a worker does not acquire a lock with `retry: true` (the
+locker throws `ShouldRetryException`), the middleware:
 
 - sends the message again to the transport it came from, with a delay and with
   `EonX\EasyLock\Messenger\Stamp\LockContentionRetryStamp`, which holds the number of lock contention retries. The
@@ -172,6 +173,13 @@ When this option is enabled and a message consumed by a worker throws `ShouldRet
   transport, where you can retry it manually
 
 With the default values the message waits for the lock for about 70 minutes in total.
+
+The number of lock contention retries starts again when the transport retries the message after a real error
+(the `RedeliveryStamp` retry count changes). So a message that waited for a lock, then failed in its handler, can
+wait for the lock again.
+
+A `ShouldRetryException` that your own code throws has no lock data. The middleware does not use the lock
+contention retry for it: the retry strategy of the transport retries the message.
 
 This also applies when a handler acquires a lock with `LockerInterface::processWithLock()` and `retry` is `true`,
 and all the handlers that failed did so with `ShouldRetryException`. Handlers that already handled the message are
@@ -251,8 +259,13 @@ store. When this is the connection that the handler uses, and the handler is ins
 To avoid this, use a dedicated connection for the lock store (the `connection` option or the `easy_lock.connection`
 service).
 
-If a lock is already expired when it is refreshed, Symfony releases it and the refresh fails. The handler continues
-without the lock, so keep the keepalive interval well below the TTL.
+If a lock is already expired when it is refreshed, the result depends on what happened to it:
+
+- no other process acquired it: the refresh acquires the lock again and nothing is logged
+- another process acquired it: the refresh fails and a warning is logged. The handler continues without the lock,
+  while the other process can do the same work
+
+So keep the keepalive interval well below the TTL.
 
 This option is available only for the Symfony bundle.
 

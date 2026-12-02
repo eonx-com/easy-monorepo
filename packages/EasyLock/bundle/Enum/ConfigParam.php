@@ -11,8 +11,6 @@ enum ConfigParam: string
 
     case MessengerMiddlewareLockContentionRetryDelay = 'easy_lock.messenger_middleware_lock_contention_retry_delay';
 
-    case MessengerMiddlewareLockContentionRetryEnabled = 'easy_lock.messenger_middleware_lock_contention_retry_enabled';
-
     case MessengerMiddlewareLockContentionRetryJitter = 'easy_lock.messenger_middleware_lock_contention_retry_jitter';
 
     case MessengerMiddlewareLockContentionRetryMaxDelay = 'easy_lock.messenger_middleware_lock_contention_retry_max_delay';

@@ -92,7 +92,6 @@ final class EasyLockBundle extends AbstractBundle
 
         $retryConfig = $config['messenger']['middleware']['lock_contention_retry'];
         $parameters = $container->parameters();
-        $parameters->set(ConfigParam::MessengerMiddlewareLockContentionRetryEnabled->value, $retryConfig['enabled']);
 
         $container->import('config/messenger_middleware.php');
 

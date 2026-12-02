@@ -199,7 +199,13 @@ final class ProcessWithLockMiddleware implements MiddlewareInterface
             throw $throwable;
         }
 
-        $retryCount = $envelope->last(LockContentionRetryStamp::class)?->getRetryCount() ?? 0;
+        $redeliveryCount = RedeliveryStamp::getRetryCountFromEnvelope($envelope);
+        $retryStamp = $envelope->last(LockContentionRetryStamp::class);
+        // A different redelivery count means that the transport retried the message after a real error:
+        // the message did not only wait for the lock, so its lock contention retries start again
+        $retryCount = $retryStamp !== null && $retryStamp->getRedeliveryCount() === $redeliveryCount
+            ? $retryStamp->getRetryCount()
+            : 0;
         // The retry strategy reads the retry count from RedeliveryStamp, so give it the lock contention retry count
         $strategyEnvelope = $envelope
             ->withoutAll(RedeliveryStamp::class)
@@ -229,7 +235,7 @@ final class ProcessWithLockMiddleware implements MiddlewareInterface
             $envelope
                 ->withoutAll(DelayStamp::class)
                 ->withoutAll(LockContentionRetryStamp::class)
-                ->with(new DelayStamp($delay), new LockContentionRetryStamp($retryCount))
+                ->with(new DelayStamp($delay), new LockContentionRetryStamp($retryCount, $redeliveryCount))
         );
 
         $ttl = $lockData->getTtl() ?? LockData::DEFAULT_TTL;

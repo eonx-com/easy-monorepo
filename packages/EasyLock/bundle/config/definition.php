@@ -37,8 +37,8 @@ return static function (DefinitionConfigurator $definition) {
                             ->end()
                             ->arrayNode('lock_contention_retry')
                                 ->info(
-                                    'Retry a message that throws ShouldRetryException with its own retry limit and'
-                                    . ' delays, separate from the retry strategy of the transport'
+                                    'Retry a message that does not acquire a lock (retry: true) with its own retry'
+                                    . ' limit and delays, separate from the retry strategy of the transport'
                                 )
                                 ->canBeEnabled()
                                 ->children()
