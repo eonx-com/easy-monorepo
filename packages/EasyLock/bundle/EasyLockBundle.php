@@ -107,7 +107,8 @@ final class EasyLockBundle extends AbstractBundle
             ->set(ConfigParam::LockContentionRetryJitter->value, $retryConfig['jitter'])
             ->set(ConfigParam::LockContentionRetryMaxDelay->value, $retryConfig['max_delay'])
             ->set(ConfigParam::LockContentionRetryMaxRetries->value, $retryConfig['max_retries'])
-            ->set(ConfigParam::LockContentionRetryMultiplier->value, $retryConfig['multiplier']);
+            ->set(ConfigParam::LockContentionRetryMultiplier->value, $retryConfig['multiplier'])
+            ->set(ConfigParam::LockContentionRetryTransports->value, $retryConfig['transports']);
 
         $container->import('config/messenger_lock_contention_retry.php');
     }

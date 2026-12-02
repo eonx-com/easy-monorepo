@@ -323,6 +323,36 @@ final class ProcessWithLockMiddlewareTest extends AbstractUnitTestCase
         $lock->release();
     }
 
+    public function testItThrowsHandlerFailedExceptionWithEnvelopeWhenHandlerLockContentionRetriesExhausted(): void
+    {
+        $envelope = new Envelope(
+            new stdClass(),
+            [new ConsumedByWorkerStamp(), new ReceivedStamp('async'), new LockContentionRetryStamp(3)]
+        );
+        $exception = new HandlerFailedException(
+            $envelope->with(new HandledStamp('result', 'first-handler')),
+            [ShouldRetryException::forLockData(LockData::create('handler-resource', 60.0, true))]
+        );
+
+        try {
+            $this->createMiddlewareWithLockContentionRetry()
+                ->handle($envelope, new StackMiddleware(new ThrowingMiddlewareStub($exception)));
+
+            self::fail(\sprintf('%s was not thrown', HandlerFailedException::class));
+        } catch (HandlerFailedException $thrownException) {
+            $wrappedExceptions = $thrownException->getWrappedExceptions();
+            self::assertCount(1, $wrappedExceptions);
+            self::assertInstanceOf(LockContentionRetriesExhaustedException::class, \reset($wrappedExceptions));
+            // The handler that already handled the message is not called again on a manual retry
+            self::assertSame(
+                'first-handler',
+                $thrownException->getEnvelope()
+                    ->last(HandledStamp::class)?->getHandlerName()
+            );
+            self::assertSame([], $this->sender->getSentEnvelopes());
+        }
+    }
+
     public function testItThrowsShouldRetryExceptionWhenLockNotAcquiredAndRetryEnabled(): void
     {
         $lock = $this->locker->createLock(self::RESOURCE);

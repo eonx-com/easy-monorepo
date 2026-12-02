@@ -151,6 +151,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
                     'multiplier' => 2,
                     'max_delay' => 600000, // milliseconds
                     'jitter' => 0.1,
+                    // Names of the transports to retry for. Empty for all the transports
+                    'transports' => [],
                 ],
             ],
         ],
@@ -179,14 +181,23 @@ The middleware does not use the lock contention retry, and throws the exception 
 
 - the message is a batch item of `eonx-com/easy-batch`, which has its own logic for items that are not handled
 - the message is retried from the failure transport
-- the transport of the message is not known or cannot send messages
+- the transport of the message is not in the `transports` option, is not known or cannot send messages
 
 Limitations:
 
 - Only lock data with `retry: true` throws `ShouldRetryException`. Messages with `retry: false` are still removed
   from the transport when the lock is busy.
+- Do not enable this option for a transport that is consumed by the SQS handler of `eonx-com/easy-serverless`
+  (AWS Lambda). This handler has no failure transport and does not send a message with an unrecoverable exception
+  to the dead letter queue: when the message used all its lock contention retries, it is removed and only an error
+  is logged. If the application also has transports consumed by a worker, give their names in the `transports`
+  option.
 - Do not enable this option for Amazon SQS FIFO queues. They do not support a delay per message, so the retries
   happen immediately and the retry limit is used in seconds.
+- The serializer of the transport must keep the stamps of the message, as the default serializer of Symfony Messenger
+  does. A serializer that does not keep `LockContentionRetryStamp` (for example `MessageSerializer` of
+  `eonx-com/easy-async`) loses the retry count, so the message is retried without a limit. Do not enable this
+  option for a transport with such a serializer, or leave it out of the `transports` option.
 - The message for retry is a new message in the transport. When the application counts the retries for real errors
   from the receive count of the transport (for example the SQS handler of `eonx-com/easy-serverless`), this count
   starts again.

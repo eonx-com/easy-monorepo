@@ -198,7 +198,7 @@ final class ProcessWithLockMiddleware implements MiddlewareInterface
             ->with(new RedeliveryStamp($retryCount));
 
         if ($this->lockContentionRetryStrategy->isRetryable($strategyEnvelope, $throwable) === false) {
-            throw new LockContentionRetriesExhaustedException(
+            $exhaustedException = new LockContentionRetriesExhaustedException(
                 \sprintf(
                     'The lock "%s" is still acquired after %d lock contention retries.',
                     $lockData->getResource(),
@@ -207,6 +207,11 @@ final class ProcessWithLockMiddleware implements MiddlewareInterface
                 0,
                 $throwable
             );
+
+            // Keep the envelope, so the handlers that already handled the message are not called again
+            throw $throwable instanceof HandlerFailedException
+                ? new HandlerFailedException($envelope, [$exhaustedException])
+                : $exhaustedException;
         }
 
         $delay = $this->lockContentionRetryStrategy->getWaitingTime($strategyEnvelope, $throwable);

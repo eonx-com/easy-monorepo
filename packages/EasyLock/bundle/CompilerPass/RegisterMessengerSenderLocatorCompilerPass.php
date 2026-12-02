@@ -8,10 +8,12 @@ use EonX\EasyLock\Messenger\Middleware\ProcessWithLockMiddleware;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\Compiler\ServiceLocatorTagPass;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\Exception\LogicException;
 use Symfony\Component\DependencyInjection\Reference;
 
 /**
  * Gives ProcessWithLockMiddleware the transports by name, so it can send a message for a lock contention retry.
+ * When the configuration has a list of transports, only these transports are given.
  */
 final class RegisterMessengerSenderLocatorCompilerPass implements CompilerPassInterface
 {
@@ -27,16 +29,36 @@ final class RegisterMessengerSenderLocatorCompilerPass implements CompilerPassIn
             return;
         }
 
+        /** @var string[] $transports */
+        $transports = $container->getParameter(ConfigParam::LockContentionRetryTransports->value);
         $senderReferences = [];
 
         foreach ($container->findTaggedServiceIds(self::MESSENGER_RECEIVER_TAG) as $transportId => $tags) {
-            $senderReferences[$transportId] = new Reference($transportId);
+            $names = [$transportId];
 
             foreach ($tags as $tag) {
                 if (isset($tag['alias'])) {
-                    $senderReferences[$tag['alias']] = new Reference($transportId);
+                    $names[] = $tag['alias'];
                 }
             }
+
+            // A transport that is not in the locator is not retried for lock contention
+            if (\count($transports) > 0 && \count(\array_intersect($names, $transports)) === 0) {
+                continue;
+            }
+
+            foreach ($names as $name) {
+                $senderReferences[$name] = new Reference($transportId);
+            }
+        }
+
+        $unknownTransports = \array_diff($transports, \array_keys($senderReferences));
+
+        if (\count($unknownTransports) > 0) {
+            throw new LogicException(\sprintf(
+                'The transports "%s" of the lock contention retry do not exist.',
+                \implode('", "', $unknownTransports)
+            ));
         }
 
         $container

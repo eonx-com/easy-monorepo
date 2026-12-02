@@ -16,6 +16,7 @@ use Psr\Container\ContainerInterface;
 use Psr\Log\LogLevel;
 use ReflectionProperty;
 use stdClass;
+use Symfony\Component\DependencyInjection\Exception\LogicException;
 use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Retry\MultiplierRetryStrategy;
@@ -58,6 +59,20 @@ final class EasyLockBundleTest extends AbstractSymfonyTestCase
         self::assertFalse($container->has(ConfigServiceId::MessengerLockContentionRetryStrategy->value));
     }
 
+    public function testLockContentionRetryIsWiredOnlyForConfiguredTransports(): void
+    {
+        $container = $this->getKernel([__DIR__ . '/../../Fixture/config/lock_contention_retry_transports.php'])
+            ->getContainer();
+
+        $senderLocator = $this->getPropertyValue($container->get(ProcessWithLockMiddleware::class), 'senderLocator');
+
+        self::assertInstanceOf(ContainerInterface::class, $senderLocator);
+        self::assertTrue($senderLocator->has('async'));
+        self::assertTrue($senderLocator->has('messenger.transport.async'));
+        self::assertFalse($senderLocator->has('other'));
+        self::assertFalse($senderLocator->has('messenger.transport.other'));
+    }
+
     public function testLockContentionRetryIsWiredWhenEnabled(): void
     {
         $container = $this->getKernel([__DIR__ . '/../../Fixture/config/lock_contention_retry_enabled.php'])
@@ -88,6 +103,15 @@ final class EasyLockBundleTest extends AbstractSymfonyTestCase
         );
         self::assertTrue($retryStrategy->isRetryable(new Envelope(new stdClass(), [new RedeliveryStamp(4)])));
         self::assertFalse($retryStrategy->isRetryable(new Envelope(new stdClass(), [new RedeliveryStamp(5)])));
+    }
+
+    public function testLockContentionRetryThrowsExceptionForUnknownTransport(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('The transports "unknown" of the lock contention retry do not exist.');
+
+        $this->getKernel([__DIR__ . '/../../Fixture/config/lock_contention_retry_unknown_transport.php'])
+            ->getContainer();
     }
 
     public function testLockFactoryIsRegisteredAndSharedWithLocker(): void

@@ -19,6 +19,8 @@ enum ConfigParam: string
 
     case LockContentionRetryMultiplier = 'easy_lock.lock_contention_retry_multiplier';
 
+    case LockContentionRetryTransports = 'easy_lock.lock_contention_retry_transports';
+
     case MessengerMiddlewareEnabled = 'easy_lock.messenger_middleware_enabled';
 
     case MessengerMiddlewareLockNotAcquiredLogLevel = 'easy_lock.messenger_middleware_lock_not_acquired_log_level';
