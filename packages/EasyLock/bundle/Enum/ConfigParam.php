@@ -9,19 +9,19 @@ enum ConfigParam: string
 
     case MessengerMiddlewareEnabled = 'easy_lock.messenger_middleware_enabled';
 
-    case MessengerMiddlewareLockContentionRetryDelay = 'easy_lock.lock_contention_retry_delay';
+    case MessengerMiddlewareLockContentionRetryDelay = 'easy_lock.messenger_middleware_lock_contention_retry_delay';
 
-    case MessengerMiddlewareLockContentionRetryEnabled = 'easy_lock.lock_contention_retry_enabled';
+    case MessengerMiddlewareLockContentionRetryEnabled = 'easy_lock.messenger_middleware_lock_contention_retry_enabled';
 
-    case MessengerMiddlewareLockContentionRetryJitter = 'easy_lock.lock_contention_retry_jitter';
+    case MessengerMiddlewareLockContentionRetryJitter = 'easy_lock.messenger_middleware_lock_contention_retry_jitter';
 
-    case MessengerMiddlewareLockContentionRetryMaxDelay = 'easy_lock.lock_contention_retry_max_delay';
+    case MessengerMiddlewareLockContentionRetryMaxDelay = 'easy_lock.messenger_middleware_lock_contention_retry_max_delay';
 
-    case MessengerMiddlewareLockContentionRetryMaxRetries = 'easy_lock.lock_contention_retry_max_retries';
+    case MessengerMiddlewareLockContentionRetryMaxRetries = 'easy_lock.messenger_middleware_lock_contention_retry_max_retries';
 
-    case MessengerMiddlewareLockContentionRetryMultiplier = 'easy_lock.lock_contention_retry_multiplier';
+    case MessengerMiddlewareLockContentionRetryMultiplier = 'easy_lock.messenger_middleware_lock_contention_retry_multiplier';
 
-    case MessengerMiddlewareLockContentionRetryTransports = 'easy_lock.lock_contention_retry_transports';
+    case MessengerMiddlewareLockContentionRetryTransports = 'easy_lock.messenger_middleware_lock_contention_retry_transports';
 
     case MessengerMiddlewareLockNotAcquiredLogLevel = 'easy_lock.messenger_middleware_lock_not_acquired_log_level';
 }

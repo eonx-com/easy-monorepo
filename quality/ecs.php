@@ -16,6 +16,7 @@ use EonX\EasyQuality\Sniffs\ControlStructures\UseYieldInsteadOfReturnSniff;
 use EonX\EasyQuality\Sniffs\Functions\DisallowNonNullDefaultValueSniff;
 use EonX\EasyQuality\Sniffs\Namespaces\Psr4Sniff;
 use EonX\EasyQuality\ValueObject\EasyQualitySetList;
+use PHP_CodeSniffer\Standards\Generic\Sniffs\Files\LineLengthSniff;
 use PhpCsFixer\Fixer\Basic\BracesFixer;
 use PhpCsFixer\Fixer\ClassNotation\ClassDefinitionFixer;
 use PhpCsFixer\Fixer\ClassNotation\FinalClassFixer;
@@ -106,6 +107,9 @@ return ECSConfig::configure()
             'config/monorepo_services.php',
             'packages/*/config/*',
             'packages/EasyTest/.phpstorm.meta.php',
+        ],
+        LineLengthSniff::class . '.MaxExceeded' => [
+            'packages/EasyLock/bundle/Enum/ConfigParam.php',
         ],
         MethodChainingNewlineFixer::class => [
             'packages/*/definition.php',
