@@ -92,7 +92,7 @@ final class EasyLockBundle extends AbstractBundle
 
         $retryConfig = $config['messenger']['middleware']['lock_contention_retry'];
         $parameters = $container->parameters();
-        $parameters->set(ConfigParam::LockContentionRetryEnabled->value, $retryConfig['enabled']);
+        $parameters->set(ConfigParam::MessengerMiddlewareLockContentionRetryEnabled->value, $retryConfig['enabled']);
 
         $container->import('config/messenger_middleware.php');
 
@@ -101,12 +101,12 @@ final class EasyLockBundle extends AbstractBundle
         }
 
         $parameters
-            ->set(ConfigParam::LockContentionRetryDelay->value, $retryConfig['delay'])
-            ->set(ConfigParam::LockContentionRetryJitter->value, $retryConfig['jitter'])
-            ->set(ConfigParam::LockContentionRetryMaxDelay->value, $retryConfig['max_delay'])
-            ->set(ConfigParam::LockContentionRetryMaxRetries->value, $retryConfig['max_retries'])
-            ->set(ConfigParam::LockContentionRetryMultiplier->value, $retryConfig['multiplier'])
-            ->set(ConfigParam::LockContentionRetryTransports->value, $retryConfig['transports']);
+            ->set(ConfigParam::MessengerMiddlewareLockContentionRetryDelay->value, $retryConfig['delay'])
+            ->set(ConfigParam::MessengerMiddlewareLockContentionRetryJitter->value, $retryConfig['jitter'])
+            ->set(ConfigParam::MessengerMiddlewareLockContentionRetryMaxDelay->value, $retryConfig['max_delay'])
+            ->set(ConfigParam::MessengerMiddlewareLockContentionRetryMaxRetries->value, $retryConfig['max_retries'])
+            ->set(ConfigParam::MessengerMiddlewareLockContentionRetryMultiplier->value, $retryConfig['multiplier'])
+            ->set(ConfigParam::MessengerMiddlewareLockContentionRetryTransports->value, $retryConfig['transports']);
 
         $container->import('config/messenger_lock_contention_retry.php');
     }
