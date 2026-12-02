@@ -16,6 +16,7 @@ use EonX\EasyUtils\Math\Helper\MathHelper;
 use EonX\EasyUtils\Math\Helper\MathHelperInterface;
 use EonX\EasyUtils\SensitiveData\Sanitizer\AuthorizationStringSanitizer;
 use EonX\EasyUtils\SensitiveData\Sanitizer\CreditCardNumberStringSanitizer;
+use EonX\EasyUtils\SensitiveData\Sanitizer\JwtStringSanitizer;
 use EonX\EasyUtils\SensitiveData\Sanitizer\SensitiveDataSanitizer;
 use EonX\EasyUtils\SensitiveData\Sanitizer\SensitiveDataSanitizerInterface;
 use EonX\EasyUtils\SensitiveData\Sanitizer\StringSanitizerInterface;
@@ -28,6 +29,8 @@ use Illuminate\Support\ServiceProvider;
 final class EasyUtilsServiceProvider extends ServiceProvider
 {
     private const STRING_SANITIZER_DEFAULT_PRIORITY = 10000;
+
+    private const STRING_SANITIZER_JWT_PRIORITY = 9000;
 
     public function boot(): void
     {
@@ -107,6 +110,16 @@ final class EasyUtilsServiceProvider extends ServiceProvider
                 )
             );
             $this->app->tag(CreditCardNumberStringSanitizer::class, [
+                ConfigTag::SensitiveDataStringSanitizer->value,
+            ]);
+
+            $this->app->singleton(
+                JwtStringSanitizer::class,
+                static fn (): StringSanitizerInterface => new JwtStringSanitizer(
+                    self::STRING_SANITIZER_JWT_PRIORITY
+                )
+            );
+            $this->app->tag(JwtStringSanitizer::class, [
                 ConfigTag::SensitiveDataStringSanitizer->value,
             ]);
 
