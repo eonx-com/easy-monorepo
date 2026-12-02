@@ -10,7 +10,7 @@ use Symfony\Contracts\Service\ShutdownInterface;
 
 /**
  * Replaces the "services_resetter" service and delegates to the Symfony services resetter, so the services are reset
- * the Symfony way on every Symfony version. SymfonyServicesResetCompilerPass removes the cache pools from it.
+ * the Symfony way on every Symfony version. PersistentCachePoolsCompilerPass keeps the cache pools out of it.
  */
 final class SymfonyServicesAppStateResetter implements AppStateResetterInterface, ServicesResetterInterface
 {

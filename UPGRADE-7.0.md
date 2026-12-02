@@ -503,7 +503,12 @@ Laravel:
 - The TLS private key file written from the `PRIVATE_KEY_PEM` env var gets mode `0600`.
 - `SymfonyServicesAppStateResetter` wraps the Symfony `services_resetter` instead of reading its arguments. Its
   constructor is `(?ResetInterface $servicesResetter = null, ?int $priority = null)`, and `shouldReset()` is removed:
-  `SymfonyServicesResetCompilerPass` removes the cache pools from the wrapped resetter at compile time.
+  `PersistentCachePoolsCompilerPass` keeps the cache pools out of the wrapped resetter at compile time.
+- Cache pools are found by the `cache.pool` and `cache.taggable` tags and by the PSR-6 `CacheItemPoolInterface` and
+  PSR-16 `CacheInterface` classes instead of the service id. All cache pools keep their items between requests,
+  whatever their name (for example `app.my_pool`, Doctrine pools, chain pools). An array pool now keeps its items for
+  the life of the worker, so give it a `default_lifetime` if it can grow. Services that are not cache pools are
+  reset, even when their id starts with `cache.`/`cache_` or ends with `.cache`/`_cache`.
 
 ### EasyTest
 

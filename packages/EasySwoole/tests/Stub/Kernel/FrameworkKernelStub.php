@@ -11,8 +11,14 @@ use Symfony\Component\HttpKernel\Kernel;
 
 final class FrameworkKernelStub extends Kernel
 {
+    /**
+     * @param string[] $configs
+     * @param \Symfony\Component\HttpKernel\Bundle\BundleInterface[] $extraBundles
+     */
     public function __construct(
         private readonly string $varDir,
+        private readonly array $configs = [],
+        private readonly array $extraBundles = [],
     ) {
         parent::__construct('prod', false);
     }
@@ -38,8 +44,15 @@ final class FrameworkKernelStub extends Kernel
     public function registerBundles(): iterable
     {
         yield new FrameworkBundle();
+
+        foreach ($this->extraBundles as $bundle) {
+            yield $bundle;
+        }
     }
 
+    /**
+     * @throws \Exception
+     */
     public function registerContainerConfiguration(LoaderInterface $loader): void
     {
         $loader->load(static function (ContainerBuilder $container): void {
@@ -53,5 +66,9 @@ final class FrameworkKernelStub extends Kernel
             ]);
             $container->register('logger', NullLogger::class);
         });
+
+        foreach ($this->configs as $config) {
+            $loader->load($config);
+        }
     }
 }
