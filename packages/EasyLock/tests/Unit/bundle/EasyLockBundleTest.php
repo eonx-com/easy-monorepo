@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace EonX\EasyLock\Tests\Unit\Bundle;
 
-use EonX\EasyBatch\Messenger\Stamp\BatchItemStamp;
 use EonX\EasyLock\Bundle\Enum\ConfigServiceId;
 use EonX\EasyLock\Common\Locker\Locker;
 use EonX\EasyLock\Common\Locker\LockerInterface;
@@ -83,11 +82,7 @@ final class EasyLockBundleTest extends AbstractSymfonyTestCase
         $senderLocator = $this->getPropertyValue($middleware, 'senderLocator');
         self::assertInstanceOf(ContainerInterface::class, $senderLocator);
         self::assertInstanceOf(SenderStub::class, $senderLocator->get('async'));
-        // Batch items of eonx-com/easy-batch are excluded by default
-        self::assertSame(
-            [BatchItemStamp::class],
-            $this->getPropertyValue($middleware, 'lockContentionRetryExcludedStamps')
-        );
+        self::assertSame([], $this->getPropertyValue($middleware, 'lockContentionRetryExcludedStamps'));
         self::assertSame($senderLocator->get('async'), $senderLocator->get('messenger.transport.async'));
         $retryStrategy = $this->getPropertyValue($middleware, 'lockContentionRetryStrategy');
         self::assertInstanceOf(MultiplierRetryStrategy::class, $retryStrategy);

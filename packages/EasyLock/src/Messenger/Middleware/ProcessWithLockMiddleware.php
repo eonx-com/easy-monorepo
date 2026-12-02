@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace EonX\EasyLock\Messenger\Middleware;
 
-use EonX\EasyBatch\Messenger\Stamp\BatchItemStamp;
 use EonX\EasyLock\Common\Exception\ShouldRetryException;
 use EonX\EasyLock\Common\Locker\ProcessWithLockTrait;
 use EonX\EasyLock\Common\ValueObject\LockData;
@@ -45,7 +44,7 @@ final class ProcessWithLockMiddleware implements MiddlewareInterface
         private readonly string $lockNotAcquiredLogLevel = LogLevel::WARNING,
         private readonly ?ContainerInterface $senderLocator = null,
         private readonly ?RetryStrategyInterface $lockContentionRetryStrategy = null,
-        private readonly array $lockContentionRetryExcludedStamps = [BatchItemStamp::class],
+        private readonly array $lockContentionRetryExcludedStamps = [],
     ) {
     }
 
@@ -179,7 +178,7 @@ final class ProcessWithLockMiddleware implements MiddlewareInterface
             $envelope = $throwable->getEnvelope();
         }
 
-        // By default batch items of EasyBatch: it fails an item that is returned without being handled
+        // For example eonx-com/easy-batch excludes its batch items: it fails an item returned without being handled
         foreach ($this->lockContentionRetryExcludedStamps as $excludedStamp) {
             if (isset($envelope->all()[$excludedStamp])) {
                 throw $throwable;

@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace EonX\EasyBatch\Bundle;
 
 use EonX\EasyBatch\Bundle\CompilerPass\AddMessengerMiddlewareToBusesCompilerPass;
+use EonX\EasyBatch\Bundle\CompilerPass\ExcludeBatchItemsFromLockContentionRetryCompilerPass;
 use EonX\EasyBatch\Bundle\CompilerPass\MakeMessengerReceiversPublicCompilerPass;
 use EonX\EasyBatch\Bundle\CompilerPass\SetEncryptorOnBatchItemTransformerCompilerPass;
 use EonX\EasyBatch\Bundle\Enum\ConfigParam;
@@ -22,6 +23,7 @@ final class EasyBatchBundle extends AbstractBundle
     public function build(ContainerBuilder $container): void
     {
         $container
+            ->addCompilerPass(new ExcludeBatchItemsFromLockContentionRetryCompilerPass())
             ->addCompilerPass(new SetEncryptorOnBatchItemTransformerCompilerPass())
             // @todo change to -20 in 7.0 to allow adding more middleware in the middle
             ->addCompilerPass(new AddMessengerMiddlewareToBusesCompilerPass(), priority: -10)
