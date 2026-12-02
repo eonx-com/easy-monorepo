@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace EonX\EasyLock\Messenger\Middleware;
 
+use EonX\EasyBatch\Messenger\Stamp\BatchItemStamp;
 use EonX\EasyLock\Common\Exception\ShouldRetryException;
 use EonX\EasyLock\Common\Locker\ProcessWithLockTrait;
 use EonX\EasyLock\Common\ValueObject\LockData;
@@ -32,9 +33,6 @@ final class ProcessWithLockMiddleware implements MiddlewareInterface
 {
     use ProcessWithLockTrait;
 
-    // Referenced by name, because eonx-com/easy-batch is not a dependency of this package
-    private const EASY_BATCH_ITEM_STAMP = 'EonX\EasyBatch\Messenger\Stamp\BatchItemStamp';
-
     /**
      * The lock contention retries are off when $lockContentionRetryStrategy is null. The strategy gives the retry
      * limit and the delays. $senderLocator has the transports by name, to send a message for retry. A message with
@@ -47,7 +45,7 @@ final class ProcessWithLockMiddleware implements MiddlewareInterface
         private readonly string $lockNotAcquiredLogLevel = LogLevel::WARNING,
         private readonly ?ContainerInterface $senderLocator = null,
         private readonly ?RetryStrategyInterface $lockContentionRetryStrategy = null,
-        private readonly array $lockContentionRetryExcludedStamps = [self::EASY_BATCH_ITEM_STAMP],
+        private readonly array $lockContentionRetryExcludedStamps = [BatchItemStamp::class],
     ) {
     }
 
