@@ -92,6 +92,13 @@ final class ProcessWithLockMiddlewareTest extends AbstractUnitTestCase
             ]),
         ];
 
+        yield 'transport that is not a sender' => [
+            new Envelope($message, [
+                new ConsumedByWorkerStamp(),
+                new ReceivedStamp('receive-only'),
+            ]),
+        ];
+
         yield 'unknown transport' => [
             new Envelope($message, [
                 new ConsumedByWorkerStamp(),
@@ -453,10 +460,12 @@ final class ProcessWithLockMiddlewareTest extends AbstractUnitTestCase
             new ServiceLocator([
                 'async' => fn (): SenderStub => $this->sender,
                 'other' => fn (): SenderStub => $this->sender,
+                // A transport that can receive messages, but cannot send them
+                'receive-only' => static fn (): stdClass => new stdClass(),
             ]),
             new MultiplierRetryStrategy(maxRetries: 3, delayMilliseconds: 1000, multiplier: 2, jitter: 0.0),
             [ExcludedStampStub::class],
-            ['async']
+            ['async', 'receive-only']
         );
         $middleware->setLocker($this->locker);
 
