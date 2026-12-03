@@ -5,6 +5,7 @@ namespace EonX\EasyLock\Bundle;
 
 use EonX\EasyLock\Bundle\CompilerPass\RegisterLockStoreServiceCompilerPass;
 use EonX\EasyLock\Bundle\CompilerPass\ReorderMessengerMiddlewareCompilerPass;
+use EonX\EasyLock\Bundle\CompilerPass\ValidateLockContentionRetryTransportsCompilerPass;
 use EonX\EasyLock\Bundle\Enum\ConfigParam;
 use LogicException;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
@@ -26,7 +27,9 @@ final class EasyLockBundle extends AbstractBundle
             ->addCompilerPass(new RegisterLockStoreServiceCompilerPass())
             // -9 to run before easy-async and easy-batch so middleware is after
             // @todo change to -10 in 7.0 to allow adding more middleware in the middle
-            ->addCompilerPass(new ReorderMessengerMiddlewareCompilerPass(), priority: -9);
+            ->addCompilerPass(new ReorderMessengerMiddlewareCompilerPass(), priority: -9)
+            // Negative priority to run after MessengerPass of Symfony Messenger, which fills the receiver locator
+            ->addCompilerPass(new ValidateLockContentionRetryTransportsCompilerPass(), priority: -9);
     }
 
     public function configure(DefinitionConfigurator $definition): void

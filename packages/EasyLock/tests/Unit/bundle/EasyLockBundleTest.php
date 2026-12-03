@@ -15,6 +15,7 @@ use Psr\Container\ContainerInterface;
 use Psr\Log\LogLevel;
 use ReflectionProperty;
 use stdClass;
+use Symfony\Component\DependencyInjection\Exception\InvalidArgumentException;
 use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Retry\MultiplierRetryStrategy;
@@ -46,6 +47,17 @@ final class EasyLockBundleTest extends AbstractSymfonyTestCase
         yield 'default config, no connection' => [null];
 
         yield 'in memory connection' => [[__DIR__ . '/../../Fixture/config/in_memory_connection.php']];
+    }
+
+    public function testLockContentionRetryFailsOnUnknownTransport(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage(
+            'Unknown transports "asinc" in "easy_lock.messenger.middleware.lock_contention_retry.transports".'
+            . ' Known transports are "async", "messenger.transport.async".'
+        );
+
+        $this->getKernel([__DIR__ . '/../../Fixture/config/lock_contention_retry_unknown_transport.php']);
     }
 
     public function testLockContentionRetryIsDisabledByDefault(): void

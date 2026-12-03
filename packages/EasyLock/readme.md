@@ -151,7 +151,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
                     'multiplier' => 2,
                     'max_delay' => 600000, // milliseconds
                     'jitter' => 0.1,
-                    // Names of the transports to retry for. Empty for all the transports
+                    // Names of the transports to retry for. Empty for all the transports.
+                    // A name that is not a transport of Symfony Messenger fails the container build
                     'transports' => [],
                 ],
             ],
