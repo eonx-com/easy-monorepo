@@ -383,6 +383,8 @@
                     "PKSA-qzrn-rnz3-85w1": "laravel/framework: fix requires Laravel upgrade, blocked by team lead",
                     "PKSA-w7xr-vk7n-rstm": "laravel/framework: fix requires Laravel upgrade, blocked by team lead",
                     "PKSA-yxbx-3c9s-cjt9": "laravel/framework: fix requires Laravel upgrade, blocked by team lead",
+                    "PKSA-273f-gxck-7gpy": "laravel/framework: temporary, added to unblock CI, no fix for 11.x. To be reviewed outside of MTCE-965",
+                    "PKSA-nbbk-znnv-3y2b": "laravel/framework: temporary, added to unblock CI, no fix for 11.x. To be reviewed outside of MTCE-965",
                     "PKSA-z7t6-zt6p-wtng": "symfony/cache: fix requires Symfony upgrade, blocked by team lead",
                     "PKSA-5r1g-c7b7-y1zg": "symfony/dom-crawler: fix requires Symfony upgrade, blocked by team lead",
                     "PKSA-y6py-qpv1-h52p": "symfony/http-foundation: fix requires Symfony upgrade, blocked by team lead",
