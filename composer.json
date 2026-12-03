@@ -91,6 +91,7 @@
         "bref/laravel-bridge": "^3.0",
         "bref/symfony-bridge": "^1.0.3 || ^2.0 || ^3.0",
         "bref/symfony-messenger": "^1.4.1",
+        "composer/semver": "^3.4",
         "doctrine/doctrine-migrations-bundle": "^3.3",
         "easycorp/easyadmin-bundle": "^4.29.11",
         "fakerphp/faker": "^1.19",
