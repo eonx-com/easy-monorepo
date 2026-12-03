@@ -2,6 +2,7 @@ name: 'Split Packages'
 on:
     push:
         branches:
+            - 6.x
             - master
 jobs:
     provide_packages_json:
