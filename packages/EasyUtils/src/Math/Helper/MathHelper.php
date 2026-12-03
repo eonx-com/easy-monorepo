@@ -100,7 +100,10 @@ final readonly class MathHelper implements MathHelperInterface
 
         $rounded = \round((float) $value, $precision, $roundMode);
 
-        return \number_format($rounded, $precision, $this->decimalSeparator, $this->thousandsSeparator);
+        /** @var numeric-string $formatted */
+        $formatted = \number_format($rounded, $precision, $this->decimalSeparator, $this->thousandsSeparator);
+
+        return $formatted;
     }
 
     public function sub(string $minuend, string $subtrahend, ?int $precision = null, ?int $mode = null): string
