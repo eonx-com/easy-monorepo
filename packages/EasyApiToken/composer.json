@@ -6,7 +6,7 @@
     "require": {
         "php": "^8.4",
         "ext-openssl": "*",
-        "eonx-com/easy-utils": "^7.0",
+        "eonx-com/easy-utils": "^7.1",
         "nette/utils": "^4.0",
         "psr/log": "^3.0",
         "symfony/dependency-injection": "^7.4 || ^8.0",
@@ -59,7 +59,7 @@
     },
     "extra": {
         "branch-alias": {
-            "dev-master": "7.0-dev"
+            "dev-master": "7.1-dev"
         }
     }
 }

@@ -6,7 +6,7 @@
     "require": {
         "php": "^8.4",
         "aws/aws-sdk-php": "^3.371.4",
-        "eonx-com/easy-utils": "^7.0",
+        "eonx-com/easy-utils": "^7.1",
         "nette/utils": "^4.0",
         "symfony/cache": "^7.4 || ^8.0",
         "symfony/cache-contracts": "^3.5",
@@ -38,7 +38,7 @@
     },
     "extra": {
         "branch-alias": {
-            "dev-master": "7.0-dev"
+            "dev-master": "7.1-dev"
         }
     }
 }
