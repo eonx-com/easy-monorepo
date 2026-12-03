@@ -57,11 +57,11 @@ you can look [there][1].
 
 ### Release New Version
 
-The release of a new version MUST be done from the `master` branch.
+The release of a new version MUST be done from the `6.x` branch.
 
 ```bash
-# 1. Make sure to pull the latest version of master in your local copy of the repository
-$ git checkout master && git pull
+# 1. Make sure to pull the latest version of 6.x in your local copy of the repository
+$ git checkout 6.x && git pull
 
 # Release the new version
 # Split new version to each package
