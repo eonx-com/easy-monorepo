@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace EonX\EasyMonorepo\Command;
 
+use Composer\Semver\VersionParser;
 use EonX\EasyMonorepo\Helper\GitHelper;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -27,7 +28,7 @@ final class LocalizePackageRepositoriesCommand extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $composerJsonFiles = $this->getComposerJsonFiles();
-        $devVersion = \sprintf('dev-%s', $this->gitHelper->getCurrentBranch());
+        $devVersion = $this->getDevVersion($this->gitHelper->getCurrentBranch());
         $filesystem = new Filesystem();
         $monorepoPackages = $this->getMonorepoPackages($composerJsonFiles);
         $monorepoPackageNames = \array_keys($monorepoPackages);
@@ -99,6 +100,20 @@ final class LocalizePackageRepositoriesCommand extends Command
         return (new Finder())
             ->in([__DIR__ . '/../../packages'])
             ->name('composer.json');
+    }
+
+    /**
+     * The path repository package gets the version Composer guesses from the current branch: "dev-<branch>", or for a
+     * version-like branch (e.g. "7.x", "7.1" or "7.x.1") its normalized version with the wildcard parts written as "x".
+     * The constraint must use the same form, otherwise the package does not match it.
+     */
+    private function getDevVersion(string $branch): string
+    {
+        $version = (new VersionParser())->normalizeBranch($branch);
+
+        return \str_starts_with($version, 'dev-')
+            ? $version
+            : (string)\preg_replace('/(\.9{7})+/', '.x', $version);
     }
 
     private function getDir(SplFileInfo $composerJson): string

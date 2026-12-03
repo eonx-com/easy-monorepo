@@ -77,6 +77,7 @@
         "bref/laravel-bridge": "^2.6 || ^3.0",
         "bref/symfony-bridge": "^1.0.3 || ^2.0 || ^3.0",
         "bref/symfony-messenger": "^1.4.1",
+        "composer/semver": "^3.4",
         "doctrine/annotations": "^2.0",
         "doctrine/doctrine-migrations-bundle": "^3.3",
         "easycorp/easyadmin-bundle": "^4.29.11",
