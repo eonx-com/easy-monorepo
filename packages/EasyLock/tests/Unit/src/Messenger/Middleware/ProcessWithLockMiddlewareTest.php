@@ -11,6 +11,7 @@ use EonX\EasyLock\Messenger\Middleware\ProcessWithLockMiddleware;
 use EonX\EasyLock\Messenger\Stamp\LockContentionRetryStamp;
 use EonX\EasyLock\Messenger\Stamp\LockNotAcquiredStamp;
 use EonX\EasyLock\Messenger\Stamp\WithLockDataStamp;
+use EonX\EasyLock\Tests\Stub\Generator\MessageGeneratorStub;
 use EonX\EasyLock\Tests\Stub\Logger\LoggerStub;
 use EonX\EasyLock\Tests\Stub\Message\WithLockDataMessageStub;
 use EonX\EasyLock\Tests\Stub\Middleware\HandlerMiddlewareStub;
@@ -35,6 +36,7 @@ use Symfony\Component\Messenger\Stamp\ReceivedStamp;
 use Symfony\Component\Messenger\Stamp\RedeliveryStamp;
 use Symfony\Component\Messenger\Stamp\SentToFailureTransportStamp;
 use Symfony\Component\Messenger\Stamp\TransportMessageIdStamp;
+use Symfony\Component\Scheduler\Messenger\SchedulerTransport;
 
 final class ProcessWithLockMiddlewareTest extends AbstractUnitTestCase
 {
@@ -96,6 +98,13 @@ final class ProcessWithLockMiddlewareTest extends AbstractUnitTestCase
             new Envelope($message, [
                 new ConsumedByWorkerStamp(),
                 new ReceivedStamp('receive-only'),
+            ]),
+        ];
+
+        yield 'scheduler transport' => [
+            new Envelope($message, [
+                new ConsumedByWorkerStamp(),
+                new ReceivedStamp('scheduler_default'),
             ]),
         ];
 
@@ -508,11 +517,15 @@ final class ProcessWithLockMiddlewareTest extends AbstractUnitTestCase
                 'other' => fn (): SenderStub => $this->sender,
                 // A transport that can receive messages, but cannot send them
                 'receive-only' => static fn (): stdClass => new stdClass(),
+                // A transport that is a sender, but its send() method always throws
+                'scheduler_default' => static fn (): SchedulerTransport => new SchedulerTransport(
+                    new MessageGeneratorStub()
+                ),
             ]),
             new MultiplierRetryStrategy(maxRetries: 3, delayMilliseconds: 1000, multiplier: 2, jitter: 0.0),
             [ExcludedStampStub::class],
             // 'unknown' is not in the sender locator
-            ['async', 'receive-only', 'unknown']
+            ['async', 'receive-only', 'scheduler_default', 'unknown']
         );
         $middleware->setLocker($this->locker);
 

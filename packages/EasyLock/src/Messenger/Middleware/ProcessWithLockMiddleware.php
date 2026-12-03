@@ -27,6 +27,7 @@ use Symfony\Component\Messenger\Stamp\RedeliveryStamp;
 use Symfony\Component\Messenger\Stamp\SentToFailureTransportStamp;
 use Symfony\Component\Messenger\Stamp\TransportMessageIdStamp;
 use Symfony\Component\Messenger\Transport\Sender\SenderInterface;
+use Symfony\Component\Scheduler\Messenger\SchedulerTransport;
 
 final class ProcessWithLockMiddleware implements MiddlewareInterface
 {
@@ -128,6 +129,11 @@ final class ProcessWithLockMiddleware implements MiddlewareInterface
         }
 
         $sender = $this->senderLocator->get($transportName);
+
+        // The scheduler transport of symfony/scheduler is a sender, but it cannot send messages: send() always throws
+        if ($sender instanceof SchedulerTransport) {
+            return null;
+        }
 
         return $sender instanceof SenderInterface ? $sender : null;
     }

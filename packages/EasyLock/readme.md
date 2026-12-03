@@ -190,6 +190,9 @@ The middleware does not use the lock contention retry, and throws the exception 
 - the message is a batch item of `eonx-com/easy-batch`, which has its own logic for items that are not handled
 - the message is retried from the failure transport
 - the transport of the message is not in the `transports` option, is not known or cannot send messages
+- the message is handled in a scheduler transport of `symfony/scheduler` (`scheduler_*`), which cannot send
+  messages. To retry a scheduled message when its lock is busy, redispatch it to a transport that can send messages:
+  use `RedispatchMessage` or the `transports` argument of `AsCronTask` and `AsPeriodicTask`
 
 Limitations:
 
