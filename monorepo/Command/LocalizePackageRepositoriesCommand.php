@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace EonX\EasyMonorepo\Command;
 
+use Composer\Semver\VersionParser;
 use EonX\EasyMonorepo\Helper\GitHelper;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -102,20 +103,18 @@ final class LocalizePackageRepositoriesCommand extends Command
     }
 
     /**
-     * Composer names a version-like branch (e.g. "7.x" or "7.1") "7.x-dev" / "7.1.x-dev" and any other branch
-     * "dev-<branch>", so the constraint must use the same form, otherwise the path repository package does not match it.
+     * The path repository package gets the version Composer guesses from the current branch: "dev-<branch>", or for a
+     * version-like branch (e.g. "7.x", "7.1" or "7.x.1") its normalized version with the wildcard parts written as "x".
+     * The constraint must use the same form, otherwise the package does not match it.
      */
     private function getDevVersion(string $branch): string
     {
-        if (\preg_match('/^v?\d+(\.\d+){0,3}(\.[xX*])?$/', $branch) !== 1 || \substr_count($branch, '.') > 3) {
-            return \sprintf('dev-%s', $branch);
-        }
+        $version = new VersionParser()
+            ->normalizeBranch($branch);
 
-        // Composer adds the missing wildcard itself unless the branch already has all 4 version parts
-        $hasWildcard = \preg_match('/\.[xX*]$/', $branch) === 1;
-        $hasAllParts = \substr_count($branch, '.') === 3;
-
-        return $hasWildcard || $hasAllParts ? \sprintf('%s-dev', $branch) : \sprintf('%s.x-dev', $branch);
+        return \str_starts_with($version, 'dev-')
+            ? $version
+            : (string) \preg_replace('/(\.9{7})+/', '.x', $version);
     }
 
     private function getDir(SplFileInfo $composerJson): string
