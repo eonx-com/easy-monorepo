@@ -372,7 +372,7 @@
         "policy": {
             "advisories": {
                 "ignore": {
-                    "laravel/framework": "Laravel 11 gets no more security fixes, the upgrade is blocked by team lead"
+                    "laravel/framework": "The 6.x line stays on Laravel 11, no upgrade is planned"
                 },
                 "ignore-id": {
                     "PKSA-z7t6-zt6p-wtng": "symfony/cache: fix requires Symfony upgrade, blocked by team lead",
