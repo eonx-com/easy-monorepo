@@ -11,7 +11,8 @@ use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Definition;
 use Symfony\Component\DependencyInjection\ServiceLocator;
-use Symfony\Component\HttpKernel\DependencyInjection\ServicesResetter;
+use Symfony\Component\DependencyInjection\ServicesResetter;
+use Symfony\Component\HttpKernel\DependencyInjection\ServicesResetter as HttpKernelServicesResetter;
 use Symfony\Component\HttpKernel\Kernel;
 use Symfony\Component\HttpKernel\KernelInterface;
 use Symfony\Component\Messenger\MessageBus;
@@ -67,9 +68,12 @@ final class KernelStub extends Kernel implements CompilerPassInterface
             'messenger.retry_strategy_locator',
             new Definition(ServiceLocator::class)->setArguments([[]])
         );
+        // Symfony 8.1 moved ServicesResetter from HttpKernel to the DependencyInjection component
         $container->setDefinition(
             'services_resetter',
-            new Definition(ServicesResetter::class)->setArguments([new IteratorArgument([]), []])
+            new Definition(
+                \class_exists(ServicesResetter::class) ? ServicesResetter::class : HttpKernelServicesResetter::class
+            )->setArguments([new IteratorArgument([]), []])
         );
 
         foreach ($container->getDefinitions() as $definition) {
