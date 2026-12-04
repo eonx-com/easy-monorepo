@@ -100,8 +100,6 @@ abstract class AbstractDoctrineOrmPaginatorTestCase extends AbstractUnitTestCase
     }
 
     /**
-     * ORM reads the types from the type provider of the connection since 3.8.
-     *
      * @todo Remove the static type registration when Doctrine ORM < 3.8 and Doctrine DBAL < 4.6 support is dropped
      */
     private static function createDbalConfiguration(): DbalConfiguration
