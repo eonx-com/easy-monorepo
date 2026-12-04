@@ -27,10 +27,6 @@ abstract class AbstractUnitTestCase extends TestCase
         parent::tearDown();
     }
 
-    /**
-     * Symfony 8.1 deprecates ConstraintValidator::initialize() in favour of validateInContext(),
-     * which does not exist before Symfony 8.1.
-     */
     protected static function validateWithContext(
         ConstraintValidator $validator,
         mixed $value,

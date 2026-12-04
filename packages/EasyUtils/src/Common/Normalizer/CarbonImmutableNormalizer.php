@@ -34,8 +34,6 @@ final readonly class CarbonImmutableNormalizer implements NormalizerInterface, D
     ): CarbonImmutable {
         $context ??= [];
 
-        // Opt in to the loose date parser explicitly, otherwise Symfony 8.1+ triggers a deprecation
-        // for any input that does not match the default format
         if (\array_key_exists(DateTimeNormalizer::FORMAT_KEY, $context) === false) {
             $context[DateTimeNormalizer::FORMAT_KEY] = null;
         }
