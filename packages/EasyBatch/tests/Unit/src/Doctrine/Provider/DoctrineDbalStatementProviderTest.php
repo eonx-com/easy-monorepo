@@ -12,6 +12,7 @@ use EonX\EasyBatch\Doctrine\Provider\DoctrineDbalStatementProvider;
 use EonX\EasyBatch\Doctrine\Type\DateTimeWithMicroSecondsType;
 use EonX\EasyBatch\Tests\Stub\TypeProvider\GlobalFallbackTypeProviderStub;
 use EonX\EasyBatch\Tests\Unit\AbstractUnitTestCase;
+use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RequiresMethod;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
@@ -237,7 +238,7 @@ final class DoctrineDbalStatementProviderTest extends AbstractUnitTestCase
     }
 
     #[RequiresMethod(Configuration::class, 'setTypeProvider')]
-    public function testMigrateStatementsRegistersTypeInConnectionTypeRegistry(): void
+    public function testMigrateStatementsSucceedsWithConnectionTypeRegistry(): void
     {
         $typeRegistry = new TypeRegistry();
         $configuration = new Configuration();
@@ -252,6 +253,27 @@ final class DoctrineDbalStatementProviderTest extends AbstractUnitTestCase
 
         self::assertTrue($typeRegistry->has(DateTimeWithMicroSecondsType::NAME));
         self::assertStringContainsString('created_at DATETIME(6) NOT NULL', $statements[0]);
+    }
+
+    #[RequiresMethod(Table::class, 'editor')]
+    public function testMigrateStatementsSucceedsWithSchemaQualifiedTableNames(): void
+    {
+        $connection = DriverManager::getConnection([
+            'driver' => 'pdo_pgsql',
+            'serverVersion' => '15',
+        ]);
+        $provider = new DoctrineDbalStatementProvider($connection, 'batch.easy_batches', 'batch.easy_batch_items');
+
+        $statements = $provider->migrateStatements();
+
+        self::assertCount(4, $statements);
+        self::assertSame('CREATE SCHEMA batch', $statements[0]);
+        self::assertStringStartsWith('CREATE TABLE batch.easy_batches (', $statements[1]);
+        self::assertStringStartsWith('CREATE TABLE batch.easy_batch_items (', $statements[2]);
+        self::assertSame(
+            'CREATE INDEX srch_depends_on ON batch.easy_batch_items (batch_id, depends_on_name, status, created_at)',
+            $statements[3]
+        );
     }
 
     /**
@@ -274,5 +296,20 @@ final class DoctrineDbalStatementProviderTest extends AbstractUnitTestCase
 
         self::assertTrue($configuration->getTypeProvider()->has(DateTimeWithMicroSecondsType::NAME));
         self::assertStringContainsString('created_at DATETIME(6) NOT NULL', $statements[0]);
+    }
+
+    #[RequiresMethod(Table::class, 'editor')]
+    public function testMigrateStatementsThrowsExceptionOnEmptyTableName(): void
+    {
+        $connection = DriverManager::getConnection([
+            'driver' => 'pdo_sqlite',
+            'memory' => true,
+        ]);
+        $provider = new DoctrineDbalStatementProvider($connection, '');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Table name must not be empty.');
+
+        $provider->migrateStatements();
     }
 }
