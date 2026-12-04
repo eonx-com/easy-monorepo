@@ -13,6 +13,8 @@ interface MathHelperInterface
      * PHP_ROUND_HALF_EVEN, or
      * PHP_ROUND_HALF_ODD.
      * </p>
+     *
+     * @return numeric-string
      */
     public function abs(string $value, ?int $precision = null, ?int $mode = null): string;
 
@@ -25,6 +27,8 @@ interface MathHelperInterface
      * PHP_ROUND_HALF_EVEN, or
      * PHP_ROUND_HALF_ODD.
      * </p>
+     *
+     * @return numeric-string
      */
     public function add(string $augend, string $addend, ?int $precision = null, ?int $mode = null): string;
 
@@ -48,6 +52,8 @@ interface MathHelperInterface
      * PHP_ROUND_HALF_EVEN, or
      * PHP_ROUND_HALF_ODD.
      * </p>
+     *
+     * @return numeric-string
      */
     public function divide(string $dividend, string $divisor, ?int $precision = null, ?int $mode = null): string;
 
@@ -60,6 +66,8 @@ interface MathHelperInterface
      * PHP_ROUND_HALF_EVEN, or
      * PHP_ROUND_HALF_ODD.
      * </p>
+     *
+     * @return numeric-string
      */
     public function multiply(
         string $multiplicand,
@@ -75,6 +83,8 @@ interface MathHelperInterface
      * PHP_ROUND_HALF_EVEN, or
      * PHP_ROUND_HALF_ODD.
      * </p>
+     *
+     * @return numeric-string
      */
     public function round(string $value, ?int $precision = null, ?int $mode = null): string;
 
@@ -87,6 +97,8 @@ interface MathHelperInterface
      * PHP_ROUND_HALF_EVEN, or
      * PHP_ROUND_HALF_ODD.
      * </p>
+     *
+     * @return numeric-string
      */
     public function sub(string $minuend, string $subtrahend, ?int $precision = null, ?int $mode = null): string;
 }
