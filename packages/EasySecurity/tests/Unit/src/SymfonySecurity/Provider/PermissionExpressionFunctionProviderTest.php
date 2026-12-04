@@ -17,7 +17,7 @@ final class PermissionExpressionFunctionProviderTest extends AbstractUnitTestCas
     #[RequiresMethod(CompiledExpressionLanguage::class, 'dumpCompiled')]
     public function testPermissionExpressionFunctionEvaluatedWithCompiledExpressionLanguage(): void
     {
-        $expression = 'permission("PERMISSION_VALID") === "permission"';
+        $expression = 'permission("PERMISSION_VALID")';
         $expressionLanguage = new ExpressionLanguage(null, [new PermissionExpressionFunctionProvider([self::class])]);
         $file = \tempnam(\sys_get_temp_dir(), 'easy_security_compiled_expressions_');
         self::assertIsString($file);
@@ -32,7 +32,7 @@ final class PermissionExpressionFunctionProviderTest extends AbstractUnitTestCas
             \unlink($file);
         }
 
-        self::assertTrue($result);
+        self::assertSame('permission', $result);
     }
 
     public function testPermissionExpressionFunctionFoundWithConstant(): void

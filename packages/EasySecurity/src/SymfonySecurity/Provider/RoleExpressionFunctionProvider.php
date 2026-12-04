@@ -35,8 +35,6 @@ final class RoleExpressionFunctionProvider implements ExpressionFunctionProvider
         return [
             new ExpressionFunction(
                 'role',
-                // The value is resolved at runtime, so the function cannot be compiled. A compiler that throws
-                // makes Symfony's CompiledExpressionLanguage call the evaluator instead (Symfony 8.2+)
                 static function (): never {
                     throw new LogicException('The "role" expression function cannot be compiled.');
                 },

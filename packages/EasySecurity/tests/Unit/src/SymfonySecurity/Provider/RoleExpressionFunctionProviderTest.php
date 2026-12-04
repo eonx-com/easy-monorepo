@@ -17,7 +17,7 @@ final class RoleExpressionFunctionProviderTest extends AbstractUnitTestCase
     #[RequiresMethod(CompiledExpressionLanguage::class, 'dumpCompiled')]
     public function testRoleExpressionFunctionEvaluatedWithCompiledExpressionLanguage(): void
     {
-        $expression = 'role("ROLE_VALID") === "role"';
+        $expression = 'role("ROLE_VALID")';
         $expressionLanguage = new ExpressionLanguage(null, [new RoleExpressionFunctionProvider([self::class])]);
         $file = \tempnam(\sys_get_temp_dir(), 'easy_security_compiled_expressions_');
         self::assertIsString($file);
@@ -32,7 +32,7 @@ final class RoleExpressionFunctionProviderTest extends AbstractUnitTestCase
             \unlink($file);
         }
 
-        self::assertTrue($result);
+        self::assertSame('role', $result);
     }
 
     public function testRoleExpressionFunctionFoundWithConstant(): void
