@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace EonX\EasyDoctrine\Tests\Unit\EntityEvent\Listener;
 
 use Carbon\CarbonImmutable;
-use DateTime;
+use DateTimeImmutable;
 use DateTimeZone;
 use EonX\EasyDoctrine\EntityEvent\Attribute\AsEntityCreatedEventListener;
 use EonX\EasyDoctrine\EntityEvent\Attribute\AsEntityDeletedEventListener;
@@ -79,9 +79,9 @@ final class EntityEventListenerTest extends AbstractUnitTestCase
             );
         /** @var \EonX\EasyDoctrine\Tests\Fixture\App\Entity\Category $category */
         $category = $entityManager->getRepository(Category::class)->find(1);
-        /** @var \DateTime $activeTill */
+        /** @var \DateTimeImmutable $activeTill */
         $activeTill = $category->getActiveTill();
-        $newActiveTill = (clone $activeTill)->setTimezone(new DateTimeZone('Asia/Krasnoyarsk'));
+        $newActiveTill = $activeTill->setTimezone(new DateTimeZone('Asia/Krasnoyarsk'));
         $category->setActiveTill($newActiveTill);
 
         $entityManager->persist($category);
@@ -129,7 +129,7 @@ final class EntityEventListenerTest extends AbstractUnitTestCase
             );
         /** @var \EonX\EasyDoctrine\Tests\Fixture\App\Entity\Category $category */
         $category = $entityManager->getRepository(Category::class)->find(1);
-        $category->setActiveTill(new DateTime($activeTill));
+        $category->setActiveTill(new DateTimeImmutable($activeTill));
         /** @var \EonX\EasyDoctrine\Tests\Fixture\App\Entity\Product $product */
         $product = $entityManager->getRepository(Product::class)->find(1);
         $product->setPrice(new Price('1000', 'USD'));
