@@ -19,6 +19,14 @@ parameters:
         - message: '#Parameter \#3 \$type of method EonX\\EasyBugsnag\\Doctrine\\ValueObject\\QueryBreadcrumb\:\:setQueryParameter\(\) expects Doctrine\\DBAL\\ParameterType, int given#'
           path: %currentWorkingDirectory%/packages/EasyBugsnag/src/Doctrine/Statement/BreadcrumbLoggerDbal3Statement.php
 
+        # @todo Remove when Doctrine DBAL 3 support is dropped.
+        - message: '#Call to static method .* on an unknown class Doctrine\\DBAL\\Schema\\PrimaryKeyConstraint#'
+          path: %currentWorkingDirectory%/packages/EasyBatch/src/Doctrine/Provider/DoctrineDbalStatementProvider.php
+
+        # @todo Remove when Doctrine DBAL 3 support is dropped.
+        - message: '#Call to an undefined static method Doctrine\\DBAL\\Schema\\(Column|Index)\:\:editor\(\)#'
+          path: %currentWorkingDirectory%/packages/EasyBatch/src/Doctrine/Provider/DoctrineDbalStatementProvider.php
+
         - message: '#PHPDoc tag @var for variable \$mapping contains unknown class Doctrine\\ORM\\Mapping\\AssociationMapping#'
           path: %currentWorkingDirectory%/packages/EasyDoctrine/src/EntityEvent/Listener/EntityEventListener.php
 

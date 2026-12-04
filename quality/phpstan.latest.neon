@@ -12,6 +12,16 @@ parameters:
         - %currentWorkingDirectory%/packages/EasySwoole/src/Doctrine/Factory/CoroutineConnectionDbal3Factory.php
         - %currentWorkingDirectory%/packages/EasySwoole/src/Doctrine/Statement/Dbal3Statement.php
     ignoreErrors:
+        # @todo Remove when Doctrine DBAL 3 support is dropped.
+        - message: '#Call to function method_exists\(\) with ''Doctrine\\\\DBAL\\\\Schema\\\\Table'' and ''editor'' will always evaluate to true#'
+          paths:
+            - %currentWorkingDirectory%/packages/EasyBatch/src/Doctrine/Provider/DoctrineDbalStatementProvider.php
+            - %currentWorkingDirectory%/packages/EasyBatch/tests/Unit/src/Doctrine/Provider/DoctrineDbalStatementProviderTest.php
+
+        # @todo Remove when Doctrine DBAL < 4.6 support is dropped.
+        - message: '#Call to function method_exists\(\) with Doctrine\\DBAL\\Configuration and ''getTypeProvider'' will always evaluate to true#'
+          path: %currentWorkingDirectory%/packages/EasyBatch/src/Doctrine/Provider/DoctrineDbalStatementProvider.php
+
         - message: '#Call to function property_exists\(\) with EasyCorp\\Bundle\\EasyAdminBundle\\EventListener\\AdminRouterSubscriber and .* will always evaluate to true#'
           path: %currentWorkingDirectory%/packages/EasyServerless/src/EasyAdmin/Subscriber/ResetEasyAdminStateSubscriber.php
 
