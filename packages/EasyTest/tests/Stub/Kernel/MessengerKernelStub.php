@@ -62,11 +62,7 @@ final class MessengerKernelStub extends Kernel
         $services = $container->services();
         $services->set(DummyMessageHandler::class)
             ->autoconfigure();
-        // Keeps the expected handler failures out of the test output
         $services->set('logger', NullLogger::class);
-        // When symfony/clock is only a dev dependency, as in the standalone package, Symfony 7.4 has no "clock"
-        // service and Symfony 8.2 has no ClockInterface alias; the transports must follow the global clock
-        // that the trait advances
         $services->set('clock', Clock::class);
         $services->alias(ClockInterface::class, 'clock');
     }

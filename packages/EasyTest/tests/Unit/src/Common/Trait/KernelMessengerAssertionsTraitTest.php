@@ -42,7 +42,6 @@ final class KernelMessengerAssertionsTraitTest extends KernelTestCase
                 return true;
             }
 
-            // Keeps PHPUnit's failOnWarning and failOnNotice working while consuming
             return $previousErrorHandler !== null
                 && $previousErrorHandler($errno, $errstr, $errfile, $errline) !== false;
         });

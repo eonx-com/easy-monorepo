@@ -448,8 +448,6 @@ trait MessengerAssertionsTrait
         /** @var \Symfony\Component\EventDispatcher\EventDispatcherInterface $eventDispatcher */
         $eventDispatcher = self::getContainer()->get(EventDispatcherInterface::class);
 
-        // Symfony 8.2+ deprecates mutating the compiled container dispatcher, so the worker-only listeners
-        // go to a scoped dispatcher instead; it interleaves them with the container ones by priority
         if (\class_exists(ScopedEventDispatcher::class)) {
             return new ScopedEventDispatcher($eventDispatcher);
         }
