@@ -14,9 +14,6 @@ class Category implements TimestampableInterface
 {
     use TimestampableTrait;
 
-    /**
-     * Not Types::DATETIME_IMMUTABLE: the test app maps it to a UTC type, which hides a timezone change from the change set.
-     */
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
     private ?DateTimeImmutable $activeTill = null;
 

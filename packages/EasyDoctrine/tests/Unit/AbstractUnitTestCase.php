@@ -47,7 +47,7 @@ abstract class AbstractUnitTestCase extends KernelTestCase
         $entityManager = self::getEntityManager();
         $configuration = $entityManager->getConfiguration();
 
-        // @todo Remove when Doctrine DBAL 3 support is dropped, DBAL 4 always nests transactions with savepoints
+        // @todo Remove when Doctrine DBAL 3 support is dropped
         if (\version_compare((string) InstalledVersions::getVersion('doctrine/dbal'), '4.0.0', '<')) {
             $entityManager->getConnection()
                 ->setNestTransactionsWithSavepoints(true);
