@@ -28,6 +28,10 @@ parameters:
         - message: '#Call to function method_exists\(\) with Doctrine\\ORM\\Configuration and .* will always evaluate to false#'
           path: %currentWorkingDirectory%/packages/EasyPagination/tests/Unit/src/Paginator/AbstractDoctrineOrmPaginatorTestCase.php
 
+        # @todo Remove when Symfony < 8.2 support is dropped.
+        - message: '#Parameter \#2 \$loader of class Symfony\\Component\\Routing\\Loader\\AttributeDirectoryLoader constructor expects Symfony\\Component\\Routing\\Loader\\AttributeClassLoader, .* given#'
+          path: %currentWorkingDirectory%/packages/EasySecurity/tests/Unit/bundle/EasySecurityBundleTest.php
+
         - message: '#Call to function property_exists\(\) with EasyCorp\\Bundle\\EasyAdminBundle\\EventListener\\AdminRouterSubscriber and .* will always evaluate to true#'
           path: %currentWorkingDirectory%/packages/EasyServerless/src/EasyAdmin/Subscriber/ResetEasyAdminStateSubscriber.php
 
