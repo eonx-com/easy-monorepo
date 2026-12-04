@@ -6,7 +6,6 @@ namespace EonX\EasySwoole\Common\Helper;
 use Swoole\Http\Request;
 use Swoole\Http\Response;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
-use Symfony\Component\HttpFoundation\HeaderBag;
 use Symfony\Component\HttpFoundation\Request as HttpFoundationRequest;
 use Symfony\Component\HttpFoundation\Response as HttpFoundationResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -35,7 +34,8 @@ final class HttpFoundationHelper
             \is_string($content) ? $content : null
         );
 
-        $hfRequest->headers = new HeaderBag($request->header ?? []);
+        // Symfony 8.1 deprecated setting the "headers" property directly, replace the values instead
+        $hfRequest->headers->replace($request->header ?? []);
 
         // Replicate PHP Basic Auth logic
         $authorization = $hfRequest->headers->get('Authorization');
