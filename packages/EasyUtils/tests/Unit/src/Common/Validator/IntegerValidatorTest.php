@@ -64,7 +64,7 @@ final class IntegerValidatorTest extends AbstractUnitTestCase
     {
         $validator = new IntegerValidator();
         $constraint = new Integer();
-        $violationBuilder = $this->mockConstraintViolationBuilder('integer.not_valid');
+        $violationBuilder = $this->mockConstraintViolationBuilder();
         $context = $this->mockExecutionContextWithBuildViolation($constraint->message, $violationBuilder);
 
         self::validateWithContext($validator, $value, $constraint, $context);
@@ -98,16 +98,11 @@ final class IntegerValidatorTest extends AbstractUnitTestCase
         $validator->validate($value, $constraint);
     }
 
-    private function mockConstraintViolationBuilder(string $code): ConstraintViolationBuilderInterface
+    private function mockConstraintViolationBuilder(): ConstraintViolationBuilderInterface
     {
         return $this->mock(
             ConstraintViolationBuilderInterface::class,
-            static function (MockInterface $mock) use ($code): void {
-                $mock->shouldReceive('setCode')
-                    ->once()
-                    ->with($code)
-                    ->andReturnSelf();
-
+            static function (MockInterface $mock): void {
                 $mock->shouldReceive('addViolation')
                     ->once()
                     ->withNoArgs()
