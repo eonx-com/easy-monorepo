@@ -17,7 +17,7 @@ final class KernelMessengerAssertionsTraitTest extends KernelTestCase
     use ClockSensitiveTrait;
     use MessengerAssertionsTrait;
 
-    public function testItConsumesMessagesWithoutEventDispatcherDeprecations(): void
+    public function testItConsumesMessagesWithoutDeprecations(): void
     {
         self::mockTime('2035-01-01 00:00:00');
         self::bootKernel();
@@ -26,11 +26,26 @@ final class KernelMessengerAssertionsTraitTest extends KernelTestCase
         $messageBus->dispatch(new DummyMessage());
         $messageBus->dispatch(new FailingDummyMessage());
         $deprecations = [];
-        \set_error_handler(static function (int $errno, string $errstr) use (&$deprecations): bool {
-            $deprecations[] = $errstr;
+        $previousErrorHandler = null;
+        $previousErrorHandler = \set_error_handler(static function (
+            int $errno,
+            string $errstr,
+            string $errfile,
+            int $errline,
+        ) use (
+            &$deprecations,
+            &$previousErrorHandler,
+        ): bool {
+            if ($errno === \E_USER_DEPRECATED) {
+                $deprecations[] = $errstr;
 
-            return true;
-        }, \E_USER_DEPRECATED);
+                return true;
+            }
+
+            // Keeps PHPUnit's failOnWarning and failOnNotice working while consuming
+            return $previousErrorHandler !== null
+                && $previousErrorHandler($errno, $errstr, $errfile, $errline) !== false;
+        });
 
         try {
             self::consumeAsyncMessages([[RuntimeException::class => 0], [RuntimeException::class => 0]], [1.0]);
