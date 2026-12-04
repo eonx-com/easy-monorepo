@@ -8,6 +8,7 @@ use ReflectionProperty;
 use Symfony\Component\Clock\Clock;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
+use Symfony\Component\EventDispatcher\ScopedEventDispatcher;
 use Symfony\Component\Messenger\Event\WorkerMessageFailedEvent;
 use Symfony\Component\Messenger\Event\WorkerRunningEvent;
 use Symfony\Component\Messenger\EventListener\StopWorkerOnMessageLimitListener;
@@ -551,6 +552,11 @@ trait MessengerAssertionsTrait
     {
         /** @var \Symfony\Component\EventDispatcher\EventDispatcherInterface $eventDispatcher */
         $eventDispatcher = self::getContainer()->get(EventDispatcherInterface::class);
+        // Symfony 8.2+ deprecates mutating the compiled container dispatcher, so the worker-only listeners
+        // go to a scoped dispatcher instead; it interleaves them with the container ones by priority
+        if (\class_exists(ScopedEventDispatcher::class)) {
+            $eventDispatcher = new ScopedEventDispatcher($eventDispatcher);
+        }
         /** @var \Symfony\Component\Messenger\MessageBusInterface $messageBus */
         $messageBus = self::getContainer()->get('messenger.routable_message_bus');
         /** @var \Symfony\Component\Messenger\EventListener\ResetServicesListener $resetServicesListener */
