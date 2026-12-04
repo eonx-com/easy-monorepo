@@ -20,3 +20,7 @@ parameters:
 
         - message: '#Call to function is_callable\(\) with callable\(\)\: mixed will always evaluate to true#'
           path: %currentWorkingDirectory%/packages/EasyServerless/tests/Unit/src/Datadog/Listener/PhpRuntimeInfoListenerTest.php
+
+        # @todo Remove when the minimum supported Symfony version is 8.1.
+        - message: '#Call to function method_exists\(\) with Symfony\\Component\\Validator\\ConstraintValidator and .* will always evaluate to true#'
+          path: %currentWorkingDirectory%/packages/EasyUtils/tests/Unit/AbstractUnitTestCase.php
