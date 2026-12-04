@@ -225,7 +225,7 @@ final class DoctrineDbalStatementProvider
      * @param list<array{name: non-empty-string, type: string, length?: int, notNull?: bool, default?: int}> $columns
      * @param array<non-empty-string, non-empty-list<non-empty-string>> $indexes
      */
-    private function createTable(string $name, array $columns, ?array $indexes = null): Table
+    private function createTable(string $name, array $columns, array $indexes = []): Table
     {
         if ($name === '') {
             throw InvalidTableName::new($name);
@@ -256,7 +256,7 @@ final class DoctrineDbalStatementProvider
             $tableEditor->addColumn($columnEditor->create());
         }
 
-        foreach ($indexes ?? [] as $indexName => $indexColumns) {
+        foreach ($indexes as $indexName => $indexColumns) {
             $tableEditor->addIndex(
                 Index::editor()
                     ->setUnquotedName($indexName)
@@ -274,7 +274,7 @@ final class DoctrineDbalStatementProvider
      *
      * @todo Remove when Doctrine DBAL 3 and DBAL 4.4 support is dropped
      */
-    private function createTableWithLegacyApi(string $name, array $columns, ?array $indexes = null): Table
+    private function createTableWithLegacyApi(string $name, array $columns, array $indexes = []): Table
     {
         $table = new Table($name);
 
@@ -287,7 +287,7 @@ final class DoctrineDbalStatementProvider
 
         $table->setPrimaryKey(['id']);
 
-        foreach ($indexes ?? [] as $indexName => $indexColumns) {
+        foreach ($indexes as $indexName => $indexColumns) {
             $table->addIndex($indexColumns, $indexName);
         }
 
