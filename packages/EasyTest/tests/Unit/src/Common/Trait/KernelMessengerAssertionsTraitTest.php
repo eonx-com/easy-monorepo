@@ -33,8 +33,7 @@ final class KernelMessengerAssertionsTraitTest extends KernelTestCase
         }, \E_USER_DEPRECATED);
 
         try {
-            self::consumeAsyncMessages([RuntimeException::class, RuntimeException::class], [1.0]);
-            self::consumeAsyncMessages();
+            self::consumeAsyncMessages([[RuntimeException::class => 0], [RuntimeException::class => 0]], [1.0]);
         } finally {
             \restore_error_handler();
         }

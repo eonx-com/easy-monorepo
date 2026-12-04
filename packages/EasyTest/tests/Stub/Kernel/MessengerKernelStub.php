@@ -24,16 +24,6 @@ final class MessengerKernelStub extends Kernel
         return $this->getProjectDir() . '/var/cache/messenger_kernel_stub';
     }
 
-    public function getLogDir(): string
-    {
-        return $this->getProjectDir() . '/var/log';
-    }
-
-    public function getProjectDir(): string
-    {
-        return \dirname(__DIR__, 3);
-    }
-
     /**
      * @return iterable<\Symfony\Component\HttpKernel\Bundle\BundleInterface>
      */
@@ -46,7 +36,6 @@ final class MessengerKernelStub extends Kernel
     private function configureContainer(ContainerConfigurator $container): void
     {
         $container->extension('framework', [
-            'http_method_override' => false,
             'messenger' => [
                 'failure_transport' => 'failed',
                 'routing' => [

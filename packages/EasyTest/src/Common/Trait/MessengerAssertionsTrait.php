@@ -557,6 +557,7 @@ trait MessengerAssertionsTrait
         if (\class_exists(ScopedEventDispatcher::class)) {
             $eventDispatcher = new ScopedEventDispatcher($eventDispatcher);
         }
+
         /** @var \Symfony\Component\Messenger\MessageBusInterface $messageBus */
         $messageBus = self::getContainer()->get('messenger.routable_message_bus');
         /** @var \Symfony\Component\Messenger\EventListener\ResetServicesListener $resetServicesListener */
