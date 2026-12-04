@@ -6,6 +6,7 @@ namespace EonX\EasyBatch\Tests\Unit\Doctrine\Provider;
 use Doctrine\DBAL\Configuration;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Schema\Table;
+use Doctrine\DBAL\Types\TypeRegistry;
 use Doctrine\Deprecations\Deprecation;
 use EonX\EasyBatch\Doctrine\Provider\DoctrineDbalStatementProvider;
 use EonX\EasyBatch\Doctrine\Type\DateTimeWithMicroSecondsType;
@@ -233,6 +234,24 @@ final class DoctrineDbalStatementProviderTest extends AbstractUnitTestCase
             \method_exists(Table::class, 'editor') ? $expectedStatements : $expectedDbal3Statements,
             $statements
         );
+    }
+
+    #[RequiresMethod(Configuration::class, 'setTypeProvider')]
+    public function testMigrateStatementsRegistersTypeInConnectionTypeRegistry(): void
+    {
+        $typeRegistry = new TypeRegistry();
+        $configuration = new Configuration();
+        $configuration->setTypeProvider($typeRegistry);
+        $connection = DriverManager::getConnection([
+            'driver' => 'pdo_mysql',
+            'serverVersion' => '8.4.0',
+        ], $configuration);
+        $provider = new DoctrineDbalStatementProvider($connection);
+
+        $statements = $provider->migrateStatements();
+
+        self::assertTrue($typeRegistry->has(DateTimeWithMicroSecondsType::NAME));
+        self::assertStringContainsString('created_at DATETIME(6) NOT NULL', $statements[0]);
     }
 
     /**
