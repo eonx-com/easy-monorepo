@@ -31,9 +31,6 @@ final class GlobalFallbackTypeProviderStub implements TypeProvider, IteratorAggr
             ->has($name);
     }
 
-    /**
-     * Mimics DoctrineBundle's TypeProviderGlobalFallback, which falls back to the global type registry.
-     */
     private function getGlobalTypeProvider(): TypeProvider
     {
         return new Configuration()

@@ -177,7 +177,6 @@ final class DoctrineDbalStatementProvider
 
         $table->setPrimaryKey([self::PRIMARY_KEY_COLUMN]);
 
-        // Index for pagination over items
         if ($withSearchIndex) {
             $table->addIndex(self::BATCH_ITEMS_SEARCH_INDEX_COLUMNS, self::BATCH_ITEMS_SEARCH_INDEX);
         }
@@ -223,7 +222,6 @@ final class DoctrineDbalStatementProvider
                 ->create()
         );
 
-        // Index for pagination over items
         if ($withSearchIndex) {
             $tableEditor->addIndex(
                 Index::editor()
@@ -258,8 +256,6 @@ final class DoctrineDbalStatementProvider
             return;
         }
 
-        // A custom type provider (e.g. DoctrineBundle's TypeProviderGlobalFallback) can fall back
-        // to the global type registry, so register the type there when the provider cannot accept it
         $typeRegistry = $typeProvider;
 
         if ($typeRegistry instanceof TypeRegistry === false) {

@@ -175,15 +175,10 @@ final class DoctrineDbalStatementProviderTest extends AbstractUnitTestCase
         ];
     }
 
-    /**
-     * Runs in a separate process because it ignores a Doctrine deprecation, which is a global state.
-     * Requires DBAL 4.4+ so the parent process skips it before forking on DBAL 3.
-     */
     #[RequiresMethod(Table::class, 'editor')]
     #[RunInSeparateProcess]
     public function testExtendTablesCallbacksChangeGeneratedSql(): void
     {
-        // The callbacks get mutable tables, and on DBAL 4.5+ every Table mutator is deprecated
         Deprecation::ignoreDeprecations('https://github.com/doctrine/dbal/pull/7389');
         $connection = DriverManager::getConnection([
             'driver' => 'pdo_sqlite',
@@ -276,10 +271,6 @@ final class DoctrineDbalStatementProviderTest extends AbstractUnitTestCase
         );
     }
 
-    /**
-     * Runs in a separate process to start with a global type registry without the custom type.
-     * Requires DBAL 4.6+ (type providers) so the parent process skips it before forking on older DBAL.
-     */
     #[RequiresMethod(Configuration::class, 'setTypeProvider')]
     #[RunInSeparateProcess]
     public function testMigrateStatementsSucceedsWithTypeProviderFallingBackToGlobalRegistry(): void
