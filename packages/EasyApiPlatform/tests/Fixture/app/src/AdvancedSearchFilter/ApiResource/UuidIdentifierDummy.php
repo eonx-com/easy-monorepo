@@ -3,8 +3,6 @@ declare(strict_types=1);
 
 namespace EonX\EasyApiPlatform\Tests\Fixture\App\AdvancedSearchFilter\ApiResource;
 
-use ApiPlatform\Doctrine\Orm\Filter\SearchFilter;
-use ApiPlatform\Metadata\ApiFilter;
 use ApiPlatform\Metadata\ApiResource;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Uid\Uuid;
@@ -12,11 +10,6 @@ use Symfony\Component\Uid\Uuid;
 /**
  * UUID identifier dummy.
  */
-#[ApiFilter(SearchFilter::class, properties: [
-    'id' => 'exact',
-    'uuidField' => 'exact',
-    'relatedUuidIdentifierDummy' => 'exact',
-])]
 #[ApiResource(
     openapi: false,
 )]

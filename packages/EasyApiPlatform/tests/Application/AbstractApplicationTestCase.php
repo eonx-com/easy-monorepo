@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace EonX\EasyApiPlatform\Tests\Application;
 
+use Doctrine\DBAL\Schema\Schema;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use EonX\EasyApiPlatform\Tests\Fixture\App\Kernel\ApplicationKernel;
@@ -92,10 +93,17 @@ abstract class AbstractApplicationTestCase extends WebTestCase
     protected function initDatabase(): void
     {
         $entityManager = self::getService(EntityManagerInterface::class);
+        $configuration = $entityManager->getConfiguration();
+
+        // @todo Remove the checks when Doctrine ORM < 3.8 and Doctrine DBAL < 4.5 support is dropped
+        if (\method_exists($configuration, 'setUseSchemaEditorApi') && \method_exists(Schema::class, 'edit')) {
+            $configuration->setUseSchemaEditorApi(true);
+        }
+
         $metaData = $entityManager->getMetadataFactory()
             ->getAllMetadata();
         $schemaTool = new SchemaTool($entityManager);
-        $schemaTool->dropSchema($metaData);
+        $schemaTool->dropDatabase();
         $schemaTool->updateSchema($metaData);
     }
 }
