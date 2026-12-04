@@ -443,6 +443,20 @@ trait MessengerAssertionsTrait
         return $availableMessagesCount;
     }
 
+    private static function createWorkerEventDispatcher(): EventDispatcherInterface
+    {
+        /** @var \Symfony\Component\EventDispatcher\EventDispatcherInterface $eventDispatcher */
+        $eventDispatcher = self::getContainer()->get(EventDispatcherInterface::class);
+
+        // Symfony 8.2+ deprecates mutating the compiled container dispatcher, so the worker-only listeners
+        // go to a scoped dispatcher instead; it interleaves them with the container ones by priority
+        if (\class_exists(ScopedEventDispatcher::class)) {
+            return new ScopedEventDispatcher($eventDispatcher);
+        }
+
+        return $eventDispatcher;
+    }
+
     private static function describeExpectedFailure(string $exceptionClass, int|string|null $expectedCode): string
     {
         return $expectedCode === null
@@ -550,14 +564,7 @@ trait MessengerAssertionsTrait
      */
     private static function runMessengerWorker(array $transports): array
     {
-        /** @var \Symfony\Component\EventDispatcher\EventDispatcherInterface $eventDispatcher */
-        $eventDispatcher = self::getContainer()->get(EventDispatcherInterface::class);
-        // Symfony 8.2+ deprecates mutating the compiled container dispatcher, so the worker-only listeners
-        // go to a scoped dispatcher instead; it interleaves them with the container ones by priority
-        if (\class_exists(ScopedEventDispatcher::class)) {
-            $eventDispatcher = new ScopedEventDispatcher($eventDispatcher);
-        }
-
+        $eventDispatcher = self::createWorkerEventDispatcher();
         /** @var \Symfony\Component\Messenger\MessageBusInterface $messageBus */
         $messageBus = self::getContainer()->get('messenger.routable_message_bus');
         /** @var \Symfony\Component\Messenger\EventListener\ResetServicesListener $resetServicesListener */
