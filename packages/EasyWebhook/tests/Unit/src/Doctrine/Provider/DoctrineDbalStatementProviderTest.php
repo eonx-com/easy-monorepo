@@ -6,6 +6,7 @@ namespace EonX\EasyWebhook\Tests\Unit\Doctrine\Provider;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Schema\Column;
+use Doctrine\DBAL\Schema\Exception\InvalidTableName;
 use Doctrine\DBAL\Schema\Table;
 use Doctrine\DBAL\Types\Types;
 use EonX\EasyWebhook\Doctrine\Provider\DoctrineDbalStatementProvider;
@@ -48,6 +49,15 @@ final class DoctrineDbalStatementProviderTest extends AbstractUnitTestCase
         );
     }
 
+    public function testMigrateStatementsThrowsExceptionForEmptyTableName(): void
+    {
+        $provider = new DoctrineDbalStatementProvider(self::createConnection(), '');
+
+        $this->expectException(InvalidTableName::class);
+
+        $provider->migrateStatements();
+    }
+
     /**
      * Table::addColumn() is deprecated since Doctrine DBAL 4.5, but existing callables still change the table in place.
      */
@@ -75,7 +85,7 @@ final class DoctrineDbalStatementProviderTest extends AbstractUnitTestCase
         self::assertStringContainsString(', source VARCHAR(20) NOT NULL, PRIMARY KEY', $result[2]);
     }
 
-    public function testMigrateStatementsWithExtendedTables(): void
+    public function testMigrateStatementsWithExtendCallablesReturningNewTable(): void
     {
         $provider = new DoctrineDbalStatementProvider(self::createConnection(), 'webhooks', 'webhook_results')
             ->extendWebhooksTable(static fn(Table $table): Table => self::addStringColumn($table, 'tenant'))
@@ -89,6 +99,26 @@ final class DoctrineDbalStatementProviderTest extends AbstractUnitTestCase
         self::assertSame('CREATE INDEX send_after_idx ON webhooks (status, send_after)', $result[1]);
         self::assertStringStartsWith('CREATE TABLE webhook_results (', $result[2]);
         self::assertStringContainsString(', source VARCHAR(20) NOT NULL, PRIMARY KEY', $result[2]);
+    }
+
+    /**
+     * Doctrine DBAL deprecates a mix of qualified and unqualified table names, but it still generates the SQL.
+     */
+    #[IgnoreDeprecations]
+    public function testMigrateStatementsWithQualifiedAndUnqualifiedTableNames(): void
+    {
+        $provider = new DoctrineDbalStatementProvider(
+            DriverManager::getConnection([
+                'driver' => 'pdo_pgsql',
+                'serverVersion' => '16.0',
+            ]),
+            'tenant.webhooks'
+        );
+
+        $result = $provider->migrateStatements();
+
+        self::assertStringContainsString('CREATE TABLE tenant.webhooks (', \implode("\n", $result));
+        self::assertStringContainsString('CREATE TABLE easy_webhook_results (', \implode("\n", $result));
     }
 
     public function testRollbackStatements(): void

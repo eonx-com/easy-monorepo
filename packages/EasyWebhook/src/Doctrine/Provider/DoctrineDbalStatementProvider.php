@@ -202,7 +202,9 @@ final class DoctrineDbalStatementProvider
                 : $this->createTableWithLegacyApi($this->webhookResultsTable, self::WEBHOOK_RESULTS_TABLE_COLUMNS)
         );
 
-        $schema = $isSchemaEditorSupported
+        // SchemaEditor rejects a mix of qualified and unqualified table names (for example "tenant.webhooks" with
+        // the default results table), the Schema constructor still accepts it, as Schema::createTable() did
+        $schema = $isSchemaEditorSupported && self::haveSameQualification($webhooksTable, $webhookResultsTable)
             ? Schema::editor()
                 ->addTable($webhooksTable)
                 ->addTable($webhookResultsTable)
@@ -221,6 +223,12 @@ final class DoctrineDbalStatementProvider
             \sprintf('DROP TABLE %s;', $this->webhookResultsTable),
             \sprintf('DROP TABLE %s;', $this->webhooksTable),
         ];
+    }
+
+    private static function haveSameQualification(Table $firstTable, Table $secondTable): bool
+    {
+        return ($firstTable->getObjectName()->getQualifier() === null)
+            === ($secondTable->getObjectName()->getQualifier() === null);
     }
 
     /**
