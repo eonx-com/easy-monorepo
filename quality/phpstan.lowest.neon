@@ -12,12 +12,28 @@ parameters:
         - %currentWorkingDirectory%/packages/EasySwoole/src/Doctrine/Driver/DbalDriver.php
         - %currentWorkingDirectory%/packages/EasySwoole/src/Doctrine/Factory/CoroutineConnectionFactory.php
         - %currentWorkingDirectory%/packages/EasySwoole/src/Doctrine/Statement/DbalStatement.php
+        # @todo Remove when Doctrine DBAL < 4.6 support is dropped.
+        - %currentWorkingDirectory%/packages/EasyBatch/tests/Stub/TypeProvider/GlobalFallbackTypeProviderStub.php
     ignoreErrors:
         - message: '#Method Symfony\\Component\\Serializer\\NameConverter\\NameConverterInterface\:\:normalize\(\) invoked with 2 parameters, 1 required#'
           path: %currentWorkingDirectory%/packages/EasyApiPlatform/src/EasyErrorHandler/Builder/AbstractApiPlatformErrorResponseBuilder.php
 
         - message: '#Parameter \#3 \$type of method EonX\\EasyBugsnag\\Doctrine\\ValueObject\\QueryBreadcrumb\:\:setQueryParameter\(\) expects Doctrine\\DBAL\\ParameterType, int given#'
           path: %currentWorkingDirectory%/packages/EasyBugsnag/src/Doctrine/Statement/BreadcrumbLoggerDbal3Statement.php
+
+        # @todo Remove when Doctrine DBAL 3 support is dropped.
+        - message: '#Call to static method .* on an unknown class Doctrine\\DBAL\\Schema\\PrimaryKeyConstraint#'
+          path: %currentWorkingDirectory%/packages/EasyBatch/src/Doctrine/Provider/DoctrineDbalStatementProvider.php
+
+        # @todo Remove when Doctrine DBAL 3 support is dropped.
+        - message: '#Call to an undefined static method Doctrine\\DBAL\\Schema\\(Column|Index)\:\:editor\(\)#'
+          path: %currentWorkingDirectory%/packages/EasyBatch/src/Doctrine/Provider/DoctrineDbalStatementProvider.php
+
+        # @todo Remove when Doctrine DBAL < 4.6 support is dropped.
+        - message: '#Call to an undefined method Doctrine\\DBAL\\Configuration\:\:(get|set)TypeProvider\(\)#'
+          paths:
+            - %currentWorkingDirectory%/packages/EasyBatch/src/Doctrine/Provider/DoctrineDbalStatementProvider.php
+            - %currentWorkingDirectory%/packages/EasyBatch/tests/Unit/src/Doctrine/Provider/DoctrineDbalStatementProviderTest.php
 
         - message: '#PHPDoc tag @var for variable \$mapping contains unknown class Doctrine\\ORM\\Mapping\\AssociationMapping#'
           path: %currentWorkingDirectory%/packages/EasyDoctrine/src/EntityEvent/Listener/EntityEventListener.php
