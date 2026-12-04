@@ -3,11 +3,17 @@ declare(strict_types=1);
 
 namespace EonX\EasyBatch\Tests\Unit\Doctrine\Provider;
 
+use Doctrine\DBAL\Configuration;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Schema\Table;
+use Doctrine\Deprecations\Deprecation;
 use EonX\EasyBatch\Doctrine\Provider\DoctrineDbalStatementProvider;
+use EonX\EasyBatch\Doctrine\Type\DateTimeWithMicroSecondsType;
+use EonX\EasyBatch\Tests\Stub\TypeProvider\GlobalFallbackTypeProviderStub;
 use EonX\EasyBatch\Tests\Unit\AbstractUnitTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RequiresMethod;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 
 final class DoctrineDbalStatementProviderTest extends AbstractUnitTestCase
 {
@@ -167,33 +173,42 @@ final class DoctrineDbalStatementProviderTest extends AbstractUnitTestCase
         ];
     }
 
-    public function testExtendTablesCallbacksReceiveTables(): void
+    /**
+     * Runs in a separate process because it ignores a Doctrine deprecation, which is a global state.
+     * Requires DBAL 4.4+ so the parent process skips it before forking on DBAL 3.
+     */
+    #[RequiresMethod(Table::class, 'editor')]
+    #[RunInSeparateProcess]
+    public function testExtendTablesCallbacksChangeGeneratedSql(): void
     {
+        // The callbacks get mutable tables, and on DBAL 4.5+ every Table mutator is deprecated
+        Deprecation::ignoreDeprecations('https://github.com/doctrine/dbal/pull/7389');
         $connection = DriverManager::getConnection([
             'driver' => 'pdo_sqlite',
             'memory' => true,
         ]);
-        $extendedTables = [];
         $provider = new DoctrineDbalStatementProvider($connection, 'custom_batches', 'custom_batch_items');
         $provider
-            ->extendBatchesTable(static function (Table $table) use (&$extendedTables): void {
-                $extendedTables['batches'] = $table;
+            ->extendBatchesTable(static function (Table $table): void {
+                $table->addColumn('batch_extra', 'integer');
             })
-            ->extendBatchItemsTable(static function (Table $table) use (&$extendedTables): void {
-                $extendedTables['batchItems'] = $table;
+            ->extendBatchItemsTable(static function (Table $table): void {
+                $table->addColumn('batch_item_extra', 'integer');
+                $table->addIndex(['batch_item_extra'], 'batch_item_extra_idx');
             });
 
         $statements = $provider->migrateStatements();
 
-        self::assertSame(['batches', 'batchItems'], \array_keys($extendedTables));
-        self::assertNotSame($extendedTables['batches'], $extendedTables['batchItems']);
-        self::assertCount(3, $statements);
+        self::assertCount(4, $statements);
         self::assertStringStartsWith('CREATE TABLE custom_batches (', $statements[0]);
+        self::assertStringContainsString('batch_extra INTEGER NOT NULL', $statements[0]);
         self::assertStringStartsWith('CREATE TABLE custom_batch_items (', $statements[1]);
-        self::assertSame(
+        self::assertStringContainsString('batch_item_extra INTEGER NOT NULL', $statements[1]);
+        self::assertContains(
             'CREATE INDEX srch_depends_on ON custom_batch_items (batch_id, depends_on_name, status, created_at)',
-            $statements[2]
+            $statements
         );
+        self::assertContains('CREATE INDEX batch_item_extra_idx ON custom_batch_items (batch_item_extra)', $statements);
     }
 
     /**
@@ -218,5 +233,27 @@ final class DoctrineDbalStatementProviderTest extends AbstractUnitTestCase
             \method_exists(Table::class, 'editor') ? $expectedStatements : $expectedDbal3Statements,
             $statements
         );
+    }
+
+    /**
+     * Runs in a separate process to start with a global type registry without the custom type.
+     * Requires DBAL 4.6+ (type providers) so the parent process skips it before forking on older DBAL.
+     */
+    #[RequiresMethod(Configuration::class, 'setTypeProvider')]
+    #[RunInSeparateProcess]
+    public function testMigrateStatementsSucceedsWithTypeProviderFallingBackToGlobalRegistry(): void
+    {
+        $configuration = new Configuration();
+        $configuration->setTypeProvider(new GlobalFallbackTypeProviderStub());
+        $connection = DriverManager::getConnection([
+            'driver' => 'pdo_mysql',
+            'serverVersion' => '8.4.0',
+        ], $configuration);
+        $provider = new DoctrineDbalStatementProvider($connection);
+
+        $statements = $provider->migrateStatements();
+
+        self::assertTrue($configuration->getTypeProvider()->has(DateTimeWithMicroSecondsType::NAME));
+        self::assertStringContainsString('created_at DATETIME(6) NOT NULL', $statements[0]);
     }
 }

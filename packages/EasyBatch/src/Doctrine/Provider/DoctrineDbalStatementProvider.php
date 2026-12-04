@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace EonX\EasyBatch\Doctrine\Provider;
 
 use Closure;
+use Doctrine\DBAL\Configuration;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Schema\Column;
 use Doctrine\DBAL\Schema\Index;
@@ -253,8 +254,21 @@ final class DoctrineDbalStatementProvider
 
         $typeProvider = $configuration->getTypeProvider();
 
-        if ($typeProvider instanceof TypeRegistry && $typeProvider->has(DateTimeWithMicroSecondsType::NAME) === false) {
-            $typeProvider->register(DateTimeWithMicroSecondsType::NAME, new DateTimeWithMicroSecondsType());
+        if ($typeProvider->has(DateTimeWithMicroSecondsType::NAME)) {
+            return;
+        }
+
+        // A custom type provider (e.g. DoctrineBundle's TypeProviderGlobalFallback) can fall back
+        // to the global type registry, so register the type there when the provider cannot accept it
+        $typeRegistry = $typeProvider;
+
+        if ($typeRegistry instanceof TypeRegistry === false) {
+            $typeRegistry = new Configuration()
+                ->getTypeProvider();
+        }
+
+        if ($typeRegistry instanceof TypeRegistry && $typeRegistry->has(DateTimeWithMicroSecondsType::NAME) === false) {
+            $typeRegistry->register(DateTimeWithMicroSecondsType::NAME, new DateTimeWithMicroSecondsType());
         }
     }
 }
