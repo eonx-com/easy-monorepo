@@ -5,6 +5,7 @@ namespace EonX\EasySecurity\SymfonySecurity\Provider;
 
 use BackedEnum;
 use EonX\EasySecurity\SymfonySecurity\Exception\PermissionConstantNotFoundException;
+use LogicException;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Symfony\Component\ExpressionLanguage\ExpressionFunction;
@@ -31,7 +32,11 @@ final class PermissionExpressionFunctionProvider implements ExpressionFunctionPr
         return [
             new ExpressionFunction(
                 'permission',
-                static function (): void {},
+                // The value is resolved at runtime, so the function cannot be compiled. A compiler that throws
+                // makes Symfony's CompiledExpressionLanguage call the evaluator instead (Symfony 8.2+)
+                static function (): never {
+                    throw new LogicException('The "permission" expression function cannot be compiled.');
+                },
                 function ($params, string $permission): string {
                     if (isset($this->cached[$permission])) {
                         return $this->cached[$permission];
