@@ -34,7 +34,6 @@ final class HttpFoundationHelper
             \is_string($content) ? $content : null
         );
 
-        // Symfony 8.1 deprecated setting the "headers" property directly, replace the values instead
         $hfRequest->headers->replace($request->header ?? []);
 
         // Replicate PHP Basic Auth logic

@@ -44,7 +44,6 @@ final class HttpFoundationHelperTest extends AbstractUnitTestCase
                 'authorization' => ['Basic ' . \base64_encode('user:pass')],
                 'content-length' => ['2'],
                 'content-type' => ['application/json'],
-                // Swoole moves the "Cookie" header into the request cookies
                 'host' => ['example.com'],
                 'php-auth-pw' => ['pass'],
                 'php-auth-user' => ['user'],

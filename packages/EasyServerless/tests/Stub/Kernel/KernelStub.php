@@ -68,7 +68,6 @@ final class KernelStub extends Kernel implements CompilerPassInterface
             'messenger.retry_strategy_locator',
             new Definition(ServiceLocator::class)->setArguments([[]])
         );
-        // Symfony 8.1 moved ServicesResetter from HttpKernel to the DependencyInjection component
         $container->setDefinition(
             'services_resetter',
             new Definition(
