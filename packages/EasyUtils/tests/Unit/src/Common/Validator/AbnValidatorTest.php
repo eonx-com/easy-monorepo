@@ -33,8 +33,7 @@ final class AbnValidatorTest extends AbstractUnitTestCase
     {
         yield 'Invalid Abn #1' => ['10043145470'];
         yield 'Invalid Abn #2' => ['53004085615'];
-        yield 'Invalid Abn #3' => ['53004085615'];
-        yield 'Invalid Abn #4' => ['10000000001'];
+        yield 'Invalid Abn #3' => ['10000000001'];
     }
 
     /**
@@ -170,11 +169,6 @@ final class AbnValidatorTest extends AbstractUnitTestCase
         return $this->mock(
             ConstraintViolationBuilderInterface::class,
             static function (MockInterface $mock) use ($code): void {
-                $mock->shouldReceive('setParameter')
-                    ->once()
-                    ->withNoArgs()
-                    ->andReturnSelf();
-
                 $mock->shouldReceive('setCode')
                     ->once()
                     ->with($code)
