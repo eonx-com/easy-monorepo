@@ -149,10 +149,6 @@ final class DoctrineDbalStatementProvider
         $this->webhookResultsTable = $webhookResultsTable ?? DoctrineDbalResultStore::DEFAULT_TABLE;
     }
 
-    /**
-     * The callable receives the table and can return a new table built with Table::edit(),
-     * otherwise the given table is used.
-     */
     public function extendWebhookResultsTable(callable $callable): self
     {
         $this->extendWebhookResultsTable = $callable(...);
@@ -160,10 +156,6 @@ final class DoctrineDbalStatementProvider
         return $this;
     }
 
-    /**
-     * The callable receives the table and can return a new table built with Table::edit(),
-     * otherwise the given table is used.
-     */
     public function extendWebhooksTable(callable $callable): self
     {
         $this->extendWebhooksTable = $callable(...);
@@ -202,8 +194,6 @@ final class DoctrineDbalStatementProvider
                 : $this->createTableWithLegacyApi($this->webhookResultsTable, self::WEBHOOK_RESULTS_TABLE_COLUMNS)
         );
 
-        // SchemaEditor rejects a mix of qualified and unqualified table names (for example "tenant.webhooks" with
-        // the default results table), the Schema constructor still accepts it, as Schema::createTable() did
         $schema = $isSchemaEditorSupported && self::haveSameQualification($webhooksTable, $webhookResultsTable)
             ? Schema::editor()
                 ->addTable($webhooksTable)
@@ -237,7 +227,6 @@ final class DoctrineDbalStatementProvider
      */
     private function createTable(string $name, array $columns, ?array $indexes = null): Table
     {
-        // Same exception as Schema::createTable() throws for an empty table name
         if ($name === '') {
             throw InvalidTableName::new($name);
         }
@@ -291,7 +280,6 @@ final class DoctrineDbalStatementProvider
 
         foreach ($columns as $column) {
             $columnName = $column['name'];
-            // Doctrine DBAL 3 adds a type comment for the immutable type, the mutable one keeps the SQL unchanged
             $type = $column['type'] === Types::DATETIME_IMMUTABLE ? Types::DATETIME_MUTABLE : $column['type'];
             unset($column['name'], $column['type']);
             $table->addColumn($columnName, $type, $column);

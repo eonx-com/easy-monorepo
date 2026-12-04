@@ -21,7 +21,6 @@ final class DoctrineDbalStatementProviderTest extends AbstractUnitTestCase
 
         $result = $provider->migrateStatements();
 
-        // Only the parts that are the same in Doctrine DBAL 3 and 4 are checked
         self::assertCount(3, $result);
         self::assertStringStartsWith('CREATE TABLE easy_webhooks (id CHAR(36) NOT NULL', $result[0]);
         self::assertStringContainsString(
@@ -58,9 +57,6 @@ final class DoctrineDbalStatementProviderTest extends AbstractUnitTestCase
         $provider->migrateStatements();
     }
 
-    /**
-     * Table::addColumn() is deprecated since Doctrine DBAL 4.5, but existing callables still change the table in place.
-     */
     #[IgnoreDeprecations]
     public function testMigrateStatementsWithExtendCallablesChangingTableInPlace(): void
     {
@@ -101,9 +97,6 @@ final class DoctrineDbalStatementProviderTest extends AbstractUnitTestCase
         self::assertStringContainsString(', source VARCHAR(20) NOT NULL, PRIMARY KEY', $result[2]);
     }
 
-    /**
-     * Doctrine DBAL deprecates a mix of qualified and unqualified table names, but it still generates the SQL.
-     */
     #[IgnoreDeprecations]
     public function testMigrateStatementsWithQualifiedAndUnqualifiedTableNames(): void
     {
