@@ -8,7 +8,6 @@ use EonX\EasyUtils\Laravel\Middleware\TrimStringsMiddleware;
 use EonX\EasyUtils\Tests\Unit\AbstractUnitTestCase;
 use Illuminate\Http\Request;
 use Mockery\MockInterface;
-use Symfony\Component\HttpFoundation\HeaderBag;
 use Symfony\Component\HttpFoundation\Request as SymfonyRequest;
 
 final class TrimStringsMiddlewareTest extends AbstractUnitTestCase
@@ -68,11 +67,10 @@ final class TrimStringsMiddlewareTest extends AbstractUnitTestCase
             }
         );
         $middleware = new TrimStringsMiddleware($trimmer, $except);
-        $symfonyRequest = new SymfonyRequest([], [], [], [], [], [], $json);
-        $symfonyRequest->server->set('REQUEST_METHOD', 'POST');
-        $symfonyRequest->headers = new HeaderBag([
+        $symfonyRequest = new SymfonyRequest([], [], [], [], [], [
             'CONTENT_TYPE' => 'application/json',
-        ]);
+        ], $json);
+        $symfonyRequest->server->set('REQUEST_METHOD', 'POST');
         $request = Request::createFromBase($symfonyRequest);
 
         $result = $middleware->handle($request, static fn(Request $request): mixed => $request->json('abc'));
