@@ -14,6 +14,8 @@ $ composer require eonx-com/easy-async
 With Symfony, EasyAsync Messenger middleware are enabled by default and can be toggled globally or per middleware:
 
 ```php
+namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
 return App::config([
     'easy_async' => [
         'messenger' => [

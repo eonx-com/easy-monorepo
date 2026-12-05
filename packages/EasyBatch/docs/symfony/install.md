@@ -29,6 +29,7 @@ reach PHP's native `unserialize()`. The signature uses the `kernel.secret` param
 
 ```php
 // config/packages/easy_batch.php
+namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 return App::config([
     'easy_batch' => [
@@ -83,6 +84,7 @@ signs, all of them verify:
 
 ```php
 // config/packages/easy_batch.php
+namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 return App::config([
     'easy_batch' => [
