@@ -50,18 +50,20 @@ enabled and add your application specific keys to `keys_to_mask`. These keys are
 
 ```php
 // config/packages/easy_utils.php
+namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-use Symfony\Config\EasyUtilsConfig;
-
-return static function (EasyUtilsConfig $easyUtilsConfig): void {
-    $easyUtilsConfig->sensitiveDataSanitizer()
-        ->enabled(true)
-        ->keysToMask([
-            'paymentIntentSecret',
-            'webhookApiKey',
-            'x-custom-signature',
-        ]);
-};
+return App::config([
+    'easy_utils' => [
+        'sensitive_data_sanitizer' => [
+            'enabled' => true,
+            'keys_to_mask' => [
+                'paymentIntentSecret',
+                'webhookApiKey',
+                'x-custom-signature',
+            ],
+        ],
+    ],
+]);
 ```
 
 #### 3. Enable request/response logging
@@ -71,14 +73,14 @@ The feature is disabled by default. Enable it in each project that needs it. Add
 
 ```php
 // config/packages/easy_request_response_logging.php
+namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-use Symfony\Config\EasyRequestResponseLoggingConfig;
-
-return static function (EasyRequestResponseLoggingConfig $easyRequestResponseLoggingConfig): void {
-    $easyRequestResponseLoggingConfig
-        ->enabled(true)
-        ->doNotLogPaths(['/ping']);
-};
+return App::config([
+    'easy_request_response_logging' => [
+        'enabled' => true,
+        'do_not_log_paths' => ['/ping'],
+    ],
+]);
 ```
 
 To enable the feature only in some environments, put this file in `config/packages/<env>/`.
@@ -92,18 +94,21 @@ Configure a MonologBundle handler for this channel:
 
 ```php
 // config/packages/monolog.php
+namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-use Symfony\Config\MonologConfig;
-
-return static function (MonologConfig $monologConfig): void {
-    $monologConfig->handler('request_response')
-        ->type('stream')
-        ->path('php://stdout')
-        ->level('info')
-        ->formatter('easy_logging.formatter.json')
-        ->channels()
-            ->elements(['easy_request_response_logging']);
-};
+return App::config([
+    'monolog' => [
+        'handlers' => [
+            'request_response' => [
+                'type' => 'stream',
+                'path' => 'php://stdout',
+                'level' => 'info',
+                'formatter' => 'easy_logging.formatter.json',
+                'channels' => ['easy_request_response_logging'],
+            ],
+        ],
+    ],
+]);
 ```
 
 With PHP-FPM, a record written to `stdout`/`stderr` which is longer than the `log_limit` pool setting (default 1024

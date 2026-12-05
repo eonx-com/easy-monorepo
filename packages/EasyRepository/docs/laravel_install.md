@@ -9,7 +9,7 @@ This document describes the steps to install this package into a [Laravel][1] ap
 
 <br>
 
-# Service Provider
+## Service Provider
 
 Once the package required, you must tell your application to use it. Laravel uses service providers to do so, if you are
 not familiar with this concept make sure to have a look at the [documentation][2].
@@ -29,7 +29,7 @@ automatically. Make sure to register it:
 
 <br>
 
-# Config
+## Config
 
 To allow this package to work with your own repositories you must let it know about your repositories structure. To do
 so you will use the configuration file `laravel/config/easy-repository.php`. Copy/Paste this file into your
@@ -41,6 +41,7 @@ return [
         \App\Repositories\PostRepositoryInterface::class => \App\Repositories\PostRepository::class,
         \App\Repositories\CommentRepositoryInterface::class => \App\Repositories\CommentRepository::class,
     ],
+];
 ```
 
 Repositories list must be an associative array where the keys are the abstraction of your repositories
@@ -50,7 +51,7 @@ we strongly recommend you to use the [FQCN][3] of the interface your repository 
 
 <br>
 
-# Usage
+## Usage
 
 That's it you're all setup! You're now able to use your repositories as services anywhere you want, using dependency
 injection or service locator (we strongly recommend to use the first one haha).

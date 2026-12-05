@@ -24,24 +24,28 @@ Error response builders are provided to the ErrorHandler via implementations of
 
 The following set of error response builders are provided to the ErrorHandler by default:
 
-- **CodeBuilder**: Adds the exception code to the response body.
-- **ExtendedExceptionBuilder**: Adds extended exception information to the response body, including the following:
+- **CodeErrorResponseBuilder**: Adds the exception code to the response body.
+- **ExtendedExceptionErrorResponseBuilder**: Adds extended exception information to the response body, including the following:
     - class
     - file
     - line
     - message
     - trace
-- **StatusCodeBuilder**: Sets the HTTP response status code to the exception's `$statusCode` property. For example, it
+- **StatusCodeErrorResponseBuilder**: Sets the HTTP response status code to the exception's `$statusCode` property. For example, it
   would set the status code to 404 for a NotFoundException.
-- **SubCodeBuilder**: Adds the exception sub-code to the response body.
-- **TimeBuilder**: Adds a timestamp to the response body.
-- **UserMessageBuilder**: Adds the exception's user-friendly message to the response body.
-- **ViolationsBuilder**: Adds violations information to the response body if the exception implements
+- **SubCodeErrorResponseBuilder**: Adds the exception sub-code to the response body.
+- **TimeErrorResponseBuilder**: Adds a timestamp to the response body.
+- **UserMessageErrorResponseBuilder**: Adds the exception's user-friendly message to the response body.
+- **ViolationsErrorResponseBuilder**: Adds violations information to the response body if the exception implements
   `EonX\EasyErrorHandler\Common\Exception\WithErrorListExceptionInterface` (such as
   [ValidationException](exceptions.md))
-- **HttpExceptionBuilder**: For HTTP exceptions in Symfony applications (i.e. exceptions that implement
+- **HttpExceptionErrorResponseBuilder**: For HTTP exceptions in Symfony applications (i.e. exceptions that implement
   `Symfony\Component\HttpKernel\Exception\HttpExceptionInterface`), sets the message in the response body to the
   exception's `$message` property and the HTTP response status code to the exception's `$statusCode` property.
+- **MessageErrorResponseBuilder**: For the exception classes listed in the `exception_to_message` option
+  (`easy_error_handler.exception_to_message` in Symfony, `easy-error-handler.exception_to_message` in Laravel), sets
+  the message in the response body to the translated message of the option. For other exceptions, it keeps the
+  message that is already in the response body.
 
 ## Custom builders
 
@@ -55,20 +59,21 @@ Provide your error response builders to the ErrorHandler by using
 method which returns a collection of your `EonX\EasyErrorHandler\Common\Builder\ErrorResponseBuilderInterface`
 implementations. The ErrorHandler accepts a collection of all error response builder providers via its constructor.
 
-For example, to provide your custom error response builder, StatusCodeBuilder, to the ErrorHandler, create a builder
-provider implementing `EonX\EasyErrorHandler\Common\Provider\ErrorResponseBuilderProviderInterface`:
+For example, to provide an error response builder (here the built-in `StatusCodeErrorResponseBuilder`) to the
+ErrorHandler, create a builder provider implementing `EonX\EasyErrorHandler\Common\Provider\ErrorResponseBuilderProviderInterface`:
 
 ```php
 // src/Exception/Response/MyStatusCodeBuilderProvider.php
 
 namespace App\Exception\Response;
 
-use EonX\EasyErrorHandler\Common\Builder\StatusCodeErrorResponseBuilder;use EonX\EasyErrorHandler\Common\Provider\ErrorResponseBuilderProviderInterface;
+use EonX\EasyErrorHandler\Common\Builder\StatusCodeErrorResponseBuilder;
+use EonX\EasyErrorHandler\Common\Provider\ErrorResponseBuilderProviderInterface;
 
 final class MyStatusCodeBuilderProvider implements ErrorResponseBuilderProviderInterface
 {
     /**
-     * @return iterable<\EonX\EasyErrorHandler\Common\Provider\ErrorResponseBuilderProviderInterface>
+     * @return iterable<\EonX\EasyErrorHandler\Common\Builder\ErrorResponseBuilderInterface>
      */
      public function getBuilders(): iterable
     {
