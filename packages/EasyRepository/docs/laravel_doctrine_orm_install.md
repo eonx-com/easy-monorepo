@@ -8,16 +8,16 @@ This document describes the steps to use this package into a [Laravel][1] and/or
 
 <br>
 
-# Install With Doctrine ORM
+## Install With Doctrine ORM
 
 For this package install please refer to the related [documentation](laravel_install.md). Regarding Doctrine ORM, we
 strongly recommend you to use the [Laravel Doctrine ORM package][4], please refer to its documentation for its install.
 
 <br>
 
-# Usage
+## Usage
 
-## AbstractDoctrineOrmRepository
+### AbstractDoctrineOrmRepository
 
 This package provides you with `EonX\EasyRepository\Repository\AbstractDoctrineOrmRepository` which
 has everything setup for you to implement the generic `ObjectRepositoryInterface` using Doctrine ORM, and take advantage
@@ -73,7 +73,7 @@ final class PostRepository extends AbstractDoctrineOrmRepository implements Post
 
 <br>
 
-## AbstractPaginatedDoctrineOrmRepository
+### AbstractPaginatedDoctrineOrmRepository
 
 If you need to deal with paginated sets of objects, this package provides you with `EonX\EasyRepository\Repository\AbstractPaginatedDoctrineOrmRepository`
 which has everything setup for you. This repository has a dependency on the `PaginationInterface` from the `eonx-com/easy-pagination`

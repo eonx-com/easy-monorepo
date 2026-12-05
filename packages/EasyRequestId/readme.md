@@ -73,6 +73,6 @@ final class MyController
 
 [5]: https://packages.eonx.com/packages/easy-error-handler/
 
-[6]: https://packages.eonx.com/packages/easy-error-logging/
+[6]: https://packages.eonx.com/packages/easy-logging/
 
 [7]: https://packages.eonx.com/packages/easy-webhook/

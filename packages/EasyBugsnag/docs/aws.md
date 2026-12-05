@@ -18,7 +18,7 @@ for more information).
 Note that the default configurators (which includes the `AwsEcsFargateClientConfigurator`) must also be enabled by setting the
 `use_default_configurators` configuration option to `true`.
 
-The `AwsEcsFargateConfigurator` automatically resolves information about the AWS ECS Fargate task (`AvailabilityZone`,
+The `AwsEcsFargateClientConfigurator` automatically resolves information about the AWS ECS Fargate task (`AvailabilityZone`,
 `Cluster`, `TaskARN` and `TaskDefinition`) and adds it as metadata to Bugsnag reports.
 
 For custom AWS implementation, you can also set `aws_ecs_fargate.meta_url` for the URL to fetch AWS ECS Fargate task
