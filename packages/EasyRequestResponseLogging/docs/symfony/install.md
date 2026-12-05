@@ -30,18 +30,18 @@ The feature is disabled by default and must be enabled explicitly:
 ```php
 // config/packages/easy_request_response_logging.php
 
-use Symfony\Config\EasyRequestResponseLoggingConfig;
+return App::config([
+    'easy_request_response_logging' => [
+        'enabled' => true,
 
-return static function (EasyRequestResponseLoggingConfig $easyRequestResponseLoggingConfig): void {
-    $easyRequestResponseLoggingConfig->enabled(true);
-
-    // Defaults
-    $easyRequestResponseLoggingConfig->doNotLogPaths(['/ping']);
-    $easyRequestResponseLoggingConfig->logRequestBody(true);
-    $easyRequestResponseLoggingConfig->logResponseBody(true);
-    $easyRequestResponseLoggingConfig->maxBodySize(32768);
-    $easyRequestResponseLoggingConfig->maxRawBodySize(1048576);
-};
+        // Defaults
+        'do_not_log_paths' => ['/ping'],
+        'log_request_body' => true,
+        'log_response_body' => true,
+        'max_body_size' => 32768,
+        'max_raw_body_size' => 1048576,
+    ],
+]);
 ```
 
 Records are logged at `info` level to the `easy_request_response_logging` channel, so make sure a handler accepts
