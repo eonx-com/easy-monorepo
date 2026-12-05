@@ -49,6 +49,7 @@ namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 use App\Entity\SomeEntity;
 use App\Entity\SomeOtherEntity;
+use EonX\EasyActivity\Common\Enum\ActivityAction;
 use Symfony\Config\EasyActivityConfig;
 
 return static function (EasyActivityConfig $easyActivityConfig): void {

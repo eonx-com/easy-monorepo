@@ -1,4 +1,7 @@
----eonx_docs--- title: Configuration weight: 1001 ---eonx_docs---
+---eonx_docs---
+title: Configuration
+weight: 1001
+---eonx_docs---
 
 # Configuration
 
@@ -72,7 +75,7 @@ namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 use App\Exception\MyCustomException;
 use InvalidArgumentException;
-use Monolog\Logger;
+use Monolog\Level;
 use Symfony\Config\EasyErrorHandlerConfig;
 
 return static function (EasyErrorHandlerConfig $easyErrorHandlerConfig): void {
@@ -81,17 +84,15 @@ return static function (EasyErrorHandlerConfig $easyErrorHandlerConfig): void {
         ->ignoredExceptions([
             InvalidArgumentException::class,
         ])
-        ->threshold(Logger::INFO);
+        ->threshold(Level::Info);
+
+    $easyErrorHandlerConfig->logger()
+        ->exceptionLogLevels(InvalidArgumentException::class, 300)
+        ->ignoredExceptions([
+            MyCustomException::class,
+        ]);
 
     $easyErrorHandlerConfig
-        ->loggerExceptionLogLevels([
-            InvalidArgumentException::class => 300,
-        ])
-        ->loggerIgnoredExceptions([
-            MyCustomException::class,
-        ])
-        ->overrideApiPlatformListener(true)
-        ->transformValidationErrors(true)
         ->translationDomain('violations')
         ->useDefaultBuilders(true)
         ->useDefaultReporters(true)

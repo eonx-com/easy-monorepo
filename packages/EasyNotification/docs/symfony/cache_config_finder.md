@@ -1,5 +1,5 @@
 ---eonx_docs---
-title: CacheConfigFinder In Symfony
+title: CachedConfigProvider In Symfony
 weight: 1001
 ---eonx_docs---
 

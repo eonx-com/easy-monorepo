@@ -1,6 +1,6 @@
 ---eonx_docs---
 title: Simplify your security expressions
-weight: 1001
+weight: 1002
 ---eonx_docs---
 
 The [Security Component][1] offers the ability to define complex security strategies by using the [expressions][2] based

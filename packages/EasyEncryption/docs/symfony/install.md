@@ -76,7 +76,7 @@ return static function (EasyEncryptionConfig $easyEncryptionConfig): void {
         ->serverClientKeyFile('/var/www/var/tmp/certificates/cloudhsmclient.key')
         ->useAwsCloudHsmConfigureTool(false)
         ->userPin(env('ENCRYPTION_AWS_CLOUD_HSM_USER_PIN'));
-}
+};
 ```
 
 ### Encryptable Entity
@@ -135,7 +135,9 @@ add the `\EonX\EasyEncryption\Encryptable\Encryptable\EncryptableTrait` trait to
 
 ```php
 
-use EonX\EasyEncryption\Encryptable\Attribute\EncryptableField;use EonX\EasyEncryption\Encryptable\Encryptable\EncryptableInterface;use EonX\EasyEncryption\Encryptable\Encryptable\EncryptableTrait;
+use EonX\EasyEncryption\Encryptable\Attribute\EncryptableField;
+use EonX\EasyEncryption\Encryptable\Encryptable\EncryptableInterface;
+use EonX\EasyEncryption\Encryptable\Encryptable\EncryptableTrait;
 
 final class SomeMessage implements EncryptableInterface
 {
@@ -146,6 +148,7 @@ final class SomeMessage implements EncryptableInterface
 
     #[EncryptableField]
     public string $name;
+}
 ```
 
 Warning: encryptable message fields must not be `readonly`
