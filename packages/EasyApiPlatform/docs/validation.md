@@ -1,6 +1,6 @@
 ---eonx_docs---
-title: Configuration
-weight: 1001
+title: Validation errors
+weight: 1002
 ---eonx_docs---
 
 # Integrating with EasyErrorHandler and EasyBugsnag

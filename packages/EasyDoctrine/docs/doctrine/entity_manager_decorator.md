@@ -129,4 +129,5 @@ final class SomeService
             $this->deferredEntityEventDispatcher->enable();
         }
     }
+}
 ```

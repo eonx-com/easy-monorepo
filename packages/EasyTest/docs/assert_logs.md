@@ -1,6 +1,6 @@
 ---eonx_docs---
 title: Assert Logs
-weight: 1002
+weight: 1003
 ---eonx_docs---
 
 # Assert Logs
