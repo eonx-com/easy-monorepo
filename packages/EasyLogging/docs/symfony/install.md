@@ -48,6 +48,8 @@ declare(strict_types=1);
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
+use Monolog\Level;
+
 return App::config([
     'easy_logging' => [
         'sensitive_data_sanitizer' => [
@@ -55,8 +57,7 @@ return App::config([
         ],
         'bugsnag_handler' => [
             'enabled' => false,
-            // Defaults to WARNING
-            'level' => null,
+            'level' => Level::Warning->value,
             // The main "app" channel only when empty
             'channels' => [],
         ],

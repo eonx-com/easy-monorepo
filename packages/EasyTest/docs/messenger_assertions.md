@@ -1,6 +1,6 @@
 ---eonx_docs---
 title: Messenger Assertions
-weight: 1002
+weight: 1004
 ---eonx_docs---
 
 # Messenger Assertions
