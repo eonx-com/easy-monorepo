@@ -12,7 +12,7 @@ This document describes the steps to install this package into a [Laravel][1] an
 Laravel uses [Composer][3] to manage its dependencies. You can require this package as following:
 
 ```bash
-$ composer require eonx/easy-pagination
+$ composer require eonx-com/easy-pagination
 ```
 
 ## Service Providers
