@@ -28,12 +28,12 @@ There is no configuration required to use the EasyEncryption package with the ba
 However, if you want to use the AWS CloudHSM, you need to add a specific configuration.
 To connect to the CloudHSM cluster on your local machine do the following:
 
-- Configure AWS Client VPN and connect to the Mastercard VPN:
-    - Download [AWS Client VPN][4].
-    - Download the VPN [config file][5].
+- Configure AWS Client VPN and connect to the VPN of your CloudHSM cluster:
+    - Download [AWS Client VPN][2].
+    - Get the VPN config file from your team.
     - Setup the profile using the config file.
     - Connect to the VPN.
-- Get CloudHSM certificates from our 1Password `Mastercard PBA` vault:
+- Get the CloudHSM client certificates from the secret storage of your team:
     - CloudHSM Client CA: save it to `./docker/containers/api/certificates/cloudhsmca.crt`.
     - CloudHSM Client Certificate: save it to `./docker/containers/api/certificates/cloudhsmclient.crt`.
     - CloudHSM Client Private Key: save it to `./docker/containers/api/certificates/cloudhsmclient.key`.
@@ -43,6 +43,8 @@ To connect to the CloudHSM cluster on your local machine do the following:
     - `ENCRYPTION_AWS_CLOUD_HSM_IP`
     - `ENCRYPTION_AWS_CLOUD_HSM_SIGN_KEY_NAME`
     - `ENCRYPTION_AWS_CLOUD_HSM_USER_PIN`
+
+[2]: https://aws.amazon.com/vpn/client-vpn-download/
 
 Here's an example of the configuration for the AWS CloudHSM:
 
