@@ -250,21 +250,21 @@ final class DoctrineDbalStatementProvider
             return;
         }
 
-        $typeProvider = $configuration->getTypeProvider();
+        $type = new DateTimeWithMicroSecondsType();
+        $typeProviders = [
+            $configuration->getTypeProvider(),
+            new Configuration()
+                ->getTypeProvider(),
+        ];
 
-        if ($typeProvider->has(DateTimeWithMicroSecondsType::NAME)) {
-            return;
-        }
+        foreach ($typeProviders as $typeProvider) {
+            if ($typeProvider instanceof TypeRegistry === false) {
+                continue;
+            }
 
-        $typeRegistry = $typeProvider;
-
-        if ($typeRegistry instanceof TypeRegistry === false) {
-            $typeRegistry = new Configuration()
-                ->getTypeProvider();
-        }
-
-        if ($typeRegistry instanceof TypeRegistry && $typeRegistry->has(DateTimeWithMicroSecondsType::NAME) === false) {
-            $typeRegistry->register(DateTimeWithMicroSecondsType::NAME, new DateTimeWithMicroSecondsType());
+            if ($typeProvider->has(DateTimeWithMicroSecondsType::NAME) === false) {
+                $typeProvider->register(DateTimeWithMicroSecondsType::NAME, $type);
+            }
         }
     }
 }

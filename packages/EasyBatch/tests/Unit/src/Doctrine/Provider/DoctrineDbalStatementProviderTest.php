@@ -233,6 +233,7 @@ final class DoctrineDbalStatementProviderTest extends AbstractUnitTestCase
     }
 
     #[RequiresMethod(Configuration::class, 'setTypeProvider')]
+    #[RunInSeparateProcess]
     public function testMigrateStatementsSucceedsWithConnectionTypeRegistry(): void
     {
         $typeRegistry = new TypeRegistry();
@@ -242,11 +243,16 @@ final class DoctrineDbalStatementProviderTest extends AbstractUnitTestCase
             'driver' => 'pdo_mysql',
             'serverVersion' => '8.4.0',
         ], $configuration);
+        $globalTypeProvider = new Configuration()
+            ->getTypeProvider();
         $provider = new DoctrineDbalStatementProvider($connection);
 
         $statements = $provider->migrateStatements();
 
-        self::assertTrue($typeRegistry->has(DateTimeWithMicroSecondsType::NAME));
+        self::assertSame(
+            $typeRegistry->get(DateTimeWithMicroSecondsType::NAME),
+            $globalTypeProvider->get(DateTimeWithMicroSecondsType::NAME)
+        );
         self::assertStringContainsString('created_at DATETIME(6) NOT NULL', $statements[0]);
     }
 
