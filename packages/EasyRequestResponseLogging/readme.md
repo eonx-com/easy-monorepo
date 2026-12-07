@@ -51,6 +51,7 @@ enabled and add your application specific keys to `keys_to_mask`. These keys are
 
 ```php
 // config/packages/easy_utils.php
+namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 use Symfony\Config\EasyUtilsConfig;
 
@@ -72,6 +73,7 @@ The feature is disabled by default. Enable it in each project that needs it. Add
 
 ```php
 // config/packages/easy_request_response_logging.php
+namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 use Symfony\Config\EasyRequestResponseLoggingConfig;
 
@@ -122,6 +124,7 @@ With `easy_logging.use_symfony_monolog_bundle` enabled, configure a MonologBundl
 
 ```php
 // config/packages/monolog.php
+namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 use Symfony\Config\MonologConfig;
 

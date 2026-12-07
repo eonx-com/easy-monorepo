@@ -32,6 +32,7 @@ To turn a listener off in Symfony:
 
 ```php
 // config/packages/easy_http_client.php
+namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 use Symfony\Config\EasyHttpClientConfig;
 

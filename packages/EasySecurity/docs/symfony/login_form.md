@@ -39,6 +39,8 @@ To protect your login form against CSRF attacks, you need to enable CSRF protect
 <?php
 declare(strict_types=1);
 
+namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
 use Symfony\Config\FrameworkConfig;
 
 return static function (FrameworkConfig $frameworkConfig): void {
