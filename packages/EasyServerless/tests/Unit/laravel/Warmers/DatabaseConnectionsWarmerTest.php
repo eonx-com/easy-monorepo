@@ -5,37 +5,54 @@ namespace EonX\EasyServerless\Tests\Unit\Laravel\Warmers;
 
 use EonX\EasyServerless\Laravel\Warmers\DatabaseConnectionsWarmer;
 use EonX\EasyServerless\Tests\Unit\Laravel\AbstractLaravelTestCase;
-use Illuminate\Database\ConnectionInterface;
-use Illuminate\Database\DatabaseManager;
+use Illuminate\Database\Connection;
 use RuntimeException;
 
 final class DatabaseConnectionsWarmerTest extends AbstractLaravelTestCase
 {
-    public function testWarmDisconnectsNextConnectionsAndThrowsWhenDisconnectFails(): void
+    public function testWarmDisconnectsAllConnectionsAndThrowsWhenRollbackCallbackFails(): void
     {
-        $databaseManager = $this->createMock(DatabaseManager::class);
-        $databaseManager
-            ->method('getConnections')
-            ->willReturn([
-                'failing' => $this->createStub(ConnectionInterface::class),
-                'next' => $this->createStub(ConnectionInterface::class),
-            ]);
-        // Laravel runs the rollback callbacks of the open transactions when it disconnects, and they can throw
-        $databaseManager
-            ->expects(self::exactly(2))
-            ->method('disconnect')
-            ->willReturnCallback(static function (string $name): void {
-                if ($name === 'failing') {
-                    throw new RuntimeException('__disconnect_error__');
-                }
-            });
-        $app = $this->getApplication();
-        $app->instance('db', $databaseManager);
-        $sut = new DatabaseConnectionsWarmer($app);
-        $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('__disconnect_error__');
+        // Laravel 13.17 added the direct PDO instance and the rollback callbacks run by disconnect() together
+        if (\method_exists(Connection::class, 'setDirectPdo') === false) {
+            self::markTestSkipped('Before Laravel 13.17, disconnect() does not run the rollback callbacks');
+        }
 
-        $sut->warm();
+        $app = $this->getApplication([
+            'database' => [
+                'connections' => [
+                    'failing' => [
+                        'database' => ':memory:',
+                        'driver' => 'sqlite',
+                    ],
+                    'next' => [
+                        'database' => ':memory:',
+                        'driver' => 'sqlite',
+                    ],
+                ],
+                'default' => 'failing',
+            ],
+        ]);
+        /** @var \Illuminate\Database\DatabaseManager $databaseManager */
+        $databaseManager = $app->make('db');
+        $exception = new RuntimeException('Rollback callback failed.');
+        $failingConnection = $databaseManager->connection('failing');
+        // Laravel runs the rollback callbacks of the open transactions when it disconnects
+        $failingConnection->beginTransaction();
+        $failingConnection->afterRollBack(static fn(): never => throw $exception);
+        $nextConnection = $databaseManager->connection('next');
+        $nextConnection->getPdo();
+        $sut = new DatabaseConnectionsWarmer($app);
+        $thrownException = null;
+
+        try {
+            $sut->warm();
+        } catch (RuntimeException $thrownException) {
+            // Asserted with the connections, after the warm-up
+        }
+
+        self::assertSame($exception, $thrownException);
+        self::assertNull($failingConnection->getRawPdo());
+        self::assertNull($nextConnection->getRawPdo());
     }
 
     public function testWarmDisconnectsResolvedConnections(): void

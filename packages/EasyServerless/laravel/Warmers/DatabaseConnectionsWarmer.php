@@ -30,11 +30,21 @@ final readonly class DatabaseConnectionsWarmer implements SnapStartWarmerInterfa
 
         // Every connection is disconnected, even when disconnecting another one fails, e.g. a rollback callback of an
         // open transaction that throws
-        foreach (\array_keys($databaseManager->getConnections()) as $name) {
+        foreach ($databaseManager->getConnections() as $name => $connection) {
             try {
                 $databaseManager->disconnect($name);
             } catch (Throwable $throwable) {
                 $failure ??= $throwable;
+
+                // Since Laravel 13.17, disconnect() runs the rollback callbacks before it clears the PDO instances, so
+                // a callback that throws leaves them open. They are cleared here, as disconnect() does
+                $connection->setPdo(null);
+                $connection->setReadPdo(null);
+
+                // Laravel 13.17 added the direct PDO instance too
+                if (\method_exists($connection, 'setDirectPdo')) {
+                    $connection->setDirectPdo(null);
+                }
             }
         }
 
