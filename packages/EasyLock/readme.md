@@ -59,6 +59,7 @@ final readonly class MyService
 
 ```php
 // config/services.php
+
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 use App\Service\MyService;
@@ -107,18 +108,16 @@ their own. You can change it:
 
 ```php
 // config/packages/easy_lock.php
+
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 use Psr\Log\LogLevel;
+use Symfony\Config\EasyLockConfig;
 
-return static function (ContainerConfigurator $containerConfigurator): void {
-    $containerConfigurator->extension('easy_lock', [
-        'messenger' => [
-            'middleware' => [
-                'lock_not_acquired_log_level' => LogLevel::INFO,
-            ],
-        ],
-    ]);
+return static function (EasyLockConfig $easyLockConfig): void {
+    $easyLockConfig->messenger()
+        ->middleware()
+        ->lockNotAcquiredLogLevel(LogLevel::INFO);
 };
 ```
 

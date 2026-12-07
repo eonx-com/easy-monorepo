@@ -36,6 +36,8 @@ so you will use the configuration file `laravel/config/easy-repository.php`. Cop
 `config` folder and then update it with your own repositories list.
 
 ```php
+// config/easy-repository.php
+
 return [
     'repositories' => [
         \App\Repositories\PostRepositoryInterface::class => \App\Repositories\PostRepository::class,

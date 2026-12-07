@@ -50,11 +50,12 @@ Here's an example of the configuration for the AWS CloudHSM:
 
 ```php
 // config/packages/easy_encryption.php
-<?php
-declare(strict_types=1);
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
+use Symfony\Component\Mailer\Messenger\SendEmailMessage;
+use Symfony\Component\Notifier\Message\EmailMessage;
+use Symfony\Component\Notifier\Message\SmsMessage;
 use Symfony\Config\EasyEncryptionConfig;
 
 return static function (EasyEncryptionConfig $easyEncryptionConfig): void {
@@ -111,8 +112,6 @@ First, you need to override the default serializer in `config/packages/messenger
 
 ```php
 // config/packages/messenger.php
-<?php
-declare(strict_types=1);
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
@@ -130,11 +129,12 @@ Then, you can configure the messages you want to be fully encrypted for the mess
 
 ```php
 // config/packages/easy_encryption.php
-<?php
-declare(strict_types=1);
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
+use Symfony\Component\Mailer\Messenger\SendEmailMessage;
+use Symfony\Component\Notifier\Message\EmailMessage;
+use Symfony\Component\Notifier\Message\SmsMessage;
 use Symfony\Config\EasyEncryptionConfig;
 
 return static function (EasyEncryptionConfig $easyEncryptionConfig): void {

@@ -20,8 +20,7 @@ Two main features of EntityManagerDecorator are Transactional and Deferred entit
 Register the decorator
 
 ```php
-<?php
-declare(strict_types=1);
+// config/services.php
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
@@ -37,7 +36,6 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(WithEventsEntityManager::class)
         ->decorate('doctrine.orm.default_entity_manager');
 };
-
 ```
 
 ### Deferred entity event dispatcher
@@ -51,13 +49,12 @@ Events **cleared** when making `rollback` of the lowest transaction level.
 #### Configuration
 
 ```php
-<?php
-declare(strict_types=1);
+// config/packages/easy_doctrine.php
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-use App\Entity\SomeEntity;
 use App\Entity\AnotherEntity;
+use App\Entity\SomeEntity;
 use Symfony\Config\EasyDoctrineConfig;
 
 return static function (EasyDoctrineConfig $easyDoctrineConfig): void {
@@ -67,7 +64,6 @@ return static function (EasyDoctrineConfig $easyDoctrineConfig): void {
             AnotherEntity::class,
         ]);
 };
-
 ```
 
 #### Events

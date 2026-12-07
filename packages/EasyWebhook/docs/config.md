@@ -134,17 +134,15 @@ the webhook's own HTTP client options. Entries are trimmed and empty ones droppe
 come straight from an environment variable:
 
 ```php
-<?php
-declare(strict_types=1);
+// config/packages/easy_webhook.php
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-return static function (ContainerConfigurator $containerConfigurator): void {
-    $containerConfigurator->extension('easy_webhook', [
-        'ssrf_protection' => [
-            'allowed_hosts' => env('csv:OUTGOING_WEBHOOK_SSRF_ALLOWED_HOSTS'),
-        ],
-    ]);
+use Symfony\Config\EasyWebhookConfig;
+
+return static function (EasyWebhookConfig $easyWebhookConfig): void {
+    $easyWebhookConfig->ssrfProtection()
+        ->allowedHosts(env('OUTGOING_WEBHOOK_SSRF_ALLOWED_HOSTS')->csv());
 };
 ```
 
@@ -166,8 +164,7 @@ and a single `stream()` call can then only take responses of one kind.
 In Symfony, you could have a configuration file called `easy_webhook.php` that looks like the following:
 
 ```php
-<?php
-declare(strict_types=1);
+// config/packages/easy_webhook.php
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
@@ -197,16 +194,14 @@ return static function (EasyWebhookConfig $easyWebhookConfig): void {
         ->signer(Rs256WebhookSigner::class)
         ->secret(env('APP_SECRET'));
 };
-
 ```
 
 ### Laravel
 
 In Laravel, the `easy-webhook.php` configuration file could look like the following:
 
-``` php
-<?php
-declare(strict_types=1);
+```php
+// config/easy-webhook.php
 
 use EonX\EasyWebhook\Common\Signer\Rs256WebhookSigner;
 

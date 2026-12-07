@@ -41,10 +41,7 @@ $app->register(\EonX\EasyRandom\Laravel\EasyRandomServiceProvider::class);
 ### Configuration
 
 ```php
-// config/easy_random.php
-
-<?php
-declare(strict_types=1);
+// config/easy-random.php
 
 return [
     // Version of UUID to generate

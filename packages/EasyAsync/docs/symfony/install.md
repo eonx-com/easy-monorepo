@@ -27,6 +27,8 @@ By default, all EasyAsync Messenger middleware are enabled.
 You can disable all middleware at once:
 
 ```php
+// config/packages/easy_async.php
+
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 use Symfony\Config\EasyAsyncConfig;
@@ -42,6 +44,8 @@ return static function (EasyAsyncConfig $easyAsyncConfig): void {
 Or disable individual middleware while keeping the others enabled:
 
 ```php
+// config/packages/easy_async.php
+
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 use Symfony\Config\EasyAsyncConfig;

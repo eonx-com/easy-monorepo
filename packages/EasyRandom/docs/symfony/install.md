@@ -23,10 +23,7 @@ return [
 ### Configuration
 
 ```php
-# config/packages/easy_random.php
-
-<?php
-declare(strict_types=1);
+// config/packages/easy_random.php
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
@@ -35,7 +32,6 @@ use Symfony\Config\EasyRandomConfig;
 return static function (EasyRandomConfig $easyRandomConfig): void {
     $easyRandomConfig->uuidVersion(6);
 };
-
 ```
 
 You can configure the UUID version to use for the `EonX\EasyRandom\Generator\UuidGeneratorInterface` service.

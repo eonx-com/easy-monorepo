@@ -26,8 +26,7 @@ The following configuration options are available:
 Here's an example of a configuration file named `easy_api_platform.php` for Symfony:
 
 ```php
-<?php
-declare(strict_types=1);
+// config/packages/easy_api_platform.php
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 

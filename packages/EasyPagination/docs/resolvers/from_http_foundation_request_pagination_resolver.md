@@ -42,6 +42,7 @@ reduced to it:
 
 ```php
 // config/packages/easy_pagination.php
+
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 use Symfony\Config\EasyPaginationConfig;

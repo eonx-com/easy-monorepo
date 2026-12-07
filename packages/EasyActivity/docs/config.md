@@ -42,8 +42,7 @@ The configuration options are as follows:
 In Symfony, you could have a configuration file called `easy_activity.php` that looks like the following:
 
 ```php
-<?php
-declare(strict_types=1);
+// config/packages/easy_activity.php
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
@@ -78,5 +77,4 @@ return static function (EasyActivityConfig $easyActivityConfig): void {
         ])
         ->type('SomeEntity');
 };
-
 ```

@@ -29,6 +29,7 @@ The feature is disabled by default and must be enabled explicitly:
 
 ```php
 // config/packages/easy_request_response_logging.php
+
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 use Symfony\Config\EasyRequestResponseLoggingConfig;
