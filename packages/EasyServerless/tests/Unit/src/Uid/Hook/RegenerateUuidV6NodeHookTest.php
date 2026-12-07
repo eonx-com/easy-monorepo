@@ -36,14 +36,13 @@ final class RegenerateUuidV6NodeHookTest extends AbstractUnitTestCase
 
         // The clock sequence and the node, e.g. 8a3f-1b2c3d4e5f60
         $previousClockSequenceAndNode = \substr(new UuidV6()->toRfc4122(), 19);
-        // UuidV1 checks the process ID only when the clock moved more than 10 microseconds since the last generation,
-        // which is always the case after a restore
-        new ReflectionProperty(UuidV1::class, 'clock')
-            ->setValue(null, 0);
         $sut = new RegenerateUuidV6NodeHook();
 
         $sut->afterRestore();
 
+        // Without the reset of the last clock reading, a generation within 10 microseconds keeps the clock sequence
+        // and the node
+        self::assertSame(0, new ReflectionProperty(UuidV1::class, 'clock')->getValue());
         self::assertNotSame($previousClockSequenceAndNode, \substr(new UuidV6()->toRfc4122(), 19));
     }
 
