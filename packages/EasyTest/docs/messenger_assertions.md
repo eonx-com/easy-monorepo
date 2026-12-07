@@ -20,6 +20,7 @@ by sleeping the clock until they are due (instantly on a mocked clock) — and t
 
   ```php
   // config/packages/test/messenger.php
+
   namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
   return App::config([

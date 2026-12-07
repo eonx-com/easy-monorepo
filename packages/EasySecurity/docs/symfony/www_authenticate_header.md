@@ -30,6 +30,7 @@ Such a request gets `default_challenge`, so keep `Bearer` as the default when th
 
 ```php
 // config/packages/easy_security.php
+
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 return App::config([

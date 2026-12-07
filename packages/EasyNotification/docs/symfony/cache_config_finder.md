@@ -16,8 +16,8 @@ namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 use EonX\EasyNotification\Bundle\Enum\ConfigServiceId;
 use Symfony\Component\Cache\Adapter\PhpFilesAdapter;
 
-return static function (ContainerConfigurator $container): void {
-    $services = $container->services();
+return static function (ContainerConfigurator $containerConfigurator): void {
+    $services = $containerConfigurator->services();
 
     $services
         ->set(ConfigServiceId::ConfigCache->value, PhpFilesAdapter::class)

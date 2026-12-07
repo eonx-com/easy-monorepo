@@ -50,6 +50,7 @@ enabled and add your application specific keys to `keys_to_mask`. These keys are
 
 ```php
 // config/packages/easy_utils.php
+
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 return App::config([
@@ -73,6 +74,7 @@ The feature is disabled by default. Enable it in each project that needs it. Add
 
 ```php
 // config/packages/easy_request_response_logging.php
+
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 return App::config([
@@ -94,6 +96,7 @@ Configure a MonologBundle handler for this channel:
 
 ```php
 // config/packages/monolog.php
+
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 return App::config([

@@ -42,15 +42,16 @@ reduced to it:
 
 ```php
 // config/packages/easy_pagination.php
+
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-return static function (ContainerConfigurator $containerConfigurator): void {
-    $containerConfigurator->extension('easy_pagination', [
+return App::config([
+    'easy_pagination' => [
         'pagination' => [
             'per_page_max' => 100,
         ],
-    ]);
-};
+    ],
+]);
 ```
 
 In Laravel, set the `PAGINATION_PER_PAGE_MAX` env variable (or `pagination.per_page_max` in `config/easy-pagination.php`).

@@ -8,9 +8,7 @@ weight: 1001
 In your security configuration file, define a firewall that uses the `easy_security_login_form` authenticator:
 
 ```php
-src/config/packages/security.php
-<?php
-declare(strict_types=1);
+// config/packages/security.php
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
@@ -38,9 +36,7 @@ return App::config([
 To protect your login form against CSRF attacks, you need to enable CSRF protection in your security configuration file.
 
 ```php
-# src/config/packages/csrf.php
-<?php
-declare(strict_types=1);
+// config/packages/csrf.php
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
@@ -67,9 +63,7 @@ return App::config([
 The package provides routes for the login form. You need to import them in your routing configuration file.
 
 ```php
-# src/config/routes/easy_security.php
-<?php
-declare(strict_types=1);
+// config/routes/easy_security.php
 
 use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
 
@@ -83,9 +77,7 @@ return static function (RoutingConfigurator $routingConfigurator): void {
 You need to enable Login Form authentication in the package configuration file.
 
 ```php
-# src/config/packages/easy_security.php
-<?php
-declare(strict_types=1);
+// config/packages/easy_security.php
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
@@ -96,5 +88,4 @@ return App::config([
         ],
     ],
 ]);
-
 ```

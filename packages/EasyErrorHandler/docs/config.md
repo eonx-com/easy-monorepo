@@ -68,8 +68,7 @@ Symfony has the following additional configuration options:
 In Symfony, you could have a configuration file called `easy_error_handler.php` that looks like the following:
 
 ```php
-<?php
-declare(strict_types=1);
+// config/packages/easy_error_handler.php
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
@@ -117,7 +116,6 @@ return App::config([
         ],
     ],
 ]);
-
 ```
 
 ### Laravel
@@ -125,8 +123,7 @@ return App::config([
 In Laravel, the `easy-error-handler.php` configuration file could look like the following:
 
 ```php
-<?php
-declare(strict_types=1);
+// config/easy-error-handler.php
 
 return [
     'bugsnag' => [

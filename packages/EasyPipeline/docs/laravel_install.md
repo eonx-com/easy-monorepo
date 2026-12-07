@@ -43,6 +43,8 @@ middleware providers structure. To do so you will use the configuration file
 update it with your own pipelines list.
 
 ```php
+// config/easy-pipeline.php
+
 return [
     'pipelines' => [
         'pipeline-1' => \App\Pipelines\Pipeline1MiddlewareProvider::class,

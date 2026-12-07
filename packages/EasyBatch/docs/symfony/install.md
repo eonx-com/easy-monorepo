@@ -29,12 +29,13 @@ reach PHP's native `unserialize()`. The signature uses the `kernel.secret` param
 
 ```php
 // config/packages/easy_batch.php
+
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 return App::config([
     'easy_batch' => [
         'allow_unsigned_messages' => false,
-        'signing_secret' => '%env(BATCH_SIGNING_SECRET)%',
+        'signing_secret' => env('BATCH_SIGNING_SECRET'),
     ],
 ]);
 ```
@@ -84,14 +85,15 @@ signs, all of them verify:
 
 ```php
 // config/packages/easy_batch.php
+
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 return App::config([
     'easy_batch' => [
         'allow_unsigned_messages' => false,
         'signing_secret' => [
-            '%env(BATCH_SIGNING_SECRET)%',
-            '%kernel.secret%',
+            env('BATCH_SIGNING_SECRET'),
+            param('kernel.secret'),
         ],
     ],
 ]);

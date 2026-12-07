@@ -47,10 +47,7 @@ In the config, define your permissions locations by providing a list of the clas
 are defined:
 
 ```php
-# config/packages/easy_security.php
-
-<?php
-declare(strict_types=1);
+// config/packages/easy_security.php
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
@@ -67,7 +64,6 @@ return App::config([
         ],
     ],
 ]);
-
 ```
 
 The package will now know where to look for your permissions.
