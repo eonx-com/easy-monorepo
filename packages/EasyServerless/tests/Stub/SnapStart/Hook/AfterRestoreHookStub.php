@@ -16,8 +16,7 @@ final readonly class AfterRestoreHookStub implements AfterRestoreHookInterface
         private ArrayObject $calls = new ArrayObject(),
         private string $name = 'hook',
         private ?Throwable $throwable = null,
-    ) {
-    }
+    ) {}
 
     public function afterRestore(): void
     {

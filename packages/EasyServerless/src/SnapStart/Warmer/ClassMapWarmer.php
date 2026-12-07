@@ -19,8 +19,7 @@ final readonly class ClassMapWarmer implements SnapStartWarmerInterface
      */
     public function __construct(
         private array $namespaces = ['App\\'],
-    ) {
-    }
+    ) {}
 
     public function warm(): void
     {
@@ -45,7 +44,7 @@ final readonly class ClassMapWarmer implements SnapStartWarmerInterface
         }
 
         // Ignores the warnings, e.g. of a class map entry whose file does not exist
-        \set_error_handler(static fn (): bool => true);
+        \set_error_handler(static fn(): bool => true);
 
         try {
             foreach ($classes as $class) {
@@ -67,12 +66,9 @@ final readonly class ClassMapWarmer implements SnapStartWarmerInterface
 
     private function isInNamespaces(string $class): bool
     {
-        foreach ($this->namespaces as $namespace) {
-            if (\str_starts_with($class, $namespace)) {
-                return true;
-            }
-        }
-
-        return false;
+        return \array_any(
+            $this->namespaces,
+            static fn(string $namespace): bool => \str_starts_with($class, $namespace)
+        );
     }
 }

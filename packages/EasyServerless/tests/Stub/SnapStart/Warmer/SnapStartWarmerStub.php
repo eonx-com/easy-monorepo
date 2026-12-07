@@ -16,8 +16,7 @@ final readonly class SnapStartWarmerStub implements SnapStartWarmerInterface
         private ArrayObject $calls = new ArrayObject(),
         private string $name = 'warmer',
         private ?Throwable $throwable = null,
-    ) {
-    }
+    ) {}
 
     public function warm(): void
     {

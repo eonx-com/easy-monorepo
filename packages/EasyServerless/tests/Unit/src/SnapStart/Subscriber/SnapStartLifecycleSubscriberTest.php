@@ -264,8 +264,8 @@ final class SnapStartLifecycleSubscriberTest extends AbstractUnitTestCase
         $sut = new SnapStartLifecycleSubscriber(
             warmers: [
                 'first' => new SnapStartWarmerStub($calls, 'first'),
-                'failing' => static fn (): never => throw $exception,
-                'closing' => static fn (): SnapStartWarmerStub => new SnapStartWarmerStub($calls, 'closing'),
+                'failing' => static fn(): never => throw $exception,
+                'closing' => static fn(): SnapStartWarmerStub => new SnapStartWarmerStub($calls, 'closing'),
             ],
             afterRestoreHooks: [],
             logger: new Logger('test', [$logHandler]),
@@ -299,7 +299,7 @@ final class SnapStartLifecycleSubscriberTest extends AbstractUnitTestCase
         $logHandler = new TestHandler();
         $sut = new SnapStartLifecycleSubscriber(
             warmers: [
-                'not_a_warmer' => static fn (): stdClass => new stdClass(),
+                'not_a_warmer' => static fn(): stdClass => new stdClass(),
                 'closing' => new SnapStartWarmerStub($calls, 'closing'),
             ],
             afterRestoreHooks: [],
@@ -388,7 +388,7 @@ final class SnapStartLifecycleSubscriberTest extends AbstractUnitTestCase
                 new SnapStartWarmerStub($calls, 'next'),
             ],
             afterRestoreHooks: [],
-            logger: new class() extends AbstractLogger {
+            logger: new class extends AbstractLogger {
                 public function log(mixed $level, string|Stringable $message, array $context = []): void
                 {
                     throw new RuntimeException('Logger failed.');
@@ -403,11 +403,11 @@ final class SnapStartLifecycleSubscriberTest extends AbstractUnitTestCase
         self::assertFileExists($this->markerPath);
         self::assertStringContainsString(
             'SnapStart warmer failed (the logger failed: Logger failed.)',
-            (string)\file_get_contents($errorLogPath)
+            (string) \file_get_contents($errorLogPath)
         );
         self::assertStringContainsString(
             'SnapStart warm-up completed (the logger failed: Logger failed.)',
-            (string)\file_get_contents($errorLogPath)
+            (string) \file_get_contents($errorLogPath)
         );
     }
 
@@ -424,11 +424,11 @@ final class SnapStartLifecycleSubscriberTest extends AbstractUnitTestCase
             markerPath: $this->markerPath,
         );
         $sut->afterStartup();
-        $sut->beforeInvoke(static fn (): null => null, [], new Context('id', 0, '', ''));
+        $sut->beforeInvoke(static fn(): null => null, [], new Context('id', 0, '', ''));
         $logHandler->clear();
         \mt_srand(42);
 
-        $sut->beforeInvoke(static fn (): null => null, [], new Context('id', 0, '', ''));
+        $sut->beforeInvoke(static fn(): null => null, [], new Context('id', 0, '', ''));
 
         self::assertSame($fixedSeedSequence, [\mt_rand(), \mt_rand(), \mt_rand()]);
         self::assertSame(['hook'], $calls->getArrayCopy());
@@ -451,7 +451,7 @@ final class SnapStartLifecycleSubscriberTest extends AbstractUnitTestCase
         $sut->afterStartup();
         \mt_srand(42);
 
-        $sut->beforeInvoke(static fn (): null => null, [], new Context('id', 0, '', ''));
+        $sut->beforeInvoke(static fn(): null => null, [], new Context('id', 0, '', ''));
 
         self::assertSame($fixedSeedSequence, [\mt_rand(), \mt_rand(), \mt_rand()]);
         self::assertSame([], $calls->getArrayCopy());
@@ -472,7 +472,7 @@ final class SnapStartLifecycleSubscriberTest extends AbstractUnitTestCase
         );
         \mt_srand(42);
 
-        $sut->beforeInvoke(static fn (): null => null, [], new Context('id', 0, '', ''));
+        $sut->beforeInvoke(static fn(): null => null, [], new Context('id', 0, '', ''));
 
         self::assertSame($fixedSeedSequence, [\mt_rand(), \mt_rand(), \mt_rand()]);
         self::assertSame([], $calls->getArrayCopy());
@@ -500,7 +500,7 @@ final class SnapStartLifecycleSubscriberTest extends AbstractUnitTestCase
         $sut->afterStartup();
         $logHandler->clear();
 
-        $sut->beforeInvoke(static fn (): null => null, [], new Context('id', 0, '', ''));
+        $sut->beforeInvoke(static fn(): null => null, [], new Context('id', 0, '', ''));
 
         self::assertSame(['failing', 'next'], $calls->getArrayCopy());
         self::assertCount(2, $logHandler->getRecords());
@@ -526,7 +526,7 @@ final class SnapStartLifecycleSubscriberTest extends AbstractUnitTestCase
         $sut->afterStartup();
         $logHandler->clear();
 
-        $sut->beforeInvoke(static fn (): null => null, [], new Context('id', 0, '', ''));
+        $sut->beforeInvoke(static fn(): null => null, [], new Context('id', 0, '', ''));
 
         self::assertCount(1, $logHandler->getRecords());
         self::assertSame(Level::Info, $logHandler->getRecords()[0]->level);
@@ -548,7 +548,7 @@ final class SnapStartLifecycleSubscriberTest extends AbstractUnitTestCase
         $sut->afterStartup();
         \mt_srand(42);
 
-        $sut->beforeInvoke(static fn (): null => null, [], new Context('id', 0, '', ''));
+        $sut->beforeInvoke(static fn(): null => null, [], new Context('id', 0, '', ''));
 
         self::assertNotSame($fixedSeedSequence, [\mt_rand(), \mt_rand(), \mt_rand()]);
     }
@@ -567,7 +567,7 @@ final class SnapStartLifecycleSubscriberTest extends AbstractUnitTestCase
         $sut->afterStartup();
         \mt_srand(42);
 
-        $sut->beforeInvoke(static fn (): null => null, [], new Context('id', 0, '', ''));
+        $sut->beforeInvoke(static fn(): null => null, [], new Context('id', 0, '', ''));
 
         self::assertNotSame($fixedSeedSequence, [\mt_rand(), \mt_rand(), \mt_rand()]);
     }
@@ -577,14 +577,13 @@ final class SnapStartLifecycleSubscriberTest extends AbstractUnitTestCase
         \mt_srand(42);
         $fixedSeedSequence = [\mt_rand(), \mt_rand(), \mt_rand()];
         $afterRestoreHookSequence = new ArrayObject();
-        $afterRestoreHook = new class($afterRestoreHookSequence) implements AfterRestoreHookInterface {
+        $afterRestoreHook = new readonly class ($afterRestoreHookSequence) implements AfterRestoreHookInterface {
             /**
              * @param \ArrayObject<int, int> $sequence
              */
             public function __construct(
-                private readonly ArrayObject $sequence,
-            ) {
-            }
+                private ArrayObject $sequence,
+            ) {}
 
             public function afterRestore(): void
             {
@@ -599,7 +598,7 @@ final class SnapStartLifecycleSubscriberTest extends AbstractUnitTestCase
         $sut->afterStartup();
         \mt_srand(42);
 
-        $sut->beforeInvoke(static fn (): null => null, [], new Context('id', 0, '', ''));
+        $sut->beforeInvoke(static fn(): null => null, [], new Context('id', 0, '', ''));
 
         self::assertCount(3, $afterRestoreHookSequence);
         self::assertNotSame($fixedSeedSequence, $afterRestoreHookSequence->getArrayCopy());
@@ -619,7 +618,7 @@ final class SnapStartLifecycleSubscriberTest extends AbstractUnitTestCase
         );
         $sut->afterStartup();
 
-        $sut->beforeInvoke(static fn (): null => null, [], new Context('id', 0, '', ''));
+        $sut->beforeInvoke(static fn(): null => null, [], new Context('id', 0, '', ''));
 
         self::assertSame(['first', 'second', 'third'], $calls->getArrayCopy());
     }
@@ -639,9 +638,9 @@ final class SnapStartLifecycleSubscriberTest extends AbstractUnitTestCase
         );
         $firstSubscriber->afterStartup();
         $sut->afterStartup();
-        $firstSubscriber->beforeInvoke(static fn (): null => null, [], new Context('id', 0, '', ''));
+        $firstSubscriber->beforeInvoke(static fn(): null => null, [], new Context('id', 0, '', ''));
 
-        $sut->beforeInvoke(static fn (): null => null, [], new Context('id', 0, '', ''));
+        $sut->beforeInvoke(static fn(): null => null, [], new Context('id', 0, '', ''));
 
         self::assertSame(['first hook', 'second hook'], $calls->getArrayCopy());
     }
@@ -657,7 +656,7 @@ final class SnapStartLifecycleSubscriberTest extends AbstractUnitTestCase
                 new AfterRestoreHookStub($calls, 'failing', new RuntimeException('Hook failed.')),
                 new AfterRestoreHookStub($calls, 'next'),
             ],
-            logger: new class() extends AbstractLogger {
+            logger: new class extends AbstractLogger {
                 public function log(mixed $level, string|Stringable $message, array $context = []): void
                 {
                     throw new RuntimeException('Logger failed.');
@@ -667,7 +666,7 @@ final class SnapStartLifecycleSubscriberTest extends AbstractUnitTestCase
         );
         $sut->afterStartup();
 
-        $sut->beforeInvoke(static fn (): null => null, [], new Context('id', 0, '', ''));
+        $sut->beforeInvoke(static fn(): null => null, [], new Context('id', 0, '', ''));
 
         self::assertSame(['failing', 'next'], $calls->getArrayCopy());
     }
@@ -685,8 +684,8 @@ final class SnapStartLifecycleSubscriberTest extends AbstractUnitTestCase
         $sut = new SnapStartLifecycleSubscriber(
             warmers: [],
             afterRestoreHooks: [
-                'first' => static fn (): AfterRestoreHookStub => new AfterRestoreHookStub($calls, 'first'),
-                'failing' => static fn (): never => throw $exception,
+                'first' => static fn(): AfterRestoreHookStub => new AfterRestoreHookStub($calls, 'first'),
+                'failing' => static fn(): never => throw $exception,
                 'last' => new AfterRestoreHookStub($calls, 'last'),
             ],
             logger: new Logger('test', [$logHandler]),
@@ -694,7 +693,7 @@ final class SnapStartLifecycleSubscriberTest extends AbstractUnitTestCase
         );
         $sut->afterStartup();
 
-        $sut->beforeInvoke(static fn (): null => null, [], new Context('id', 0, '', ''));
+        $sut->beforeInvoke(static fn(): null => null, [], new Context('id', 0, '', ''));
 
         self::assertSame(['first', 'last'], $calls->getArrayCopy());
         self::assertCount(3, $logHandler->getRecords());
@@ -730,7 +729,7 @@ final class SnapStartLifecycleSubscriberTest extends AbstractUnitTestCase
         );
         $sut->afterStartup();
 
-        $sut->beforeInvoke(static fn (): null => null, [], new Context('id', 0, '', ''));
+        $sut->beforeInvoke(static fn(): null => null, [], new Context('id', 0, '', ''));
 
         self::assertSame(['hook'], $calls->getArrayCopy());
         self::assertCount(3, $logHandler->getRecords());

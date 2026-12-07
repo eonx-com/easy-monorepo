@@ -77,6 +77,7 @@ final class SymfonyHttpHandlerWarmerTest extends AbstractUnitTestCase
     {
         \putenv('_HANDLER=' . SymfonyHttpHandler::class);
         $response = new Response();
+        /** @var \ArrayObject<int, \Symfony\Component\HttpFoundation\Request> $handledRequests */
         $handledRequests = new ArrayObject();
         /** @var \PHPUnit\Framework\MockObject\MockObject&\Symfony\Component\HttpKernel\KernelInterface&\Symfony\Component\HttpKernel\TerminableInterface $kernel */
         $kernel = $this->createMockForIntersectionOfInterfaces([KernelInterface::class, TerminableInterface::class]);
@@ -128,6 +129,7 @@ final class SymfonyHttpHandlerWarmerTest extends AbstractUnitTestCase
             Request::HEADER_X_FORWARDED_PORT | Request::HEADER_X_FORWARDED_PROTO
         );
         $response = new Response();
+        /** @var \ArrayObject<int, \Symfony\Component\HttpFoundation\Request> $handledRequests */
         $handledRequests = new ArrayObject();
         /** @var \PHPUnit\Framework\MockObject\MockObject&\Symfony\Component\HttpKernel\KernelInterface&\Symfony\Component\HttpKernel\TerminableInterface $kernel */
         $kernel = $this->createMockForIntersectionOfInterfaces([KernelInterface::class, TerminableInterface::class]);
@@ -159,6 +161,7 @@ final class SymfonyHttpHandlerWarmerTest extends AbstractUnitTestCase
     {
         \putenv('_HANDLER=' . SymfonyHttpHandler::class);
         $response = new Response('{"status":"ok"}');
+        /** @var \ArrayObject<int, \Symfony\Component\HttpFoundation\Request> $handledRequests */
         $handledRequests = new ArrayObject();
         /** @var \PHPUnit\Framework\MockObject\MockObject&\Symfony\Component\HttpKernel\KernelInterface&\Symfony\Component\HttpKernel\TerminableInterface $kernel */
         $kernel = $this->createMockForIntersectionOfInterfaces([KernelInterface::class, TerminableInterface::class]);
@@ -214,6 +217,7 @@ final class SymfonyHttpHandlerWarmerTest extends AbstractUnitTestCase
     {
         \putenv('_HANDLER=' . SymfonyHttpHandler::class);
         $response = new Response();
+        /** @var \ArrayObject<int, \Symfony\Component\HttpFoundation\Request> $handledRequests */
         $handledRequests = new ArrayObject();
         /** @var \PHPUnit\Framework\MockObject\MockObject&\Symfony\Component\HttpKernel\KernelInterface&\Symfony\Component\HttpKernel\TerminableInterface $kernel */
         $kernel = $this->createMockForIntersectionOfInterfaces([KernelInterface::class, TerminableInterface::class]);

@@ -59,7 +59,7 @@ final class ConnectionsWarmerTest extends AbstractUnitTestCase
             ]);
         $managerRegistry
             ->method('getConnection')
-            ->willReturnCallback(static fn (string $name): object => $connections[$name]);
+            ->willReturnCallback(static fn(string $name): object => $connections[$name]);
         $sut = new ConnectionsWarmer($managerRegistry);
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('__close_error__');
@@ -103,7 +103,7 @@ final class ConnectionsWarmerTest extends AbstractUnitTestCase
             ]);
         $managerRegistry
             ->method('getConnection')
-            ->willReturnCallback(static fn (string $name): object => match ($name) {
+            ->willReturnCallback(static fn(string $name): object => match ($name) {
                 'first' => $firstConnection,
                 'next' => $nextConnection,
                 default => throw new RuntimeException('__creation_error__'),
@@ -155,7 +155,7 @@ final class ConnectionsWarmerTest extends AbstractUnitTestCase
             ]);
         $managerRegistry
             ->method('getConnection')
-            ->willReturnCallback(static fn (string $name): object => $connections[$name]);
+            ->willReturnCallback(static fn(string $name): object => $connections[$name]);
         $sut = new ConnectionsWarmer($managerRegistry);
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('__error__');
@@ -171,7 +171,8 @@ final class ConnectionsWarmerTest extends AbstractUnitTestCase
                 'driver' => 'pdo_sqlite',
                 'memory' => true,
             ],
-            (new Configuration())->setMiddlewares([new Middleware(new Logger('default', [$defaultTestHandler]))])
+            new Configuration()
+->setMiddlewares([new Middleware(new Logger('default', [$defaultTestHandler]))])
         );
         $otherTestHandler = new TestHandler();
         $otherConnection = DriverManager::getConnection(
@@ -179,7 +180,8 @@ final class ConnectionsWarmerTest extends AbstractUnitTestCase
                 'driver' => 'pdo_sqlite',
                 'memory' => true,
             ],
-            (new Configuration())->setMiddlewares([new Middleware(new Logger('other', [$otherTestHandler]))])
+            new Configuration()
+->setMiddlewares([new Middleware(new Logger('other', [$otherTestHandler]))])
         );
         $connections = [
             'default' => $defaultConnection,
@@ -196,7 +198,7 @@ final class ConnectionsWarmerTest extends AbstractUnitTestCase
             ]);
         $managerRegistry
             ->method('getConnection')
-            ->willReturnCallback(static fn (string $name): object => $connections[$name]);
+            ->willReturnCallback(static fn(string $name): object => $connections[$name]);
         $sut = new ConnectionsWarmer($managerRegistry);
         $expectedLogMessages = ['Connecting with parameters {params}', 'Executing query: {sql}', 'Disconnecting'];
         $expectedQueryContext = ['sql' => 'SELECT 1'];
@@ -207,11 +209,11 @@ final class ConnectionsWarmerTest extends AbstractUnitTestCase
         self::assertFalse($otherConnection->isConnected());
         self::assertSame(
             $expectedLogMessages,
-            \array_map(static fn (LogRecord $record): string => $record->message, $defaultTestHandler->getRecords())
+            \array_map(static fn(LogRecord $record): string => $record->message, $defaultTestHandler->getRecords())
         );
         self::assertSame(
             $expectedLogMessages,
-            \array_map(static fn (LogRecord $record): string => $record->message, $otherTestHandler->getRecords())
+            \array_map(static fn(LogRecord $record): string => $record->message, $otherTestHandler->getRecords())
         );
         self::assertSame($expectedQueryContext, $defaultTestHandler->getRecords()[1]->context);
         self::assertSame($expectedQueryContext, $otherTestHandler->getRecords()[1]->context);

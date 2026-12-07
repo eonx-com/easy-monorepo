@@ -15,8 +15,7 @@ final readonly class RouteCollectionWarmer implements SnapStartWarmerInterface
 {
     public function __construct(
         private ?RouterInterface $router = null,
-    ) {
-    }
+    ) {}
 
     public function warm(): void
     {

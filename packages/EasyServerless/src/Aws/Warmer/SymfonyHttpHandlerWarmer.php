@@ -15,16 +15,15 @@ use RuntimeException;
  */
 final readonly class SymfonyHttpHandlerWarmer implements SnapStartWarmerInterface
 {
-    private const REQUEST_ID = 'easy-serverless-snap-start-warm-up';
+    private const string REQUEST_ID = 'easy-serverless-snap-start-warm-up';
 
-    private const TIMEOUT_MILLISECONDS = 30_000;
+    private const int TIMEOUT_MILLISECONDS = 30_000;
 
     public function __construct(
         private SymfonyHttpHandler $httpHandler,
         private string $path = '/easy-serverless/health-check',
         private ?string $host = null,
-    ) {
-    }
+    ) {}
 
     public function warm(): void
     {
@@ -59,7 +58,7 @@ final readonly class SymfonyHttpHandlerWarmer implements SnapStartWarmerInterfac
                 ],
                 new Context(
                     self::REQUEST_ID,
-                    (int)(\microtime(true) * 1000) + self::TIMEOUT_MILLISECONDS,
+                    (int) (\microtime(true) * 1000) + self::TIMEOUT_MILLISECONDS,
                     '',
                     ''
                 )
@@ -69,7 +68,7 @@ final readonly class SymfonyHttpHandlerWarmer implements SnapStartWarmerInterfac
             $this->httpHandler->afterInvoke();
         }
 
-        $statusCode = (int)($response['statusCode'] ?? 0);
+        $statusCode = (int) ($response['statusCode'] ?? 0);
 
         if ($statusCode < 200 || $statusCode >= 300) {
             throw new RuntimeException(\sprintf(

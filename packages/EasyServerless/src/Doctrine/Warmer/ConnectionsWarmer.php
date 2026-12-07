@@ -16,8 +16,7 @@ final readonly class ConnectionsWarmer implements SnapStartWarmerInterface
 {
     public function __construct(
         private ManagerRegistry $managerRegistry,
-    ) {
-    }
+    ) {}
 
     public function warm(): void
     {

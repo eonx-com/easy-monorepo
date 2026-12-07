@@ -186,7 +186,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 };
 ```
 
-In Laravel/Lumen, set `'snap_start' => ['enabled' => true]` in `config/easy-serverless.php`.
+In Laravel, set `'snap_start' => ['enabled' => true]` in `config/easy-serverless.php`.
 
 If the application already subscribes its own SnapStart Bref subscriber, remove it before you enable `snap_start`,
 otherwise the warm-up and the restore handling run twice. Move its steps into warmers and hooks, see below.
@@ -196,14 +196,13 @@ otherwise the warm-up and the restore handling run twice. Move its steps into wa
 ###### Lifecycle
 
 1. Bref boots the application to resolve the handler, then dispatches `afterStartup`.
-2. On `afterStartup`, the package boots Lumen if needed, creates the after restore hooks, runs the warmers in order,
-   writes the marker file `/tmp/easy-serverless-snap-start-initialized` and logs "SnapStart warm-up completed".
+2. On `afterStartup`, the package creates the after restore hooks, runs the warmers in order, writes the marker file
+   `/tmp/easy-serverless-snap-start-initialized` and logs "SnapStart warm-up completed".
 3. Lambda takes the snapshot when the runtime asks for the first event.
 4. On the first invocation after a restore, before the handler, the package calls `mt_srand()`, then the after restore
    hooks, and logs "SnapStart restore completed".
 5. Bref starts a new PHP process after `BREF_LOOP_MAX` invocations or after a failed one. `/tmp` is part of the
-   snapshot, so these processes find the marker and skip the warm-up and the after restore handling. They still boot
-   Lumen on `afterStartup`: it would boot on the first request anyway.
+   snapshot, so these processes find the marker and skip the warm-up and the after restore handling.
 
 **Set `BREF_LOOP_MAX` above 1.** With the default value `1`, Bref starts a new PHP process after each invocation, and
 only the first invocation of each execution environment uses the warmed-up process. The application must then be
@@ -215,7 +214,7 @@ able to handle more than one invocation in the same process.
 
 The classes are in the `EonX\EasyServerless` namespace, and the config keys are under `snap_start`.
 
-| Warmer                                      | What it does                                                          | Symfony priority / condition       | Laravel/Lumen | Config key             |
+| Warmer                                      | What it does                                                          | Symfony priority / condition       | Laravel       | Config key             |
 |---------------------------------------------|-----------------------------------------------------------------------|------------------------------------|---------------|------------------------|
 | `SnapStart\Warmer\ClassMapWarmer`           | Loads the classes of `namespaces` (default `App\`) from the class map | `300`                              | Tag order     | `warmers.class_map`    |
 | `Doctrine\Warmer\EntityMetadataWarmer`      | Loads the metadata of all the entities of each entity manager         | `200`, with DoctrineBundle         | -             | -                      |
@@ -247,7 +246,7 @@ final readonly class CountryWarmer implements SnapStartWarmerInterface
 }
 ```
 
-In Laravel/Lumen, tag them in a service provider: `$this->app->tag([CountryWarmer::class], SnapStartTag::Warmer->value)`
+In Laravel, tag them in a service provider: `$this->app->tag([CountryWarmer::class], SnapStartTag::Warmer->value)`
 for a warmer, `SnapStartTag::AfterRestoreHook->value` for a hook. Tag them in `register()` or `boot()`: the package
 reads the tags on `afterStartup`.
 
@@ -262,12 +261,11 @@ Rules:
 - A warmer or a hook that cannot be created (e.g. its constructor throws) is logged as an error and skipped. The
   package creates each one separately, so the next ones still run, and `ConnectionsWarmer` and
   `DatabaseConnectionsWarmer` still close the connections.
-- In Lumen, a boot that fails is logged as an error, and the warm-up still runs.
 
 `EonX\EasyServerless\Uid\Hook\RegenerateUuidV6NodeHook` is opt-in. Use it when the application generates a `UuidV6`
 during the initialization: Symfony keeps its random node in memory, so every restored environment would share it.
 Register it with `$services->set(RegenerateUuidV6NodeHook::class);` (autoconfigured) in Symfony, or tag it with
-`SnapStartTag::AfterRestoreHook->value` in Laravel/Lumen.
+`SnapStartTag::AfterRestoreHook->value` in Laravel.
 
 <br>
 
@@ -286,7 +284,7 @@ config, so they are resolved in the Octane application.
 `SymfonyHttpHandlerWarmer` sends `GET /easy-serverless/health-check` to the `SymfonyHttpHandler`, so the code and the
 services of an HTTP request are loaded before the snapshot. Like an API Gateway request, it is sent as HTTPS
 (`X-Forwarded-Proto: https`, `X-Forwarded-Port: 443`). It only runs in the functions whose handler is the
-`SymfonyHttpHandler`. Laravel/Lumen have no synthetic request.
+`SymfonyHttpHandler`. Laravel has no synthetic request.
 
 Import the routes of the package (they need `health.enabled`, enabled by default):
 

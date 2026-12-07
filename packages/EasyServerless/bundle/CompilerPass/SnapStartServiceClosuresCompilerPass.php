@@ -32,7 +32,7 @@ final class SnapStartServiceClosuresCompilerPass implements CompilerPassInterfac
             $closures = [];
 
             foreach ($argument->getValues() as $reference) {
-                $closures[(string)$reference] = new ServiceClosureArgument($reference);
+                $closures[(string) $reference] = new ServiceClosureArgument($reference);
             }
 
             // A plain array: debug:container expects only references in an IteratorArgument

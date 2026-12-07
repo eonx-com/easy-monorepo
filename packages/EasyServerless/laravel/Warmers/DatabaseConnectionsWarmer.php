@@ -14,8 +14,7 @@ final readonly class DatabaseConnectionsWarmer implements SnapStartWarmerInterfa
 {
     public function __construct(
         private Container $container,
-    ) {
-    }
+    ) {}
 
     public function warm(): void
     {

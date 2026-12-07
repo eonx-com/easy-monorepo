@@ -122,7 +122,7 @@ final class EasyServerlessBundleTest extends AbstractSymfonyTestCase
 
         $sut->boot();
 
-        self::assertSame([], (new ReflectionProperty(EventDispatcher::class, 'subscribers'))->getValue(Bref::events()));
+        self::assertSame([], new ReflectionProperty(EventDispatcher::class, 'subscribers')->getValue(Bref::events()));
     }
 
     #[RunInSeparateProcess]
@@ -141,7 +141,7 @@ final class EasyServerlessBundleTest extends AbstractSymfonyTestCase
 
         $sut->boot();
 
-        self::assertSame([], (new ReflectionProperty(EventDispatcher::class, 'subscribers'))->getValue(Bref::events()));
+        self::assertSame([], new ReflectionProperty(EventDispatcher::class, 'subscribers')->getValue(Bref::events()));
     }
 
     #[RunInSeparateProcess]
@@ -166,7 +166,7 @@ final class EasyServerlessBundleTest extends AbstractSymfonyTestCase
 
         self::assertSame(
             [$sut->getContainer()->get(SnapStartLifecycleSubscriber::class)],
-            (new ReflectionProperty(EventDispatcher::class, 'subscribers'))->getValue(Bref::events())
+            new ReflectionProperty(EventDispatcher::class, 'subscribers')->getValue(Bref::events())
         );
     }
 
@@ -255,19 +255,19 @@ final class EasyServerlessBundleTest extends AbstractSymfonyTestCase
 
         self::assertInstanceOf(SnapStartLifecycleSubscriber::class, $snapStartLifecycleSubscriber);
         /** @var iterable<string, \Closure(): object> $warmers */
-        $warmers = (new ReflectionProperty(SnapStartLifecycleSubscriber::class, 'warmers'))
+        $warmers = new ReflectionProperty(SnapStartLifecycleSubscriber::class, 'warmers')
             ->getValue($snapStartLifecycleSubscriber);
         self::assertSame(
             $expectedWarmers,
-            \array_map(static fn (Closure $warmer): object => $warmer(), \iterator_to_array($warmers))
+            \array_map(static fn(Closure $warmer): object => $warmer(), \iterator_to_array($warmers))
         );
         /** @var iterable<string, \Closure(): object> $afterRestoreHooks */
-        $afterRestoreHooks = (new ReflectionProperty(SnapStartLifecycleSubscriber::class, 'afterRestoreHooks'))
+        $afterRestoreHooks = new ReflectionProperty(SnapStartLifecycleSubscriber::class, 'afterRestoreHooks')
             ->getValue($snapStartLifecycleSubscriber);
         self::assertSame(
             $expectedAfterRestoreHooks,
             \array_map(
-                static fn (Closure $afterRestoreHook): object => $afterRestoreHook(),
+                static fn(Closure $afterRestoreHook): object => $afterRestoreHook(),
                 \iterator_to_array($afterRestoreHooks)
             )
         );
@@ -286,11 +286,11 @@ final class EasyServerlessBundleTest extends AbstractSymfonyTestCase
 
         self::assertInstanceOf(SnapStartLifecycleSubscriber::class, $snapStartLifecycleSubscriber);
         /** @var iterable<string, \Closure(): object> $warmers */
-        $warmers = (new ReflectionProperty(SnapStartLifecycleSubscriber::class, 'warmers'))
+        $warmers = new ReflectionProperty(SnapStartLifecycleSubscriber::class, 'warmers')
             ->getValue($snapStartLifecycleSubscriber);
         self::assertSame(
             $expectedWarmers,
-            \array_map(static fn (Closure $warmer): object => $warmer(), \iterator_to_array($warmers))
+            \array_map(static fn(Closure $warmer): object => $warmer(), \iterator_to_array($warmers))
         );
         self::assertFalse($container->has(ClassMapWarmer::class));
         self::assertFalse($container->has(SymfonyHttpHandlerWarmer::class));
@@ -321,15 +321,15 @@ final class EasyServerlessBundleTest extends AbstractSymfonyTestCase
 
         self::assertSame(
             $expectedNamespaces,
-            (new ReflectionProperty(ClassMapWarmer::class, 'namespaces'))->getValue($classMapWarmer)
+            new ReflectionProperty(ClassMapWarmer::class, 'namespaces')->getValue($classMapWarmer)
         );
         self::assertSame(
             $expectedHost,
-            (new ReflectionProperty(SymfonyHttpHandlerWarmer::class, 'host'))->getValue($symfonyHttpHandlerWarmer)
+            new ReflectionProperty(SymfonyHttpHandlerWarmer::class, 'host')->getValue($symfonyHttpHandlerWarmer)
         );
         self::assertSame(
             $expectedPath,
-            (new ReflectionProperty(SymfonyHttpHandlerWarmer::class, 'path'))->getValue($symfonyHttpHandlerWarmer)
+            new ReflectionProperty(SymfonyHttpHandlerWarmer::class, 'path')->getValue($symfonyHttpHandlerWarmer)
         );
     }
 
@@ -341,7 +341,7 @@ final class EasyServerlessBundleTest extends AbstractSymfonyTestCase
         $expectedNamespaces = ['App\\'];
         $expectedPath = '/easy-serverless/health-check';
         // The default warm-up request must reach the health check route of the bundle
-        $healthCheckRoutePath = (new HealthCheckRouteLoader())
+        $healthCheckRoutePath = new HealthCheckRouteLoader(BundleParam::RouteType->value)
             ->load('.', BundleParam::RouteType->value)
             ->get('easy_serverless.health_check')
             ?->getPath();
@@ -351,14 +351,14 @@ final class EasyServerlessBundleTest extends AbstractSymfonyTestCase
 
         self::assertSame(
             $expectedNamespaces,
-            (new ReflectionProperty(ClassMapWarmer::class, 'namespaces'))->getValue($classMapWarmer)
+            new ReflectionProperty(ClassMapWarmer::class, 'namespaces')->getValue($classMapWarmer)
         );
         self::assertNull(
-            (new ReflectionProperty(SymfonyHttpHandlerWarmer::class, 'host'))->getValue($symfonyHttpHandlerWarmer)
+            new ReflectionProperty(SymfonyHttpHandlerWarmer::class, 'host')->getValue($symfonyHttpHandlerWarmer)
         );
         self::assertSame(
             $expectedPath,
-            (new ReflectionProperty(SymfonyHttpHandlerWarmer::class, 'path'))->getValue($symfonyHttpHandlerWarmer)
+            new ReflectionProperty(SymfonyHttpHandlerWarmer::class, 'path')->getValue($symfonyHttpHandlerWarmer)
         );
         self::assertSame($expectedPath, $healthCheckRoutePath);
     }
@@ -392,11 +392,11 @@ final class EasyServerlessBundleTest extends AbstractSymfonyTestCase
 
         self::assertInstanceOf(SnapStartLifecycleSubscriber::class, $snapStartLifecycleSubscriber);
         /** @var iterable<string, \Closure(): object> $warmers */
-        $warmers = (new ReflectionProperty(SnapStartLifecycleSubscriber::class, 'warmers'))
+        $warmers = new ReflectionProperty(SnapStartLifecycleSubscriber::class, 'warmers')
             ->getValue($snapStartLifecycleSubscriber);
         self::assertSame(
             $expectedWarmerClasses,
-            \array_map(static fn (Closure $warmer): string => $warmer()::class, \iterator_to_array($warmers))
+            \array_map(static fn(Closure $warmer): string => $warmer()::class, \iterator_to_array($warmers))
         );
     }
 
@@ -416,14 +416,14 @@ final class EasyServerlessBundleTest extends AbstractSymfonyTestCase
 
         self::assertInstanceOf(SnapStartLifecycleSubscriber::class, $snapStartLifecycleSubscriber);
         /** @var iterable<string, \Closure(): object> $warmers */
-        $warmers = (new ReflectionProperty(SnapStartLifecycleSubscriber::class, 'warmers'))
+        $warmers = new ReflectionProperty(SnapStartLifecycleSubscriber::class, 'warmers')
             ->getValue($snapStartLifecycleSubscriber);
         self::assertSame(
             $expectedWarmers,
-            \array_map(static fn (Closure $warmer): object => $warmer(), \iterator_to_array($warmers))
+            \array_map(static fn(Closure $warmer): object => $warmer(), \iterator_to_array($warmers))
         );
         /** @var iterable<string, \Closure(): object> $afterRestoreHooks */
-        $afterRestoreHooks = (new ReflectionProperty(SnapStartLifecycleSubscriber::class, 'afterRestoreHooks'))
+        $afterRestoreHooks = new ReflectionProperty(SnapStartLifecycleSubscriber::class, 'afterRestoreHooks')
             ->getValue($snapStartLifecycleSubscriber);
         self::assertSame([], \iterator_to_array($afterRestoreHooks));
     }
@@ -443,7 +443,7 @@ final class EasyServerlessBundleTest extends AbstractSymfonyTestCase
         // The subscriber of the container would write its marker to the default path, so the test gives its warmers
         // to a subscriber with a test marker path
         /** @var iterable<string, \Closure(): object> $warmers */
-        $warmers = (new ReflectionProperty(SnapStartLifecycleSubscriber::class, 'warmers'))
+        $warmers = new ReflectionProperty(SnapStartLifecycleSubscriber::class, 'warmers')
             ->getValue($kernel->getContainer()->get(SnapStartLifecycleSubscriber::class));
         $logHandler = new TestHandler();
         $sut = new SnapStartLifecycleSubscriber(

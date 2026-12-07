@@ -26,7 +26,7 @@ use UnexpectedValueException;
  */
 final class SnapStartLifecycleSubscriber extends BrefEventSubscriber
 {
-    private const MARKER_FILENAME = 'easy-serverless-snap-start-initialized';
+    private const string MARKER_FILENAME = 'easy-serverless-snap-start-initialized';
 
     /**
      * Whether this PHP process warms up, by marker path. The first subscriber of the process writes the marker, the
@@ -148,7 +148,7 @@ final class SnapStartLifecycleSubscriber extends BrefEventSubscriber
 
     private static function getDurationMs(float $startedAt): int
     {
-        return (int)\round((\microtime(true) - $startedAt) * 1000);
+        return (int) \round((\microtime(true) - $startedAt) * 1000);
     }
 
     /**

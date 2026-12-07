@@ -31,6 +31,7 @@ use Illuminate\Foundation\Http\Kernel as FoundationHttpKernel;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\ServiceProvider;
 use Psr\Log\LoggerInterface;
+use ReflectionProperty;
 
 final class EasyServerlessServiceProvider extends ServiceProvider
 {
@@ -89,10 +90,10 @@ final class EasyServerlessServiceProvider extends ServiceProvider
     private static function createTaggedServiceClosures(Container $app, string $tag): iterable
     {
         /** @var array<string, string[]> $tags */
-        $tags = (new ReflectionProperty(Container::class, 'tags'))->getValue($app);
+        $tags = new ReflectionProperty(Container::class, 'tags')->getValue($app);
 
         foreach ($tags[$tag] ?? [] as $abstract) {
-            yield $abstract => static fn (): object => $app->make($abstract);
+            yield $abstract => static fn(): object => $app->make($abstract);
         }
     }
 
@@ -181,14 +182,14 @@ final class EasyServerlessServiceProvider extends ServiceProvider
 
     private function registerSnapStart(): void
     {
-        if ((bool)\config('easy-serverless.snap_start.enabled', false) === false) {
+        if ((bool) \config('easy-serverless.snap_start.enabled', false) === false) {
             return;
         }
 
         if (\config('easy-serverless.snap_start.warmers.class_map.enabled', true)) {
             $this->app->singleton(
                 ClassMapWarmer::class,
-                static fn (): ClassMapWarmer => new ClassMapWarmer(
+                static fn(): ClassMapWarmer => new ClassMapWarmer(
                     \config('easy-serverless.snap_start.warmers.class_map.namespaces', ['App\\'])
                 )
             );
@@ -199,12 +200,12 @@ final class EasyServerlessServiceProvider extends ServiceProvider
 
         $this->app->singleton(
             SnapStartLifecycleSubscriber::class,
-            static fn (Container $app): SnapStartLifecycleSubscriber => new SnapStartLifecycleSubscriber(
+            static fn(Container $app): SnapStartLifecycleSubscriber => new SnapStartLifecycleSubscriber(
                 (static function () use ($app): iterable {
                     yield from self::createTaggedServiceClosures($app, SnapStartTag::Warmer->value);
 
                     // Closes the connections opened during the initialization, it must run last
-                    yield DatabaseConnectionsWarmer::class => static fn (): DatabaseConnectionsWarmer
+                    yield DatabaseConnectionsWarmer::class => static fn(): DatabaseConnectionsWarmer
                         => $app->make(DatabaseConnectionsWarmer::class);
                 })(),
                 self::createTaggedServiceClosures($app, SnapStartTag::AfterRestoreHook->value),
@@ -212,7 +213,7 @@ final class EasyServerlessServiceProvider extends ServiceProvider
             )
         );
 
-        // Subscribed now as Lumen boots the providers on the first request, after the snapshot
+        // The Bref bridge bootstraps the application before afterStartup, the lazy subscriber creates the subscriber then
         if (LambdaContextHelper::inSnapStartLambda()) {
             Bref::events()->subscribe(new LazySnapStartLifecycleSubscriber($this->app));
         }

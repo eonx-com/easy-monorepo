@@ -375,7 +375,7 @@ final class EasyServerlessServiceProviderTest extends AbstractLaravelTestCase
     }
 
     /**
-     * @param array<string, array<string, mixed>> $config
+     * @param array<string, array<string, array|bool>> $config
      */
     private function getApplicationWithHttpKernel(array $config = []): Application
     {
@@ -394,7 +394,7 @@ final class EasyServerlessServiceProviderTest extends AbstractLaravelTestCase
     }
 
     /**
-     * @param array<string, array<string, mixed>> $config
+     * @param array<string, array<string, array|bool>> $config
      */
     private function registerProvider(array $config = []): Application
     {

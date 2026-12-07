@@ -4,23 +4,25 @@ declare(strict_types=1);
 namespace EonX\EasyServerless\Tests\Unit\Laravel\Warmers;
 
 use EonX\EasyServerless\Laravel\Warmers\DatabaseConnectionsWarmer;
-use EonX\EasyServerless\Tests\Unit\Laravel\AbstractLumenTestCase;
+use EonX\EasyServerless\Tests\Unit\Laravel\AbstractLaravelTestCase;
 
-final class DatabaseConnectionsWarmerTest extends AbstractLumenTestCase
+final class DatabaseConnectionsWarmerTest extends AbstractLaravelTestCase
 {
     public function testWarmDisconnectsResolvedConnections(): void
     {
-        $app = $this->getApplication([]);
-        // Loads the Lumen database configuration first, so it does not override the connections below
-        $app->configure('database');
-        \config([
-            'database.connections.first' => [
-                'database' => ':memory:',
-                'driver' => 'sqlite',
-            ],
-            'database.connections.second' => [
-                'database' => ':memory:',
-                'driver' => 'sqlite',
+        $app = $this->getApplication([
+            'database' => [
+                'connections' => [
+                    'first' => [
+                        'database' => ':memory:',
+                        'driver' => 'sqlite',
+                    ],
+                    'second' => [
+                        'database' => ':memory:',
+                        'driver' => 'sqlite',
+                    ],
+                ],
+                'default' => 'first',
             ],
         ]);
         /** @var \Illuminate\Database\DatabaseManager $databaseManager */
@@ -39,7 +41,7 @@ final class DatabaseConnectionsWarmerTest extends AbstractLumenTestCase
 
     public function testWarmDoesNotResolveDatabaseManager(): void
     {
-        $app = $this->getApplication([]);
+        $app = $this->getApplication();
         $sut = new DatabaseConnectionsWarmer($app);
 
         $sut->warm();
