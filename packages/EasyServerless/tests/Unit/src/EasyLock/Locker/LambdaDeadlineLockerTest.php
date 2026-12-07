@@ -72,7 +72,7 @@ final class LambdaDeadlineLockerTest extends AbstractUnitTestCase
         $lock = $sut->createLock('resource', 7200.0);
 
         self::assertSame([['resource' => 'resource', 'ttl' => 7200.0]], $decorated->getCreateLockCalls());
-        self::assertSame($decorated->getCreatedLocks(), [$lock]);
+        self::assertSame([$lock], $decorated->getCreatedLocks());
     }
 
     #[DataProvider('provideInvocationContextWithoutDeadline')]

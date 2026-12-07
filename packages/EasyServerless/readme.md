@@ -190,6 +190,9 @@ Conditions:
   deliver the message again before the lock expires.
 - The minimum TTL is 1 second.
 - `createLock()` is not limited. A lock that the application creates directly keeps its TTL.
+- The limit is for the Symfony bundle only. Laravel applications keep the TTL of the lock data.
+- EasyLock must be version 6.28 or later for the `SqsHandler` log record: earlier versions do not add
+  `LockNotAcquiredStamp`.
 - When the lock is already acquired, the TTL in the log record of `ProcessWithLockMiddleware` (`ttl`) and of
   `SqsHandler` (`requested_ttl`) is the TTL requested by the message. It is not the TTL of the lock that is held.
 

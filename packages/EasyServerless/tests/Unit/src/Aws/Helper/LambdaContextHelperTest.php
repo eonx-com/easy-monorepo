@@ -67,6 +67,13 @@ final class LambdaContextHelperTest extends AbstractUnitTestCase
         self::assertTrue(true);
     }
 
+    public function testGetRemainingTimeInMillisecondsIsNegativeWithoutInvocationContext(): void
+    {
+        unset($_SERVER['LAMBDA_INVOCATION_CONTEXT']);
+
+        self::assertLessThan(0, LambdaContextHelper::getRemainingTimeInMilliseconds());
+    }
+
     public function testGetRemainingTimeInMillisecondsSucceeds(): void
     {
         $_SERVER['LAMBDA_INVOCATION_CONTEXT'] = \json_encode(
