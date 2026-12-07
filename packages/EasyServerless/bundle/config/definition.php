@@ -32,6 +32,19 @@ return static function (DefinitionConfigurator $definition) {
                     . 'and continue the trace that sent the message for each SQS record.'
                 )
             ->end()
+            ->arrayNode('easy_lock')
+                ->canBeDisabled()
+                ->info(
+                    'When EasyLockBundle is enabled, limit the TTL of the locks acquired with processWithLock() '
+                    . 'to the remaining time of the Lambda invocation plus the margin.'
+                )
+                ->children()
+                    ->integerNode('ttl_margin_seconds')
+                        ->defaultValue(5)
+                        ->min(0)
+                    ->end()
+                ->end()
+            ->end()
             ->arrayNode('health')
                 ->canBeDisabled()
             ->end()
