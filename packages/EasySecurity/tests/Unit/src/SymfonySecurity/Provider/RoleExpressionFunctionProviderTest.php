@@ -24,7 +24,8 @@ final class RoleExpressionFunctionProviderTest extends AbstractUnitTestCase
 
         try {
             $dumper = new CompiledExpressionLanguage($expressionLanguage);
-            \file_put_contents($file, $dumper->dumpCompiled([$expression]));
+            $compiledCode = $dumper->dumpCompiled([$expression]);
+            \file_put_contents($file, $compiledCode);
             $compiledExpressionLanguage = new CompiledExpressionLanguage($expressionLanguage, $file);
 
             $result = $compiledExpressionLanguage->evaluate($expression);
@@ -32,6 +33,7 @@ final class RoleExpressionFunctionProviderTest extends AbstractUnitTestCase
             \unlink($file);
         }
 
+        self::assertStringContainsString("['evaluator']", $compiledCode);
         self::assertSame('role', $result);
     }
 
