@@ -254,6 +254,8 @@ Rules:
 
 - A warmer must close the connections it opens (Redis, sockets, HTTP keep-alive): every restored environment would
   share them. The package only closes the Doctrine and Laravel database connections.
+- A warmer must commit or roll back the database transactions that it starts. In Laravel, if a rollback callback of an
+  open transaction throws when the package disconnects the connection, the connection cannot reconnect.
 - Keep the priority of a Symfony warmer above `PHP_INT_MIN`, so `ConnectionsWarmer` runs after it.
 - Keep hooks fast: they delay the first invocation of each restored environment.
 - An exception never fails the initialization or an invocation. A warmer that throws is logged as a warning and the
