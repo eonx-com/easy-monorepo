@@ -20,9 +20,3 @@ parameters:
 
         - message: '#Call to function is_callable\(\) with callable\(\)\: mixed will always evaluate to true#'
           path: %currentWorkingDirectory%/packages/EasyServerless/tests/Unit/src/Datadog/Listener/PhpRuntimeInfoListenerTest.php
-
-        # @todo Remove when Laravel < 13.17 support is dropped.
-        - message: '#Call to function method_exists\(\) with .+ and .setDirectPdo. will always evaluate to true#'
-          paths:
-              - %currentWorkingDirectory%/packages/EasyServerless/laravel/Warmers/DatabaseConnectionsWarmer.php
-              - %currentWorkingDirectory%/packages/EasyServerless/tests/Unit/laravel/Warmers/DatabaseConnectionsWarmerTest.php
