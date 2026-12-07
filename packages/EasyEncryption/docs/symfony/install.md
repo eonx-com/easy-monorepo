@@ -107,27 +107,45 @@ There are 2 ways to encrypt messages in Symfony Messenger:
 - Encrypt the whole message, this will encrypt all the properties of the message. Best to use for third-party messages, where you don't have control over the message class.
 - Encrypt only the required properties of the message. Best to use for your own application messages, where you have control over the message class.
 
-First, you need to override the default the serializer in `config/packages/messenger.php`:
+First, you need to override the default serializer in `config/packages/messenger.php`:
 
 ```php
 // config/packages/messenger.php
+<?php
+declare(strict_types=1);
+
+namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
 use EonX\EasyEncryption\Encryptable\Serializer\EncryptableAwareMessengerSerializer;
 
-...
-
-$messengerConfig->serializer()
-    ->defaultSerializer(EncryptableAwareMessengerSerializer::class);
+return App::config([
+    'framework' => [
+        'messenger' => [
+            'serializer' => [
+                'default_serializer' => EncryptableAwareMessengerSerializer::class,
+            ],
+        ],
+    ],
+]);
 ```
 
 Then, you can configure the messages you want to be fully encrypted for the messages in `config/packages/easy_encryption.php`:
 
 ```php
 // config/packages/easy_encryption.php
+<?php
+declare(strict_types=1);
 
-$easyEncryptionConfig->fullyEncryptedMessages([
-    EmailMessage::class,
-    SendEmailMessage::class,
-    SmsMessage::class,
+namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+return App::config([
+    'easy_encryption' => [
+        'fully_encrypted_messages' => [
+            EmailMessage::class,
+            SendEmailMessage::class,
+            SmsMessage::class,
+        ],
+    ],
 ]);
 ```
 
