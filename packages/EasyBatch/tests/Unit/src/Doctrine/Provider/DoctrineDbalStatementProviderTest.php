@@ -5,15 +5,17 @@ namespace EonX\EasyBatch\Tests\Unit\Doctrine\Provider;
 
 use Doctrine\DBAL\Configuration;
 use Doctrine\DBAL\DriverManager;
+use Doctrine\DBAL\Schema\Column;
+use Doctrine\DBAL\Schema\Index;
 use Doctrine\DBAL\Schema\Table;
 use Doctrine\DBAL\Types\TypeRegistry;
-use Doctrine\Deprecations\Deprecation;
 use EonX\EasyBatch\Doctrine\Provider\DoctrineDbalStatementProvider;
 use EonX\EasyBatch\Doctrine\Type\DateTimeWithMicroSecondsType;
 use EonX\EasyBatch\Tests\Stub\TypeProvider\GlobalFallbackTypeProviderStub;
 use EonX\EasyBatch\Tests\Unit\AbstractUnitTestCase;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use PHPUnit\Framework\Attributes\RequiresMethod;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 
@@ -175,11 +177,9 @@ final class DoctrineDbalStatementProviderTest extends AbstractUnitTestCase
         ];
     }
 
-    #[RequiresMethod(Table::class, 'editor')]
-    #[RunInSeparateProcess]
-    public function testExtendTablesCallbacksChangeGeneratedSql(): void
+    #[IgnoreDeprecations]
+    public function testExtendTablesCallbacksMutatingTableChangeGeneratedSql(): void
     {
-        Deprecation::ignoreDeprecations('https://github.com/doctrine/dbal/pull/7389');
         $connection = DriverManager::getConnection([
             'driver' => 'pdo_sqlite',
             'memory' => true,
@@ -193,6 +193,52 @@ final class DoctrineDbalStatementProviderTest extends AbstractUnitTestCase
                 $table->addColumn('batch_item_extra', 'integer');
                 $table->addIndex(['batch_item_extra'], 'batch_item_extra_idx');
             });
+
+        $statements = $provider->migrateStatements();
+
+        self::assertCount(4, $statements);
+        self::assertStringStartsWith('CREATE TABLE custom_batches (', $statements[0]);
+        self::assertStringContainsString('batch_extra INTEGER NOT NULL', $statements[0]);
+        self::assertStringStartsWith('CREATE TABLE custom_batch_items (', $statements[1]);
+        self::assertStringContainsString('batch_item_extra INTEGER NOT NULL', $statements[1]);
+        self::assertContains(
+            'CREATE INDEX srch_depends_on ON custom_batch_items (batch_id, depends_on_name, status, created_at)',
+            $statements
+        );
+        self::assertContains('CREATE INDEX batch_item_extra_idx ON custom_batch_items (batch_item_extra)', $statements);
+    }
+
+    #[RequiresMethod(Table::class, 'edit')]
+    public function testExtendTablesCallbacksReturningNewTableChangeGeneratedSql(): void
+    {
+        $connection = DriverManager::getConnection([
+            'driver' => 'pdo_sqlite',
+            'memory' => true,
+        ]);
+        $provider = new DoctrineDbalStatementProvider($connection, 'custom_batches', 'custom_batch_items');
+        $provider
+            ->extendBatchesTable(static fn(Table $table): Table => $table->edit()
+                ->addColumn(
+                    Column::editor()
+                        ->setUnquotedName('batch_extra')
+                        ->setTypeName('integer')
+                        ->create()
+                )
+                ->create())
+            ->extendBatchItemsTable(static fn(Table $table): Table => $table->edit()
+                ->addColumn(
+                    Column::editor()
+                        ->setUnquotedName('batch_item_extra')
+                        ->setTypeName('integer')
+                        ->create()
+                )
+                ->addIndex(
+                    Index::editor()
+                        ->setUnquotedName('batch_item_extra_idx')
+                        ->setUnquotedColumnNames('batch_item_extra')
+                        ->create()
+                )
+                ->create());
 
         $statements = $provider->migrateStatements();
 

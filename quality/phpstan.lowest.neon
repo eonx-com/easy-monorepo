@@ -27,7 +27,13 @@ parameters:
 
         # @todo Remove when Doctrine DBAL 3 support is dropped.
         - message: '#Call to an undefined static method Doctrine\\DBAL\\Schema\\(Column|Index)\:\:editor\(\)#'
-          path: %currentWorkingDirectory%/packages/EasyBatch/src/Doctrine/Provider/DoctrineDbalStatementProvider.php
+          paths:
+            - %currentWorkingDirectory%/packages/EasyBatch/src/Doctrine/Provider/DoctrineDbalStatementProvider.php
+            - %currentWorkingDirectory%/packages/EasyBatch/tests/Unit/src/Doctrine/Provider/DoctrineDbalStatementProviderTest.php
+
+        # @todo Remove when Doctrine DBAL 3 support is dropped.
+        - message: '#Call to an undefined method Doctrine\\DBAL\\Schema\\Table\:\:edit\(\)#'
+          path: %currentWorkingDirectory%/packages/EasyBatch/tests/Unit/src/Doctrine/Provider/DoctrineDbalStatementProviderTest.php
 
         # @todo Remove when Doctrine DBAL < 4.6 support is dropped.
         - message: '#Call to an undefined method Doctrine\\DBAL\\Configuration\:\:(get|set)TypeProvider\(\)#'

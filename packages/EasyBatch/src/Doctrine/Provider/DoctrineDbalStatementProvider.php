@@ -73,16 +73,14 @@ final class DoctrineDbalStatementProvider
             ...self::getSharedColumns(),
         ];
 
-        $batchesTable = $this->createTable($this->batchesTable, $batchesColumns);
-        $batchItemsTable = $this->createTable($this->batchItemsTable, $batchItemsColumns, true);
-
-        if ($this->extendBatchesTable !== null) {
-            \call_user_func($this->extendBatchesTable, $batchesTable);
-        }
-
-        if ($this->extendBatchItemsTable !== null) {
-            \call_user_func($this->extendBatchItemsTable, $batchItemsTable);
-        }
+        $batchesTable = $this->extendTable(
+            $this->extendBatchesTable,
+            $this->createTable($this->batchesTable, $batchesColumns)
+        );
+        $batchItemsTable = $this->extendTable(
+            $this->extendBatchItemsTable,
+            $this->createTable($this->batchItemsTable, $batchItemsColumns, true)
+        );
 
         $schema = new Schema([$batchesTable, $batchItemsTable]);
 
@@ -232,6 +230,17 @@ final class DoctrineDbalStatementProvider
         }
 
         return $tableEditor->create();
+    }
+
+    private function extendTable(?Closure $extend, Table $table): Table
+    {
+        if ($extend === null) {
+            return $table;
+        }
+
+        $extendedTable = $extend($table);
+
+        return $extendedTable instanceof Table ? $extendedTable : $table;
     }
 
     /**
