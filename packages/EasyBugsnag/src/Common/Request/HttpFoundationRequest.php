@@ -8,21 +8,20 @@ use Symfony\Component\HttpFoundation\Request;
 
 final readonly class HttpFoundationRequest implements RequestInterface
 {
-    private const CONTENT_LENGTH_MAX = 10_240;
+    private const int CONTENT_LENGTH_MAX = 10_240;
 
-    private const FORM_FORMAT = 'form';
+    private const string FORM_FORMAT = 'form';
 
     /**
      * Symfony: serialized security token with the user object (`_security_<firewall>`), CSRF token values (`_csrf/`).
      * Laravel: password hash, or its HMAC, of the logged-in user (`password_hash_<guard>`); its CSRF token (`_token`)
      * is masked by key
      */
-    private const SESSION_KEY_PREFIXES_TO_SKIP = ['_csrf/', '_security_', 'password_hash_'];
+    private const array SESSION_KEY_PREFIXES_TO_SKIP = ['_csrf/', '_security_', 'password_hash_'];
 
     public function __construct(
         private Request $request,
-    ) {
-    }
+    ) {}
 
     public function getContext(): string
     {
@@ -75,15 +74,10 @@ final readonly class HttpFoundationRequest implements RequestInterface
         return \array_filter(
             $this->request->getSession()
                 ->all(),
-            static function (int|string $key): bool {
-                foreach (self::SESSION_KEY_PREFIXES_TO_SKIP as $prefix) {
-                    if (\str_starts_with((string)$key, $prefix)) {
-                        return false;
-                    }
-                }
-
-                return true;
-            },
+            static fn(int|string $key): bool => \array_all(
+                self::SESSION_KEY_PREFIXES_TO_SKIP,
+                static fn(string $prefix): bool => \str_starts_with((string) $key, $prefix) === false
+            ),
             \ARRAY_FILTER_USE_KEY
         );
     }

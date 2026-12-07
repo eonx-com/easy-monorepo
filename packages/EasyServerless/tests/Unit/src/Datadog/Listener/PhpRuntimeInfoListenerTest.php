@@ -25,7 +25,7 @@ use function DDTrace\root_span;
 
 final class PhpRuntimeInfoListenerTest extends AbstractUnitTestCase
 {
-    private const EVENT_NAMES = [
+    private const array EVENT_NAMES = [
         ConsoleEvents::COMMAND,
         KernelEvents::REQUEST,
         WorkerMessageReceivedEvent::class,

@@ -28,9 +28,9 @@ use Symfony\Component\HttpKernel\TerminableInterface;
  */
 final class SymfonyHttpHandler extends HttpHandler
 {
-    private const APP_RUNTIME_MODE = 'APP_RUNTIME_MODE';
+    private const string APP_RUNTIME_MODE = 'APP_RUNTIME_MODE';
 
-    private const LAMBDA_REQUEST_CONTEXT_KEY = 'LAMBDA_REQUEST_CONTEXT';
+    private const string LAMBDA_REQUEST_CONTEXT_KEY = 'LAMBDA_REQUEST_CONTEXT';
 
     private readonly HttpMessageFactoryInterface $psrHttpFactory;
 
@@ -87,7 +87,7 @@ final class SymfonyHttpHandler extends HttpHandler
     {
         $this->reset();
         $this->ensureHttpRuntimeMode();
-        $this->setRequestContext((string)\json_encode($event->getRequestContext()));
+        $this->setRequestContext((string) \json_encode($event->getRequestContext()));
 
         $symfonyRequest = $this->httpFoundationFactory->createRequest(Psr7Bridge::convertRequest($event, $context));
         $symfonyResponse = $this->kernel->handle($symfonyRequest);

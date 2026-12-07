@@ -7,12 +7,11 @@ use EonX\EasySwoole\Doctrine\Enum\CoroutinePdoDriverOption;
 use EonX\EasySwoole\Doctrine\Factory\CoroutineConnectionFactory;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
-
-use function Symfony\Component\String\u;
+use Symfony\Component\String\UnicodeString;
 
 final class AddDoctrineDbalConnectionNameToParamsCompilerPass implements CompilerPassInterface
 {
-    private const CONNECTION_REGEX = '/doctrine.dbal.(.+)_connection/';
+    private const string CONNECTION_REGEX = '/doctrine.dbal.(.+)_connection/';
 
     public function process(ContainerBuilder $container): void
     {
@@ -21,7 +20,7 @@ final class AddDoctrineDbalConnectionNameToParamsCompilerPass implements Compile
         }
 
         foreach ($container->getDefinitions() as $id => $definition) {
-            $matches = u($id)
+            $matches = new UnicodeString($id)
                 ->match(self::CONNECTION_REGEX);
 
             if (\is_string($matches[1] ?? null) && ($matches[0] ?? null) === $id) {
@@ -34,8 +33,14 @@ final class AddDoctrineDbalConnectionNameToParamsCompilerPass implements Compile
 
                 if (\is_array($params['replica'] ?? null)) {
                     foreach (\array_keys($params['replica']) as $replicaName) {
+                        $replicaParams = $params['replica'][$replicaName];
+
+                        if (\is_array($replicaParams) === false) {
+                            continue;
+                        }
+
                         $params['replica'][$replicaName] = $this->setPoolName(
-                            $params['replica'][$replicaName],
+                            $replicaParams,
                             \sprintf('%s_replica_%s', $matches[1], $replicaName)
                         );
                     }

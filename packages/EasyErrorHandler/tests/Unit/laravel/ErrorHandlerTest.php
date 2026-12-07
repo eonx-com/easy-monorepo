@@ -72,9 +72,10 @@ final class ErrorHandlerTest extends AbstractLaravelTestCase
         $handler = $this->getApplication()
             ->make(ExceptionHandler::class);
         $output = new BufferedOutput();
-        $exception = (new ValidationExceptionStub())->setErrors([
-            'property' => ['Property must not be null'],
-        ]);
+        $exception = new ValidationExceptionStub()
+            ->setErrors([
+                'property' => ['Property must not be null'],
+            ]);
 
         $handler->renderForConsole($output, $exception);
         $result = $output->fetch();
@@ -157,7 +158,7 @@ final class ErrorHandlerTest extends AbstractLaravelTestCase
     {
         $result = [];
         foreach ($translations ?? [] as $key => $value) {
-            $result[$key] = \str_replace('$', ':', (string)$value);
+            $result[$key] = \str_replace('$', ':', (string) $value);
         }
 
         return $result;

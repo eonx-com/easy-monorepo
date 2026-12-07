@@ -14,7 +14,7 @@ use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
 
 final class EasyUtilsBundle extends AbstractBundle
 {
-    public const SENSITIVE_DATA_DEFAULT_KEYS_TO_MASK = [
+    public const array SENSITIVE_DATA_DEFAULT_KEYS_TO_MASK = [
         'access_key',
         'access_key_id',
         'access_secret',
@@ -36,6 +36,7 @@ final class EasyUtilsBundle extends AbstractBundle
         'cvc',
         'cvv',
         'id_token',
+        'jwt',
         'number',
         'passphrase',
         'password',

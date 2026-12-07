@@ -5,7 +5,6 @@ namespace EonX\EasyBankFiles\Tests\Unit\Parsing\Nai\Parser;
 
 use EonX\EasyBankFiles\Parsing\Nai\Parser\NaiParser;
 use EonX\EasyBankFiles\Parsing\Nai\ValueObject\Account;
-use EonX\EasyBankFiles\Parsing\Nai\ValueObject\AccountSummaryCodesTrait;
 use EonX\EasyBankFiles\Parsing\Nai\ValueObject\ControlTotalTrait;
 use EonX\EasyBankFiles\Parsing\Nai\ValueObject\File;
 use EonX\EasyBankFiles\Parsing\Nai\ValueObject\ResultsContext;
@@ -14,11 +13,8 @@ use EonX\EasyBankFiles\Tests\Unit\AbstractUnitTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 
-#[CoversClass(AccountSummaryCodesTrait::class)]
-#[CoversClass(ControlTotalTrait::class)]
 #[CoversClass(NaiParser::class)]
 #[CoversClass(ResultsContext::class)]
-#[CoversClass(TransactionDetailCodesTrait::class)]
 final class NaiParserTest extends AbstractUnitTestCase
 {
     /**
@@ -58,7 +54,7 @@ final class NaiParserTest extends AbstractUnitTestCase
     #[DataProvider('provideControlTotals')]
     public function testControlTotalTraitReturnFormattedAmount(string $amount, float $expected): void
     {
-        $trait = new class() {
+        $trait = new class {
             use ControlTotalTrait;
 
             public function format(string $amount): float
@@ -101,7 +97,7 @@ final class NaiParserTest extends AbstractUnitTestCase
 
                 // Assert fixed values
                 self::assertEquals('0', $transaction->getFundsType());
-                self::assertEquals('z', \strtolower((string)$baiTransaction->getFundsType()));
+                self::assertEquals('z', \strtolower((string) $baiTransaction->getFundsType()));
 
                 self::assertEquals($transaction->getAmount(), $baiTransaction->getAmount(), 'mismatch amount');
                 self::assertEquals($transaction->getCode(), $baiTransaction->getCode(), 'mismatch code');
@@ -297,9 +293,11 @@ final class NaiParserTest extends AbstractUnitTestCase
      */
     public function testTransactionCodesTraitReturnNullWhenInvalidCode(): void
     {
-        $trait = $this->getObjectForTrait(TransactionDetailCodesTrait::class);
+        $sut = new class {
+            use TransactionDetailCodesTrait;
+        };
 
-        self::assertNull($trait->getTransactionCodeDetails('invalid'));
+        self::assertNull($sut->getTransactionCodeDetails('invalid'));
     }
 
     public function testTrickyFile(): void
@@ -328,7 +326,7 @@ final class NaiParserTest extends AbstractUnitTestCase
     {
         $return = [];
         $filter ??= \array_map(
-            static fn (Account $account): string => $account->getIdentifier()
+            static fn(Account $account): string => $account->getIdentifier()
                 ->getCommercialAccountNumber(),
             $accounts
         );

@@ -15,7 +15,8 @@ final class AppMetricLoggerFactoryTest extends AbstractUnitTestCase
 {
     public function testCreateReturnsLoggerWritingDebugRecordsToStderrByDefault(): void
     {
-        $logger = (new AppMetricLoggerFactory())->create();
+        $logger = new AppMetricLoggerFactory()
+            ->create();
 
         self::assertInstanceOf(Logger::class, $logger);
         self::assertSame(AppMetricLoggerFactory::LOGGER_NAME, $logger->getName());
@@ -30,14 +31,14 @@ final class AppMetricLoggerFactoryTest extends AbstractUnitTestCase
     {
         $stream = \fopen('php://memory', 'w+');
         self::assertIsResource($stream);
-        $client = new AppMetricClient((new AppMetricLoggerFactory())->create($stream), 'my_namespace');
+        $client = new AppMetricClient(new AppMetricLoggerFactory()->create($stream), 'my_namespace');
 
         $client->sendMetric(new AppMetric('my_metric', [
             'my_dimension' => 'my_value',
         ]));
 
         \rewind($stream);
-        $output = (string)\stream_get_contents($stream);
+        $output = (string) \stream_get_contents($stream);
         self::assertStringEndsWith("\n", $output);
         /** @var array{message: string, level_name: string, channel: string, context: array<string, array<string, string|array<string, string>>>, extra: array<string, string>} $record */
         $record = \json_decode($output, true, flags: \JSON_THROW_ON_ERROR);

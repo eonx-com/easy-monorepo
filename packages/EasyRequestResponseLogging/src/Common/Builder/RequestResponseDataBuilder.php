@@ -17,20 +17,20 @@ use UnexpectedValueException;
 
 final readonly class RequestResponseDataBuilder
 {
-    private const CARD_NUMBER_MIN_DIGITS = 12;
+    private const int CARD_NUMBER_MIN_DIGITS = 12;
 
-    private const FORM_CONTENT_TYPE = 'application/x-www-form-urlencoded';
+    private const string FORM_CONTENT_TYPE = 'application/x-www-form-urlencoded';
 
-    private const JSON_CONTENT_TYPE = 'application/json';
+    private const string JSON_CONTENT_TYPE = 'application/json';
 
-    private const JSON_CONTENT_TYPE_SUFFIX = '+json';
+    private const string JSON_CONTENT_TYPE_SUFFIX = '+json';
 
-    private const OMITTED_VALUE = '[omitted]';
+    private const string OMITTED_VALUE = '[omitted]';
 
     /**
      * Characters ending a masked value in UrlStringSanitizer: whitespace & ? # , ; " ' ) ] } < >
      */
-    private const URL_VALUE_TERMINATORS_PATTERN = '/[\s&?#,;"\')\]}<>]/';
+    private const string URL_VALUE_TERMINATORS_PATTERN = '/[\s&?#,;"\')\]}<>]/';
 
     public function __construct(
         private SensitiveDataSanitizerInterface $sensitiveDataSanitizer,
@@ -39,8 +39,7 @@ final readonly class RequestResponseDataBuilder
         private bool $logResponseBody,
         private int $maxBodySize,
         private int $maxRawBodySize,
-    ) {
-    }
+    ) {}
 
     /**
      * @param array|null $routeParameters Null when no route matched the request
@@ -50,7 +49,7 @@ final readonly class RequestResponseDataBuilder
         [$body, $bodyOmitted, $bodyTruncated] = $this->prepareBody(
             $this->logRequestBody,
             $request->headers,
-            fn (): ?string => $this->readRequestContent($request)
+            fn(): ?string => $this->readRequestContent($request)
         );
         $sanitizedRouteParameters = $routeParameters === null ? null : $this->sanitizeEntries($routeParameters);
 
@@ -74,7 +73,7 @@ final readonly class RequestResponseDataBuilder
         [$body, $bodyOmitted, $bodyTruncated] = $this->prepareBody(
             $this->logResponseBody,
             $response->headers,
-            static fn (): ?string => $response->getContent() === false ? null : $response->getContent()
+            static fn(): ?string => $response->getContent() === false ? null : $response->getContent()
         );
 
         return new ResponseData(
@@ -117,7 +116,7 @@ final readonly class RequestResponseDataBuilder
 
         $contentLength = $headers->get('Content-Length');
 
-        if (\is_numeric($contentLength) && (int)$contentLength > $this->maxRawBodySize) {
+        if (\is_numeric($contentLength) && (int) $contentLength > $this->maxRawBodySize) {
             return [null, true, false];
         }
 
@@ -151,7 +150,7 @@ final readonly class RequestResponseDataBuilder
     private function readRequestContent(Request $request): ?string
     {
         // A body already read by the application is reused, as getContent(true) would copy it into a stream
-        $content = Closure::bind(static fn (Request $request): mixed => $request->content, null, Request::class)(
+        $content = Closure::bind(static fn(Request $request): mixed => $request->content, null, Request::class)(
             $request
         );
 
@@ -252,7 +251,7 @@ final readonly class RequestResponseDataBuilder
         }
 
         $digits = match (true) {
-            \is_int($value) => (string)$value,
+            \is_int($value) => (string) $value,
             \is_float($value) && \is_finite($value) && \floor($value) === $value => \sprintf('%.0f', $value),
             default => null,
         };

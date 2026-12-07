@@ -127,15 +127,21 @@ final class XmlConverter
      * Create the correct xml correct for a value.
      *
      * @param mixed $value The value to create a child from
-     *
-     * @return \DOMNode
      */
     private function createXmlNode(mixed $value): DOMNode
     {
         $value = $this->xToString($value);
 
         // If value contains characters that need to be escaped use CDATA
-        return \strpbrk($value, '\'"<>&') ? $this->xml->createCDATASection($value) : $this->xml->createTextNode($value);
+        $node = \strpbrk($value, '\'"<>&')
+            ? $this->xml->createCDATASection($value)
+            : $this->xml->createTextNode($value);
+
+        if ($node === false) {
+            throw new UnexpectedValueException('Failed to create XML node.');
+        }
+
+        return $node;
     }
 
     /**
@@ -219,7 +225,7 @@ final class XmlConverter
         }
 
         // If attributes exist, add to array
-        if ($element->attributes !== null && $element->attributes->length) {
+        if ($element->attributes->length) {
             $array['@attributes'] = [];
 
             /**
@@ -339,14 +345,14 @@ final class XmlConverter
 
         foreach ($values as $key => $value) {
             // Ensure node name is valid
-            if ($this->isValidXmlTag((string)$key) === false) {
+            if ($this->isValidXmlTag((string) $key) === false) {
                 throw new InvalidXmlTagException(\sprintf('Node name is invalid for "%s" in node "%s"', $key, $name));
             }
 
             // Process node
-            $node = \is_array($value) && \is_numeric(\key($value)) ?
-                $this->appendXmlAttributeArray($node, (string)$key, $value) :
-                $this->appendXmlAttribute($node, (string)$key, $value);
+            $node = \is_array($value) && \is_numeric(\key($value))
+                ? $this->appendXmlAttributeArray($node, (string) $key, $value)
+                : $this->appendXmlAttribute($node, (string) $key, $value);
 
             // Remove array key to prevent double processing
             unset($values[$key]);
@@ -393,6 +399,6 @@ final class XmlConverter
         }
 
         // Cast to string
-        return (string)$value;
+        return (string) $value;
     }
 }

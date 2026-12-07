@@ -72,7 +72,7 @@ abstract class AbstractGenerator implements GeneratorInterface
         $errors = [];
 
         foreach ($rules ?? [] as $attribute => $rule) {
-            $this->processRule($errors, $rule, $attribute, (string)$object->{'get' . \ucfirst($attribute)}());
+            $this->processRule($errors, $rule, $attribute, (string) $object->{'get' . \ucfirst($attribute)}());
         }
 
         if (\count($errors) > 0) {
@@ -148,8 +148,8 @@ abstract class AbstractGenerator implements GeneratorInterface
                 break;
 
             case ValidationRule::Date:
-                if (DateTime::createFromFormat('dmy', $value) === false &&
-                    DateTime::createFromFormat('Ymd', $value) === false) {
+                if (DateTime::createFromFormat('dmy', $value) === false
+                    && DateTime::createFromFormat('Ymd', $value) === false) {
                     $errors[] = \compact('attribute', 'value', 'rule');
                 }
 

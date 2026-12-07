@@ -6,6 +6,8 @@ namespace EonX\EasyLogging\MonologHandler;
 use Bugsnag\Client;
 use Bugsnag\Report;
 use EonX\EasyLogging\Resolver\BugsnagSeverityResolverInterface;
+use Monolog\Formatter\FormatterInterface;
+use Monolog\Formatter\LineFormatter;
 use Monolog\Handler\AbstractProcessingHandler;
 use Monolog\Level;
 use Monolog\LogRecord;
@@ -18,10 +20,15 @@ final class BugsnagMonologHandler extends AbstractProcessingHandler
     public function __construct(
         private readonly BugsnagSeverityResolverInterface $bugsnagSeverityResolver,
         private readonly Client $bugsnagClient,
-        int|string|null|Level $level = null,
+        int|string|Level|null $level = null,
         ?bool $bubble = null,
     ) {
         parent::__construct($level ?? Level::Warning, $bubble ?? true);
+    }
+
+    protected function getDefaultFormatter(): FormatterInterface
+    {
+        return new LineFormatter('[%datetime%] %channel%.%level_name%: %message%');
     }
 
     protected function write(LogRecord $record): void
@@ -40,7 +47,7 @@ final class BugsnagMonologHandler extends AbstractProcessingHandler
         $this->bugsnagClient
             ->notifyError(
                 $name,
-                (string)$message,
+                (string) $message,
                 static function (Report $report) use ($record, $severity): void {
                     $report->setSeverity($severity->value);
                     $report->setMetaData(['context' => $record->context, 'extra' => $record->extra]);

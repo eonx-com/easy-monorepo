@@ -9,31 +9,41 @@ use EonX\EasySecurity\Tests\Unit\AbstractUnitTestCase;
 
 final class PermissionExpressionFunctionProviderTest extends AbstractUnitTestCase
 {
-    public const PERMISSION_VALID = 'permission';
+    public const string PERMISSION_VALID = 'permission';
 
     public function testPermissionExpressionFunctionFoundWithConstant(): void
     {
-        $function = (new PermissionExpressionFunctionProvider([self::class]))->getFunctions()[0];
+        $function = new PermissionExpressionFunctionProvider([self::class])->getFunctions()[0];
 
-        self::assertSame('permission', $function->getEvaluator()([], 'PERMISSION_VALID'));
+        $evaluator = $function->getEvaluator();
+
+        $result = $evaluator([], 'PERMISSION_VALID');
         // Using cached permission
-        self::assertSame('permission', $function->getEvaluator()([], 'PERMISSION_VALID'));
+        $cachedResult = $evaluator([], 'PERMISSION_VALID');
+
+        self::assertSame('permission', $result);
+        self::assertSame('permission', $cachedResult);
     }
 
     public function testPermissionExpressionFunctionFoundWithEnum(): void
     {
-        $function = (new PermissionExpressionFunctionProvider([PermissionEnum::class]))->getFunctions()[0];
+        $function = new PermissionExpressionFunctionProvider([PermissionEnum::class])->getFunctions()[0];
 
-        self::assertSame(PermissionEnum::PermissionValid->value, $function->getEvaluator()([], 'PermissionValid'));
+        $evaluator = $function->getEvaluator();
+
+        $result = $evaluator([], 'PermissionValid');
         // Using cached permission
-        self::assertSame(PermissionEnum::PermissionValid->value, $function->getEvaluator()([], 'PermissionValid'));
+        $cachedResult = $evaluator([], 'PermissionValid');
+
+        self::assertSame(PermissionEnum::PermissionValid->value, $result);
+        self::assertSame(PermissionEnum::PermissionValid->value, $cachedResult);
     }
 
     public function testPermissionExpressionFunctionNotFoundWithConstant(): void
     {
         $this->expectException(PermissionConstantNotFoundException::class);
 
-        $function = (new PermissionExpressionFunctionProvider([self::class]))->getFunctions()[0];
+        $function = new PermissionExpressionFunctionProvider([self::class])->getFunctions()[0];
         $function->getEvaluator()([], 'PERMISSION_INVALID');
     }
 
@@ -41,7 +51,7 @@ final class PermissionExpressionFunctionProviderTest extends AbstractUnitTestCas
     {
         $this->expectException(PermissionConstantNotFoundException::class);
 
-        $function = (new PermissionExpressionFunctionProvider([PermissionEnum::class]))->getFunctions()[0];
+        $function = new PermissionExpressionFunctionProvider([PermissionEnum::class])->getFunctions()[0];
         $function->getEvaluator()([], 'PermissionInvalid');
     }
 }

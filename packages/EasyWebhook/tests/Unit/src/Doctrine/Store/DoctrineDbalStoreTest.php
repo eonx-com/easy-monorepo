@@ -79,7 +79,7 @@ final class DoctrineDbalStoreTest extends AbstractDoctrineDbalStoreTestCase
         yield 'explicit sendAfter after send_after, due' => [
             self::createWebhookForSendAfter($sendAfter),
             $sendAfter->copy()
-->addSecond(),
+                ->addSecond(),
             'Pacific/Kiritimati',
             1,
         ];
@@ -94,7 +94,7 @@ final class DoctrineDbalStoreTest extends AbstractDoctrineDbalStoreTestCase
         yield 'explicit sendAfter before send_after, not due' => [
             self::createWebhookForSendAfter($sendAfter),
             $sendAfter->copy()
-->subSecond(),
+                ->subSecond(),
             'Pacific/Kiritimati',
             0,
         ];
@@ -151,15 +151,12 @@ final class DoctrineDbalStoreTest extends AbstractDoctrineDbalStoreTestCase
         ]);
 
         $store->store($webhook);
-        $found = $store->find((string)$webhook->getId());
+        $found = $store->find((string) $webhook->getId());
 
         self::assertNull($store->find('invalid'));
         self::assertInstanceOf(WebhookInterface::class, $found);
-
-        if ($found !== null) {
-            self::assertArrayHasKey('extra_column', $found->getExtra() ?? []);
-            self::assertEquals('value', ($found->getExtra() ?? [])['extra_column']);
-        }
+        self::assertArrayHasKey('extra_column', $found->getExtra() ?? []);
+        self::assertEquals('value', ($found->getExtra() ?? [])['extra_column']);
     }
 
     public function testFindWebhookWithSendAfterContainingMicroseconds(): void
@@ -174,7 +171,7 @@ final class DoctrineDbalStoreTest extends AbstractDoctrineDbalStoreTestCase
             ['id' => $webhook->getId()]
         );
 
-        $found = $store->find((string)$webhook->getId());
+        $found = $store->find((string) $webhook->getId());
 
         self::assertInstanceOf(WebhookInterface::class, $found);
         self::assertSame('2026-06-02 12:00:00.123456', $found->getSendAfter()?->format('Y-m-d H:i:s.u'));

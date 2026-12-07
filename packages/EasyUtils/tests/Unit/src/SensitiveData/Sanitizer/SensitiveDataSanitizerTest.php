@@ -6,6 +6,7 @@ namespace EonX\EasyUtils\Tests\Unit\SensitiveData\Sanitizer;
 use EonX\EasyUtils\CreditCard\Validator\CreditCardNumberValidator;
 use EonX\EasyUtils\SensitiveData\Sanitizer\AuthorizationStringSanitizer;
 use EonX\EasyUtils\SensitiveData\Sanitizer\CreditCardNumberStringSanitizer;
+use EonX\EasyUtils\SensitiveData\Sanitizer\JwtStringSanitizer;
 use EonX\EasyUtils\SensitiveData\Sanitizer\SensitiveDataSanitizer;
 use EonX\EasyUtils\SensitiveData\Sanitizer\SensitiveDataSanitizerInterface;
 use EonX\EasyUtils\SensitiveData\Sanitizer\UrlStringSanitizer;
@@ -26,6 +27,7 @@ final class SensitiveDataSanitizerTest extends AbstractSensitiveDataSanitizerTes
         ];
 
         $stringSanitizers = [
+            new JwtStringSanitizer(),
             new UrlStringSanitizer(),
             new AuthorizationStringSanitizer(),
             new CreditCardNumberStringSanitizer(new CreditCardNumberValidator()),

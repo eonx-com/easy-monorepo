@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace EonX\EasyTest\Common\Trait;
 
 use Closure;
+use PHPUnit\Framework\AssertionFailedError;
 use PHPUnit\Util\Color;
 use RuntimeException;
 use Throwable;
@@ -13,8 +14,6 @@ use Throwable;
  */
 trait ExceptionTrait
 {
-    protected static bool $isInsideSafeCall = false;
-
     protected ?Throwable $thrownException = null;
 
     private bool $isThrownExceptionAssertionNeeded = false;
@@ -27,6 +26,7 @@ trait ExceptionTrait
         string $expectedException,
         ?int $code = null,
         ?string $previousException = null,
+        ?string $expectedMessage = null,
     ): void {
         $this->isThrownExceptionAssertionNeeded = false;
 
@@ -48,7 +48,7 @@ trait ExceptionTrait
             && $this->thrownException->getCode() !== 0
             && \str_starts_with($expectedException, 'App\\')
         ) {
-            self::assertNotNull($code, "Didn't you forget to define the error code?");
+            self::fail("Didn't you forget to define the error code?");
         }
 
         if ($code !== null) {
@@ -62,20 +62,24 @@ trait ExceptionTrait
         if ($previousException !== null) {
             self::assertInstanceOf($previousException, $this->thrownException->getPrevious());
         }
+
+        if ($expectedMessage !== null) {
+            self::assertSame($expectedMessage, $this->thrownException->getMessage());
+        }
     }
 
     protected function safeCall(Closure $func): void
     {
-        self::$isInsideSafeCall = true;
-
         try {
             $this->isThrownExceptionAssertionNeeded = true;
             $func();
+        } catch (AssertionFailedError $exception) {
+            $this->isThrownExceptionAssertionNeeded = false;
+
+            throw $exception;
         } catch (Throwable $exception) {
             $this->thrownException = $exception;
         }
-
-        self::$isInsideSafeCall = false;
     }
 
     /**

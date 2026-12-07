@@ -17,7 +17,7 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
  */
 final class AppMetricLoggerFallbackCompilerPass implements CompilerPassInterface
 {
-    private const LOGGER_ARGUMENT = '$logger';
+    private const string LOGGER_ARGUMENT = '$logger';
 
     public function process(ContainerBuilder $container): void
     {

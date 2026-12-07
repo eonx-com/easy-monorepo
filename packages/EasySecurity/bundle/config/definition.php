@@ -17,7 +17,7 @@ return static function (DefinitionConfigurator $definition) {
                         ->info('Challenge sent on 401 when the API token decoder finds no token in the request.')
                         ->defaultValue('Bearer')
                         ->validate()
-                            ->ifTrue(static fn (string $challenge): bool => \trim($challenge) === '')
+                            ->ifTrue(static fn(string $challenge): bool => \trim($challenge) === '')
                             ->thenInvalid('The default challenge must not be blank.')
                         ->end()
                     ->end()

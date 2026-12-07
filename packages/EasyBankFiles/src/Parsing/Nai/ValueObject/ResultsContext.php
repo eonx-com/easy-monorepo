@@ -252,7 +252,7 @@ final class ResultsContext
 
         // Text field in BAI files can contain commas, so we need to join remaining items in the array
         if (\count($cloneLineArray) > 0) {
-            $data['text'] .= ',' . \implode(',', $cloneLineArray);
+            $data['text'] = ($data['text'] ?? '') . ',' . \implode(',', $cloneLineArray);
         }
 
         // Trim text
@@ -281,7 +281,7 @@ final class ResultsContext
          *
          * But first let remove the first 3 elements.
          */
-        $transactionCodes = \array_slice(\explode(',', (string)$identifier['line']), 3);
+        $transactionCodes = \array_slice(\explode(',', (string) $identifier['line']), 3);
         $transactionCodes = $this->formatTransactionCodes(\array_chunk($transactionCodes, 2));
 
         return new AccountIdentifier(\array_merge($data, [

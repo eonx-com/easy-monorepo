@@ -16,6 +16,7 @@ use EonX\EasyLock\Tests\Unit\AbstractUnitTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Log\LogLevel;
 use stdClass;
+use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\Lock\Store\InMemoryStore;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Middleware\StackMiddleware;
@@ -26,7 +27,7 @@ use Symfony\Component\Messenger\Stamp\TransportMessageIdStamp;
 
 final class ProcessWithLockMiddlewareTest extends AbstractUnitTestCase
 {
-    private const RESOURCE = 'some-resource';
+    private const string RESOURCE = 'some-resource';
 
     private HandlerMiddlewareStub $handler;
 
@@ -37,7 +38,7 @@ final class ProcessWithLockMiddlewareTest extends AbstractUnitTestCase
     protected function setUp(): void
     {
         $this->handler = new HandlerMiddlewareStub();
-        $this->locker = new Locker(new InMemoryStore());
+        $this->locker = new Locker(new LockFactory(new InMemoryStore()));
         $this->logger = new LoggerStub();
     }
 

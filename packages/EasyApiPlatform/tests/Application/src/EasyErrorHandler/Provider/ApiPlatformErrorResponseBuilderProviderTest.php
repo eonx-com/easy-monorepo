@@ -19,6 +19,19 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
      */
     public static function provideDataForBuildErrorResponse(): iterable
     {
+        // Symfony 8.1 changed the backed enum denormalization message in BackedEnumNormalizer
+        $hasNewEnumMessage = \version_compare(
+            (string) InstalledVersions::getVersion('symfony/serializer'),
+            '8.1.0',
+            '>='
+        );
+        $enumViolationMessage = $hasNewEnumMessage
+            ? 'The data must be one of the following values: "active", "inactive"'
+            : 'The value should be a valid choice.';
+        $enumExceptionMessage = $hasNewEnumMessage
+            ? 'status: The data must be one of the following values: "active", "inactive"'
+            : 'status: This value should be of type int|string.';
+
         yield 'ValidationException' => [
             'url' => '/books',
             'json' => [
@@ -34,25 +47,6 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
                 ],
             ],
             'exceptionMessage' => "title: This value should not be blank.\ntitle: This value should not be null.",
-            'version' => null,
-        ];
-
-        yield 'ValidationException when enum v3' => [
-            'url' => '/books',
-            'json' => [
-                'description' => 'some description',
-                'printingHouse' => '/printing-houses/1',
-                'status' => 'some-non-existing-status',
-                'weight' => 11,
-            ],
-            'violations' => [
-                'status' => [
-                    'The value should be a valid choice.',
-                ],
-            ],
-            'exceptionMessage' => 'status: This value should be of type EonX\\EasyApiPlatform\\Tests\\Fixture\\App' .
-                '\\EasyErrorHandler\\Enum\\Status.',
-            'version' => 3,
         ];
 
         yield 'ValidationException when enum' => [
@@ -65,11 +59,10 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
             ],
             'violations' => [
                 'status' => [
-                    'The value should be a valid choice.',
+                    $enumViolationMessage,
                 ],
             ],
-            'exceptionMessage' => 'status: This value should be of type int|string.',
-            'version' => 4,
+            'exceptionMessage' => $enumExceptionMessage,
         ];
 
         yield 'Carbon date with custom Normalizer is empty string' => [
@@ -82,10 +75,11 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
                 'printingHouse' => '/printing-houses/1',
             ],
             'violations' => [
-                'This value is not a valid date/time.',
+                'someCarbonImmutableDate' => [
+                    'This value is not a valid date/time.',
+                ],
             ],
-            'exceptionMessage' => 'Custom message from custom CarbonNormalizer.',
-            'version' => null,
+            'exceptionMessage' => 'someCarbonImmutableDate: This value should be of type CarbonImmutable.',
         ];
 
         yield 'Carbon date with custom Normalizer is NULL' => [
@@ -97,10 +91,11 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
                 'printingHouse' => '/printing-houses/1',
             ],
             'violations' => [
-                'This value is not a valid date/time.',
+                'someCarbonImmutableDate' => [
+                    'This value is not a valid date/time.',
+                ],
             ],
-            'exceptionMessage' => 'Custom message from custom CarbonNormalizer.',
-            'version' => null,
+            'exceptionMessage' => 'someCarbonImmutableDate: This value should be of type CarbonImmutable.',
         ];
 
         yield 'invalid Carbon date format with custom Normalizer' => [
@@ -112,10 +107,45 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
                 'printingHouse' => '/printing-houses/1',
             ],
             'violations' => [
-                'This value is not a valid date/time.',
+                'someCarbonImmutableDate' => [
+                    'This value is not a valid date/time.',
+                ],
             ],
-            'exceptionMessage' => 'Custom message from custom CarbonNormalizer.',
-            'version' => null,
+            'exceptionMessage' => 'someCarbonImmutableDate: This value should be of type CarbonImmutable.',
+        ];
+
+        yield 'custom Normalizer throwing without a deserialization path' => [
+            'url' => '/books',
+            'json' => [
+                'title' => 'some title',
+                'description' => 'some description',
+                'weight' => 11,
+                'isbn' => 'not-an-isbn',
+                'printingHouse' => '/printing-houses/1',
+            ],
+            'violations' => [
+                '' => [
+                    'The input data is misformatted.',
+                ],
+            ],
+            'exceptionMessage' => 'Custom message from custom IsbnNormalizer.',
+        ];
+
+        yield 'custom Normalizer receiving a non-string value' => [
+            'url' => '/books',
+            'json' => [
+                'title' => 'some title',
+                'description' => 'some description',
+                'weight' => 11,
+                'isbn' => ['some' => 'object'],
+                'printingHouse' => '/printing-houses/1',
+            ],
+            'violations' => [
+                '' => [
+                    'The input data is misformatted.',
+                ],
+            ],
+            'exceptionMessage' => 'Custom message from custom IsbnNormalizer.',
         ];
 
         yield 'invalid argument type' => [
@@ -132,7 +162,6 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
                 ],
             ],
             'exceptionMessage' => 'pageCount: This value should be of type int.',
-            'version' => null,
         ];
 
         yield 'NULL value' => [
@@ -149,27 +178,6 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
                 ],
             ],
             'exceptionMessage' => 'pageCount: This value should be of type int.',
-            'version' => null,
-        ];
-
-        yield 'missing constructor argument v3' => [
-            'url' => '/books',
-            'json' => [],
-            'violations' => [
-                'description' => [
-                    'This value should be of type string.',
-                ],
-                'printingHouse' => [
-                    'This value should be of type /printing-houses IRI.',
-                ],
-                'weight' => [
-                    'This value should be of type int.',
-                ],
-            ],
-            'exceptionMessage' => "description: This value should be of type string.\nweight: This value should" .
-                " be of type int.\nprintingHouse: This value should be of type" .
-                " EonX\EasyApiPlatform\Tests\Fixture\App\EasyErrorHandler\ApiResource\PrintingHouse.",
-            'version' => 3,
         ];
 
         yield 'missing constructor argument' => [
@@ -186,25 +194,8 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
                     'This value should be of type int.',
                 ],
             ],
-            'exceptionMessage' => "description: This value should be of type string.\nweight: This value should" .
-                " be of type int.\nprintingHouse: This value should be of type PrintingHouse.",
-            'version' => 4,
-        ];
-
-        yield 'invalid constructor Enum argument v3' => [
-            'url' => '/printing-houses',
-            'json' => [
-                'name' => 'some name',
-                'status' => 'some-non-existing-status',
-            ],
-            'violations' => [
-                'status' => [
-                    'The value should be a valid choice.',
-                ],
-            ],
-            'exceptionMessage' => 'status: This value should be of type EonX\\EasyApiPlatform\\Tests\\Fixture\\App' .
-                '\\EasyErrorHandler\\Enum\\Status.',
-            'version' => 3,
+            'exceptionMessage' => "description: This value should be of type string.\nweight: This value should"
+                . " be of type int.\nprintingHouse: This value should be of type PrintingHouse.",
         ];
 
         yield 'invalid constructor Enum argument' => [
@@ -215,11 +206,10 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
             ],
             'violations' => [
                 'status' => [
-                    'The value should be a valid choice.',
+                    $enumViolationMessage,
                 ],
             ],
-            'exceptionMessage' => 'status: This value should be of type int|string.',
-            'version' => 4,
+            'exceptionMessage' => $enumExceptionMessage,
         ];
 
         yield 'missing constructor argument in DTO' => [
@@ -239,9 +229,8 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
                     'This value should be of type string.',
                 ],
             ],
-            'exceptionMessage' => "author.name: This value should be of type string.\nauthor.age:" .
-                ' This value should be of type int.',
-            'version' => null,
+            'exceptionMessage' => "author.name: This value should be of type string.\nauthor.age:"
+                . ' This value should be of type int.',
         ];
 
         yield 'invalid constructor argument type' => [
@@ -257,7 +246,6 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
                 ],
             ],
             'exceptionMessage' => 'weight: This value should be of type int.',
-            'version' => null,
         ];
 
         yield 'input data is misformatted when invalid argument in DTO' => [
@@ -272,7 +260,6 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
                 ],
             ],
             'exceptionMessage' => 'rank: This value should be of type int.',
-            'version' => null,
         ];
 
         yield 'missing constructor argument in DTO when input DTO' => [
@@ -286,26 +273,6 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
                 ],
             ],
             'exceptionMessage' => 'rank: This value should be of type int.',
-            'version' => null,
-        ];
-
-        yield 'invalid IRI format v3' => [
-            'url' => '/books',
-            'json' => [
-                'title' => 'some title',
-                'description' => 'some description',
-                'weight' => 11,
-                'category' => 'some invalid IRI',
-                'printingHouse' => '/printing-houses/1',
-            ],
-            'violations' => [
-                'category' => [
-                    'This value should be of type /book-categories IRI.',
-                ],
-            ],
-            'exceptionMessage' => 'category: This value should be of type' .
-                ' EonX\\EasyApiPlatform\\Tests\\Fixture\\App\\EasyErrorHandler\\ApiResource\\Category.',
-            'version' => 3,
         ];
 
         yield 'invalid IRI format' => [
@@ -323,25 +290,6 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
                 ],
             ],
             'exceptionMessage' => 'category: This value should be of type Category.',
-            'version' => 4,
-        ];
-
-        yield 'invalid IRI type when constructor parameter v3' => [
-            'url' => '/books',
-            'json' => [
-                'title' => 'some title',
-                'description' => 'some description',
-                'weight' => 11,
-                'printingHouse' => 'some string',
-            ],
-            'violations' => [
-                'printingHouse' => [
-                    'This value should be of type /printing-houses IRI.',
-                ],
-            ],
-            'exceptionMessage' => 'printingHouse: This value should be of type' .
-                ' EonX\\EasyApiPlatform\\Tests\\Fixture\\App\\EasyErrorHandler\\ApiResource\\PrintingHouse.',
-            'version' => 3,
         ];
 
         yield 'invalid IRI type when constructor parameter' => [
@@ -358,7 +306,6 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
                 ],
             ],
             'exceptionMessage' => 'printingHouse: This value should be of type PrintingHouse.',
-            'version' => 4,
         ];
 
         yield 'invalid IRI type when input dto' => [
@@ -372,7 +319,6 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
                 ],
             ],
             'exceptionMessage' => 'payment: This value should be of type Payment.',
-            'version' => 4,
         ];
 
         yield 'item not found by IRI type when input dto' => [
@@ -386,7 +332,6 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
                 ],
             ],
             'exceptionMessage' => 'payment: This value should be of type Payment.',
-            'version' => 4,
         ];
 
         yield 'invalid IRI when input dto' => [
@@ -400,7 +345,6 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
                 ],
             ],
             'exceptionMessage' => 'payment: This value should be of type Payment.',
-            'version' => 4,
         ];
 
         yield 'different object IRI when constructor parameter' => [
@@ -417,27 +361,6 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
                 ],
             ],
             'exceptionMessage' => 'printingHouse: This value should be of type PrintingHouse.',
-            'version' => 4,
-        ];
-
-        yield 'different object IRI when constructor parameter v3' => [
-            'url' => '/books',
-            'json' => [
-                'title' => 'some title',
-                'description' => 'some description',
-                'weight' => 11,
-                'printingHouse' => '/publishing-houses/1',
-            ],
-            'violations' => [
-                'printingHouse' => [
-                    'This value should be of type /printing-houses IRI.',
-                ],
-            ],
-            'exceptionMessage' => 'EonX\\EasyApiPlatform\\Tests\\Fixture\\App' .
-                '\\EasyErrorHandler\\ApiResource\\Book::__construct(): Argument #3 ($printingHouse) must be of type ' .
-                'EonX\\EasyApiPlatform\\Tests\\Fixture\\App\\EasyErrorHandler\\ApiResource\\PrintingHouse, ' .
-                'EonX\\EasyApiPlatform\\Tests\\Fixture\\App\\EasyErrorHandler\\ApiResource\\PublishingHouse given',
-            'version' => 3,
         ];
 
         yield 'date is empty string' => [
@@ -454,7 +377,6 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
                 ],
             ],
             'exceptionMessage' => 'publishedAt: This value should be of type string.',
-            'version' => null,
         ];
 
         yield 'date is NULL' => [
@@ -471,7 +393,6 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
                 ],
             ],
             'exceptionMessage' => 'publishedAt: This value should be of type string.',
-            'version' => null,
         ];
 
         yield 'invalid date' => [
@@ -488,24 +409,6 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
                 ],
             ],
             'exceptionMessage' => 'publishedAt: This value should be of type string.',
-            'version' => null,
-        ];
-
-        yield 'invalid date format v3' => [
-            'url' => '/books',
-            'json' => [
-                'availableFrom' => '2024-04-22T01:01:00+11:00',
-                'description' => 'some description',
-                'printingHouse' => '/printing-houses/1',
-                'weight' => 11,
-            ],
-            'violations' => [
-                'availableFrom' => [
-                    'This value is not a valid date/time.',
-                ],
-            ],
-            'exceptionMessage' => 'availableFrom: This value should be of type string.',
-            'version' => 3,
         ];
 
         yield 'invalid date format' => [
@@ -522,7 +425,6 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
                 ],
             ],
             'exceptionMessage' => 'availableFrom: This value should be of type string|null.',
-            'version' => 4,
         ];
 
         yield 'date is empty string, when constructor parameter' => [
@@ -537,7 +439,6 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
                 ],
             ],
             'exceptionMessage' => 'publishedAt: This value should be of type string.',
-            'version' => null,
         ];
 
         yield 'date is NULL, when constructor parameter' => [
@@ -552,7 +453,6 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
                 ],
             ],
             'exceptionMessage' => 'publishedAt: This value should be of type string.',
-            'version' => null,
         ];
 
         yield 'invalid date, when constructor parameter' => [
@@ -567,7 +467,6 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
                 ],
             ],
             'exceptionMessage' => 'publishedAt: This value should be of type string.',
-            'version' => null,
         ];
 
         yield 'invalid date format, when constructor parameter' => [
@@ -582,7 +481,6 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
                 ],
             ],
             'exceptionMessage' => 'publishedAt: This value should be of type string.',
-            'version' => null,
         ];
 
         yield 'invalid constructor argument in DTO' => [
@@ -604,9 +502,8 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
                     'This value should be of type string.',
                 ],
             ],
-            'exceptionMessage' => "author.name: This value should be of type string.\nauthor.age:" .
-                ' This value should be of type int.',
-            'version' => null,
+            'exceptionMessage' => "author.name: This value should be of type string.\nauthor.age:"
+                . ' This value should be of type int.',
         ];
 
         yield 'invalid IRI type' => [
@@ -624,7 +521,6 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
                 ],
             ],
             'exceptionMessage' => 'category: This value should be of type array|string.',
-            'version' => null,
         ];
 
         yield 'null IRI when constructor parameter' => [
@@ -641,7 +537,6 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
                 ],
             ],
             'exceptionMessage' => 'printingHouse: This value should be of type array|string.',
-            'version' => null,
         ];
 
         yield 'nested document' => [
@@ -662,7 +557,6 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
                 ],
             ],
             'exceptionMessage' => 'category: This value should be of type array|string.',
-            'version' => null,
         ];
 
         yield 'missing constructor argument with serializedName attribute' => [
@@ -674,7 +568,6 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
                 ],
             ],
             'exceptionMessage' => 'paymentType: This value should be of type string.',
-            'version' => null,
         ];
 
         yield 'null constructor argument with serializedName attribute' => [
@@ -686,49 +579,50 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
                 ],
             ],
             'exceptionMessage' => 'paymentType: This value should be of type string.',
-            'version' => null,
+        ];
+
+        yield 'constructor argument of a wrong type with serializedName attribute' => [
+            'url' => '/payments',
+            'json' => ['type' => 123],
+            'violations' => [
+                'type' => [
+                    'This value should be of type string.',
+                ],
+            ],
+            'exceptionMessage' => 'paymentType: This value should be of type string.',
         ];
 
         yield 'missing constructor argument in input DTO with serializedName attribute' => [
             'url' => '/payments-dto-with-constructor',
             'json' => [],
             'violations' => [
-                'type' => [
+                'payment_kind' => [
                     'This value should be of type string.',
                 ],
             ],
             'exceptionMessage' => 'paymentType: This value should be of type string.',
-            'version' => null,
         ];
 
         yield 'null constructor argument in input DTO with serializedName attribute' => [
             'url' => '/payments-dto-with-constructor',
-            'json' => ['type' => null],
+            'json' => ['payment_kind' => null],
             'violations' => [
-                'type' => [
+                'payment_kind' => [
                     'This value should be of type string.',
                 ],
             ],
             'exceptionMessage' => 'paymentType: This value should be of type string.',
-            'version' => null,
         ];
 
-        yield 'Item not found by IRI v3' => [
-            'url' => '/books',
-            'json' => [
-                'description' => 'some description',
-                'printingHouse' => '/printing-houses/2',
-                'title' => 'some title',
-                'weight' => 11,
-            ],
+        yield 'constructor argument of a wrong type in input DTO with serializedName attribute' => [
+            'url' => '/payments-dto-with-constructor',
+            'json' => ['payment_kind' => 123],
             'violations' => [
-                'printingHouse' => [
-                    'Item not found for "/printing-houses/2".',
+                'payment_kind' => [
+                    'This value should be of type string.',
                 ],
             ],
-            'exceptionMessage' => 'printingHouse: This value should be of type ' .
-                'EonX\\EasyApiPlatform\\Tests\\Fixture\\App\\EasyErrorHandler\\ApiResource\\PrintingHouse.',
-            'version' => 3,
+            'exceptionMessage' => 'paymentType: This value should be of type string.',
         ];
 
         yield 'Item not found by IRI' => [
@@ -745,7 +639,6 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
                 ],
             ],
             'exceptionMessage' => 'printingHouse: This value should be of type PrintingHouse.',
-            'version' => 4,
         ];
     }
 
@@ -791,8 +684,8 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
             'url' => '/dummy-action',
             'json' => [],
             'exceptionClass' => NotNormalizableValueException::class,
-            'exceptionMessage' => 'Exception supported by API Platform Builders, but thrown ' .
-                'outside API Platform denormalization logic.',
+            'exceptionMessage' => 'Exception supported by API Platform Builders, but thrown '
+                . 'outside API Platform denormalization logic.',
         ];
 
         yield 'default error when supported exception and unknown exception message' => [
@@ -812,26 +705,10 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
         array $json,
         array $violations,
         string $exceptionMessage,
-        ?int $version = null,
     ): void {
-        if ($version !== null && \class_exists(InstalledVersions::class)) {
-            $installedVersion = InstalledVersions::getVersion('api-platform/core');
+        $response = self::request('POST', $url, ['json' => $json]);
 
-            if (
-                $installedVersion !== null
-                && (
-                    \version_compare($installedVersion, (string)$version, '>=')
-                    && \version_compare($installedVersion, (string)($version + 1), '<')
-                ) === false
-            ) {
-                self::markTestSkipped(
-                    'This test requires API Platform version >=' . $version . ' and < ' . ($version + 1) . '.'
-                );
-            }
-        }
-        $response = self::$client->request('POST', $url, ['json' => $json]);
-
-        $responseData = $response->toArray(false);
+        $responseData = self::getResponseData($response);
         self::assertSame(400, $response->getStatusCode());
         self::assertArrayStructure(
             [
@@ -853,10 +730,70 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
         );
     }
 
-    #[DataProvider('provideDataForBuildErrorResponseWhenInvalidFormat')]
-    public function testBuildErrorResponseWhenInvalidFormat(mixed $body): void
+    public function testBuildErrorResponseTranslatesInvalidIriHint(): void
     {
-        $response = self::$client->request('POST', '/books', [
+        self::setUpClient(['environment' => 'overridden_violation_messages']);
+
+        $response = self::request('POST', '/books', [
+            'json' => [
+                'category' => 'some invalid IRI',
+                'description' => 'some description',
+                'printingHouse' => '/printing-houses/1',
+                'title' => 'some title',
+                'weight' => 11,
+            ],
+        ]);
+
+        $responseData = self::getResponseData($response);
+        self::assertSame(400, $response->getStatusCode());
+        self::assertArraySubset(
+            [
+                'custom_violations' => [
+                    'category' => [
+                        'Overridden: some invalid IRI is not a valid IRI.',
+                    ],
+                ],
+            ],
+            $responseData
+        );
+    }
+
+    /**
+     * The default catalogue renders these two hints exactly as Symfony phrases them, so asserting the
+     * English output cannot tell a translated message apart from the raw hint. Overriding the catalogue
+     * proves the value goes through the translator and that %iri% is substituted.
+     */
+    public function testBuildErrorResponseTranslatesIriHints(): void
+    {
+        self::setUpClient(['environment' => 'overridden_violation_messages']);
+
+        $response = self::request('POST', '/books', [
+            'json' => [
+                'description' => 'some description',
+                'printingHouse' => '/printing-houses/2',
+                'title' => 'some title',
+                'weight' => 11,
+            ],
+        ]);
+
+        $responseData = self::getResponseData($response);
+        self::assertSame(400, $response->getStatusCode());
+        self::assertArraySubset(
+            [
+                'custom_violations' => [
+                    'printingHouse' => [
+                        'Overridden: nothing found at /printing-houses/2.',
+                    ],
+                ],
+            ],
+            $responseData
+        );
+    }
+
+    #[DataProvider('provideDataForBuildErrorResponseWhenInvalidFormat')]
+    public function testBuildErrorResponseWhenInvalidFormat(?string $body): void
+    {
+        $response = self::request('POST', '/books', [
             'headers' => [
                 'Accept' => 'application/json',
                 'Content-Type' => 'application/json',
@@ -864,7 +801,7 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
             'body' => $body,
         ]);
 
-        $responseData = $response->toArray(false);
+        $responseData = self::getResponseData($response);
         self::assertSame(400, $response->getStatusCode());
         self::assertArrayStructure(
             [
@@ -880,7 +817,9 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
                 'custom_code' => 123,
                 'custom_message' => 'Validation failed.',
                 'custom_violations' => [
-                    'The input data is misformatted.',
+                    '' => [
+                        'The input data is misformatted.',
+                    ],
                 ],
             ],
             $responseData
@@ -893,29 +832,13 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
         array $json,
         array $violations,
         string $exceptionMessage,
-        ?int $version = null,
     ): void {
-        if ($version !== null && \class_exists(InstalledVersions::class)) {
-            $installedVersion = InstalledVersions::getVersion('api-platform/core');
-
-            if (
-                $installedVersion !== null
-                && (
-                    \version_compare($installedVersion, (string)$version, '>=')
-                    && \version_compare($installedVersion, (string)($version + 1), '<')
-                ) === false
-            ) {
-                self::markTestSkipped(
-                    'This test requires API Platform version >=' . $version . ' and < ' . ($version + 1) . '.'
-                );
-            }
-        }
         $chainVerboseStrategy = self::getService(VerboseStrategyInterface::class);
         self::setPrivatePropertyValue($chainVerboseStrategy, 'verbose', true);
 
-        $response = self::$client->request('POST', $url, ['json' => $json]);
+        $response = self::request('POST', $url, ['json' => $json]);
 
-        $responseData = $response->toArray(false);
+        $responseData = self::getResponseData($response);
         self::assertSame(400, $response->getStatusCode());
         self::assertArrayStructure(
             [
@@ -948,12 +871,12 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
     }
 
     #[DataProvider('provideDataForBuildErrorResponseWhenInvalidFormat')]
-    public function testBuildExtendedErrorResponseWhenInvalidFormat(mixed $body): void
+    public function testBuildExtendedErrorResponseWhenInvalidFormat(?string $body): void
     {
         $chainVerboseStrategy = self::getService(VerboseStrategyInterface::class);
         self::setPrivatePropertyValue($chainVerboseStrategy, 'verbose', true);
 
-        $response = self::$client->request('POST', '/books', [
+        $response = self::request('POST', '/books', [
             'headers' => [
                 'Accept' => 'application/json',
                 'Content-Type' => 'application/json',
@@ -961,7 +884,7 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
             'body' => $body,
         ]);
 
-        $responseData = $response->toArray(false);
+        $responseData = self::getResponseData($response);
         self::assertSame(400, $response->getStatusCode());
         self::assertArrayStructure(
             [
@@ -987,7 +910,9 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
                 ],
                 'custom_message' => 'Validation failed.',
                 'custom_violations' => [
-                    'The input data is misformatted.',
+                    '' => [
+                        'The input data is misformatted.',
+                    ],
                 ],
             ],
             $responseData
@@ -1004,9 +929,9 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
         string $exceptionClass,
         string $exceptionMessage,
     ): void {
-        $response = self::$client->request('POST', $url, ['json' => $json]);
+        $response = self::request('POST', $url, ['json' => $json]);
 
-        $responseData = $response->toArray(false);
+        $responseData = self::getResponseData($response);
         self::assertSame(500, $response->getStatusCode());
         self::assertArrayStructure(
             [
@@ -1039,9 +964,9 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
         $chainVerboseStrategy = self::getService(VerboseStrategyInterface::class);
         self::setPrivatePropertyValue($chainVerboseStrategy, 'verbose', true);
 
-        $response = self::$client->request('POST', $url, ['json' => $json]);
+        $response = self::request('POST', $url, ['json' => $json]);
 
-        $responseData = $response->toArray(false);
+        $responseData = self::getResponseData($response);
         self::assertSame(500, $response->getStatusCode());
         self::assertArrayStructure(
             [

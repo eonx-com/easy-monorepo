@@ -18,8 +18,8 @@ final class UrlStringSanitizerTest extends AbstractUnitTestCase
     {
         $sanitizer = new UrlStringSanitizer();
         $string = 'log https://user:secret@example.com/token/abc?api_key=secret tail';
-        $backtrackLimit = (string)\ini_get('pcre.backtrack_limit');
-        $jit = (string)\ini_get('pcre.jit');
+        $backtrackLimit = (string) \ini_get('pcre.backtrack_limit');
+        $jit = (string) \ini_get('pcre.jit');
         // Without JIT, a backtrack limit of 1 makes every preg_* call of the sanitizer fail
         \ini_set('pcre.jit', '0');
         \ini_set('pcre.backtrack_limit', '1');

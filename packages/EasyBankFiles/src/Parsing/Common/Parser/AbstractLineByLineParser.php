@@ -5,7 +5,7 @@ namespace EonX\EasyBankFiles\Parsing\Common\Parser;
 
 abstract class AbstractLineByLineParser extends AbstractParser
 {
-    protected const EMPTY_LINE_CODE = 'empty-line';
+    protected const string EMPTY_LINE_CODE = 'empty-line';
 
     /**
      * AbstractLineByLineParser constructor.
@@ -27,11 +27,11 @@ abstract class AbstractLineByLineParser extends AbstractParser
      */
     protected function process(): void
     {
-        $contents = (array)\preg_split("/[\r\n]/", $this->contents);
+        $contents = (array) \preg_split("/[\r\n]/", $this->contents);
         $lineNumber = 1;
 
         foreach ($contents as $line) {
-            $line = \trim((string)$line);
+            $line = \trim((string) $line);
 
             if ($line === '') {
                 continue;

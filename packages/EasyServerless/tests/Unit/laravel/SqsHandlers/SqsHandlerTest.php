@@ -11,12 +11,12 @@ use Bref\Context\Context;
 use EonX\EasyServerless\Laravel\SqsHandlers\SqsHandler;
 use EonX\EasyServerless\Tests\Stub\Connector\SqsConnectorStub;
 use EonX\EasyServerless\Tests\Stub\JobHandler\JobHandlerStub;
-use EonX\EasyServerless\Tests\Unit\Laravel\AbstractLumenTestCase;
+use EonX\EasyServerless\Tests\Unit\Laravel\AbstractLaravelTestCase;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Contracts\Events\Dispatcher;
+use Illuminate\Foundation\Exceptions\Handler;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\QueueManager;
-use Laravel\Lumen\Exceptions\Handler;
 use Monolog\Handler\TestHandler;
 use Monolog\Level;
 use Monolog\Logger;
@@ -26,11 +26,11 @@ use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use RuntimeException;
 
-final class SqsHandlerTest extends AbstractLumenTestCase
+final class SqsHandlerTest extends AbstractLaravelTestCase
 {
-    private const APP_MAX_RETRIES = 3;
+    private const int APP_MAX_RETRIES = 3;
 
-    private const QUEUE_PREFIX = 'https://sqs.ap-southeast-2.amazonaws.com/123456789012';
+    private const string QUEUE_PREFIX = 'https://sqs.ap-southeast-2.amazonaws.com/123456789012';
 
     private int $jobFailedCount = 0;
 
@@ -489,7 +489,7 @@ final class SqsHandlerTest extends AbstractLumenTestCase
                 'message_id' => 'message-id',
                 'retry_stop_reason' => $expectedRetryStopReason,
             ]],
-            \array_map(static fn (LogRecord $record): array => $record->context, $this->getLogRecords(Level::Error))
+            \array_map(static fn(LogRecord $record): array => $record->context, $this->getLogRecords(Level::Error))
         );
 
         if ($expectedVisibilityTimeout === null) {
@@ -670,7 +670,7 @@ final class SqsHandlerTest extends AbstractLumenTestCase
     {
         return new Context(
             'aws-request-id',
-            (int)(\microtime(true) * 1000) + 60000,
+            (int) (\microtime(true) * 1000) + 60000,
             'arn:aws:lambda:ap-southeast-2:123456789012:function:test',
             'trace-id'
         );
@@ -732,7 +732,7 @@ final class SqsHandlerTest extends AbstractLumenTestCase
 
         $attributes = [
             'ApproximateFirstReceiveTimestamp' => '0',
-            'ApproximateReceiveCount' => (string)$receiveCount,
+            'ApproximateReceiveCount' => (string) $receiveCount,
             'SenderId' => 'sender-id',
             'SentTimestamp' => '0',
         ];
@@ -762,23 +762,33 @@ final class SqsHandlerTest extends AbstractLumenTestCase
         bool $partialBatchFailure = true,
         int $appMaxRetries = self::APP_MAX_RETRIES,
     ): SqsHandler {
-        $app = $this->getApplication([]);
-        $app->configure('cache');
-        $app->configure('queue');
-
-        \config([
-            'cache.default' => 'array',
-            'queue.connections.sqs' => [
-                'driver' => 'sqs',
-                'prefix' => self::QUEUE_PREFIX,
-                'queue' => 'test',
+        $app = $this->getApplication([
+            'cache' => [
+                'default' => 'array',
+                'stores' => [
+                    'array' => [
+                        'driver' => 'array',
+                    ],
+                ],
             ],
-            'queue.default' => 'sqs',
+            'queue' => [
+                'connections' => [
+                    'sqs' => [
+                        'driver' => 'sqs',
+                        'prefix' => self::QUEUE_PREFIX,
+                        'queue' => 'test',
+                    ],
+                ],
+                'default' => 'sqs',
+                'failed' => [
+                    'driver' => 'null',
+                ],
+            ],
         ]);
 
         $app->alias('queue', QueueManager::class);
         $app->bind(ExceptionHandler::class, Handler::class);
-        // The handler logs to "log", the Lumen exception handler reports to LoggerInterface
+        // The handler logs to "log", the exception handler reports to LoggerInterface
         $app->instance('log', new Logger('test', [$this->logHandler]));
         $app->instance(LoggerInterface::class, new NullLogger());
         $app->make(Dispatcher::class)
@@ -800,7 +810,7 @@ final class SqsHandlerTest extends AbstractLumenTestCase
         ]);
 
         $app->make(QueueManager::class)
-            ->extend('sqs', static fn (): SqsConnectorStub => new SqsConnectorStub($sqsClient));
+            ->extend('sqs', static fn(): SqsConnectorStub => new SqsConnectorStub($sqsClient));
 
         return new SqsHandler(
             container: $app,
@@ -817,7 +827,7 @@ final class SqsHandlerTest extends AbstractLumenTestCase
     {
         return \array_values(\array_filter(
             $this->logHandler->getRecords(),
-            static fn (LogRecord $record): bool => $record->level === $level
+            static fn(LogRecord $record): bool => $record->level === $level
         ));
     }
 

@@ -7,14 +7,13 @@ use Firebase\JWT\JWT;
 
 final readonly class TokenGenerator implements TokenGeneratorInterface
 {
-    private const DEFAULT_ALGO = 'HS256';
+    private const string DEFAULT_ALGO = 'HS256';
 
     public function __construct(
         private string $audience,
         private ?string $secret = null,
         private ?string $issuer = null,
-    ) {
-    }
+    ) {}
 
     public function generate(
         array $scopes,
@@ -46,13 +45,13 @@ final readonly class TokenGenerator implements TokenGeneratorInterface
             $payload['iss'] = $this->issuer;
         }
 
-        $payload['jti'] = \md5((string)\json_encode($payload));
+        $payload['jti'] = \md5((string) \json_encode($payload));
 
         $secret = $secretEncoded === true ? \base64_decode(
             \strtr($this->secret ?? '', '-_', '+/'),
             true
         ) : $this->secret;
 
-        return JWT::encode($payload, (string)$secret, self::DEFAULT_ALGO);
+        return JWT::encode($payload, (string) $secret, self::DEFAULT_ALGO);
     }
 }

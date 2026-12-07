@@ -7,10 +7,11 @@ use Doctrine\Persistence\ManagerRegistry;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Option\EA;
 use EonX\EasyBugsnag\Common\Configurator\ClientConfiguratorInterface;
 use EonX\EasyEncryption\Common\Encryptor\EncryptorInterface;
-use EonX\EasyLogging\Provider\ProcessorConfigProviderInterface;
+use EonX\EasyLogging\Bundle\EasyLoggingBundle;
 use EonX\EasySwoole\Bundle\CompilerPass\AddDoctrineDbalConnectionNameToParamsCompilerPass;
 use EonX\EasySwoole\Bundle\CompilerPass\EasyErrorHandlerPublicCompilerPass;
 use EonX\EasySwoole\Bundle\CompilerPass\EasyEventDispatcherPublicCompilerPass;
+use EonX\EasySwoole\Bundle\CompilerPass\PersistentCachePoolsCompilerPass;
 use EonX\EasySwoole\Bundle\CompilerPass\ResetEasyBatchProcessorCompilerPass;
 use EonX\EasySwoole\Bundle\CompilerPass\SymfonyServicesResetCompilerPass;
 use EonX\EasySwoole\Bundle\Enum\ConfigParam;
@@ -26,31 +27,32 @@ use Symfony\Contracts\Service\ResetInterface;
 
 final class EasySwooleBundle extends AbstractBundle
 {
-    private const ACCESS_LOG_CONFIG = [
+    private const array ACCESS_LOG_CONFIG = [
         'do_not_log_paths' => ConfigParam::AccessLogDoNotLogPaths,
+        'log_query_string' => ConfigParam::AccessLogLogQueryString,
         'timezone' => ConfigParam::AccessLogTimezone,
     ];
 
-    private const DOCTRINE_CONFIG = [
+    private const array DOCTRINE_CONFIG = [
         'reset_dbal_connections' => ConfigParam::ResetDoctrineDbalConnections,
     ];
 
-    private const DOCTRINE_COROUTINE_PDO_CONFIG = [
+    private const array DOCTRINE_COROUTINE_PDO_CONFIG = [
         'default_heartbeat' => ConfigParam::DoctrineCoroutinePdoDefaultHeartbeat,
         'default_max_idle_time' => ConfigParam::DoctrineCoroutinePdoDefaultMaxIdleTime,
         'default_pool_size' => ConfigParam::DoctrineCoroutinePdoDefaultPoolSize,
     ];
 
-    private const EASY_BATCH_CONFIG = [
+    private const array EASY_BATCH_CONFIG = [
         'reset_batch_processor' => ConfigParam::ResetEasyBatchProcessor,
     ];
 
-    private const REQUEST_LIMITS_CONFIG = [
+    private const array REQUEST_LIMITS_CONFIG = [
         'max' => ConfigParam::RequestLimitsMax,
         'min' => ConfigParam::RequestLimitsMin,
     ];
 
-    private const STATIC_PHP_FILES_CONFIG = [
+    private const array STATIC_PHP_FILES_CONFIG = [
         'allowed_dirs' => ConfigParam::StaticPhpFilesAllowedDirs,
         'allowed_filenames' => ConfigParam::StaticPhpFilesAllowedFilenames,
     ];
@@ -67,6 +69,10 @@ final class EasySwooleBundle extends AbstractBundle
             ->addCompilerPass(new EasyEventDispatcherPublicCompilerPass())
             ->addCompilerPass(new EasyErrorHandlerPublicCompilerPass())
             ->addCompilerPass(new ResetEasyBatchProcessorCompilerPass())
+            // Must run after CachePoolPass (32) adds the "kernel.reset" tags, and before ResettableServicePass (-32)
+            // collects them into "services_resetter"
+            ->addCompilerPass(new PersistentCachePoolsCompilerPass(), priority: -31)
+            // Must run after ResettableServicePass (-32) builds "services_resetter"
             ->addCompilerPass(new SymfonyServicesResetCompilerPass(), priority: -33);
     }
 
@@ -144,7 +150,7 @@ final class EasySwooleBundle extends AbstractBundle
         }
 
         if (($config['easy_logging']['enabled'] ?? true)
-            && \interface_exists(ProcessorConfigProviderInterface::class)) {
+            && \class_exists(EasyLoggingBundle::class)) {
             $container->import('config/easy_logging.php');
         }
 

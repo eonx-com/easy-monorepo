@@ -32,15 +32,7 @@ trait MonologTrait
         $hasRecord = \count($records) > 0;
 
         if ($context !== null) {
-            $hasRecord = false;
-
-            foreach ($records as $record) {
-                if ($record->context === $context) {
-                    $hasRecord = true;
-
-                    break;
-                }
-            }
+            $hasRecord = \array_any($records, static fn($record): bool => $record->context === $context);
         }
 
         if ($hasRecord === false) {
@@ -55,7 +47,7 @@ trait MonologTrait
                 \json_encode($context, \JSON_PRETTY_PRINT),
                 \json_encode(
                     \array_map(
-                        static fn (LogRecord $record): array => $record->toArray(),
+                        static fn(LogRecord $record): array => $record->toArray(),
                         LogCollectorProcessor::getRecords()
                     ),
                     \JSON_PRETTY_PRINT

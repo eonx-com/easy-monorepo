@@ -10,18 +10,18 @@ final class UrlStringSanitizer extends AbstractStringSanitizer
      * "redirect_" can repeat (Apache adds one per internal redirect and allows 10 by default). The limit is needed:
      * an unlimited run exhausts the PCRE (JIT) stack, and then the string is not sanitized at all
      */
-    private const KEY_PREFIXES = '(?:redirect' . self::KEY_SEPARATOR . '*+){0,10}'
+    private const string KEY_PREFIXES = '(?:redirect' . self::KEY_SEPARATOR . '*+){0,10}'
         . '(?:http' . self::KEY_SEPARATOR . '*+)?'
         . '(?:x' . self::KEY_SEPARATOR . '*+)?';
 
     // Plain or URL-encoded key separator
-    private const KEY_SEPARATOR = '(?:[ _+-]++|%5F|%2D|%20)';
+    private const string KEY_SEPARATOR = '(?:[ _+-]++|%5F|%2D|%20)';
 
     /**
      * The password of URL user info ("https://user:password@host"), whatever the keys to mask are.
      * A user name without a password ("tcp://name@host") is kept
      */
-    private const URL_PASSWORD_PATTERN = '~\\b([a-z][a-z\\d+.-]*://[^\\s:/?#@"<>]*:)[^\\s/?#@"<>]+@~i';
+    private const string URL_PASSWORD_PATTERN = '~\\b([a-z][a-z\\d+.-]*://[^\\s:/?#@"<>]*:)[^\\s/?#@"<>]+@~i';
 
     public function sanitizeString(string $string, string $maskPattern, array $keysToMask): string
     {
@@ -32,7 +32,7 @@ final class UrlStringSanitizer extends AbstractStringSanitizer
         $string = $this->replace(self::URL_PASSWORD_PATTERN, $replacement . '@', $string);
 
         foreach ($keysToMask as $key) {
-            $key = (string)$key;
+            $key = (string) $key;
 
             if ($key === '') {
                 continue;
@@ -48,7 +48,7 @@ final class UrlStringSanitizer extends AbstractStringSanitizer
             $parts = \preg_split('/' . self::KEY_SEPARATOR . '+/i', $key) ?: [$key];
             $quotedKey = \implode(
                 self::KEY_SEPARATOR . '*+',
-                \array_map(static fn (string $part): string => \preg_quote($part, '/'), $parts)
+                \array_map(static fn(string $part): string => \preg_quote($part, '/'), $parts)
             );
 
             // A separator-only key would otherwise produce a pattern matching an empty key

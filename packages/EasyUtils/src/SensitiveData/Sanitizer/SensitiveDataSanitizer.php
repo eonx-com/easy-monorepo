@@ -12,25 +12,30 @@ final readonly class SensitiveDataSanitizer implements SensitiveDataSanitizerInt
     /**
      * Shortest card number, a shorter number is not passed to the string sanitizers
      */
-    private const CARD_NUMBER_MIN_DIGITS = 12;
+    private const int CARD_NUMBER_MIN_DIGITS = 12;
 
     /**
      * Optional prefixes, removed in this order: "HTTP_" of a header in the server variables and "X-" of a header,
      * e.g. "x-api-key", "HTTP_API_KEY" and "HTTP_X_API_KEY" match the "api_key" key
      */
-    private const KEY_PREFIXES = ['http', 'x'];
+    private const array KEY_PREFIXES = ['http', 'x'];
 
-    private const KEY_SEPARATORS = [' ', '-', '_'];
+    private const array KEY_SEPARATORS = [' ', '-', '_'];
 
     /**
      * Apache adds "REDIRECT_" to a server variable on each internal redirect, e.g. "REDIRECT_HTTP_AUTHORIZATION"
      */
-    private const REPEATED_KEY_PREFIX = 'redirect';
+    private const string REPEATED_KEY_PREFIX = 'redirect';
 
     /**
      * @var string[]
      */
     private array $keysToMask;
+
+    /**
+     * Length of the longest normalized key to mask, a longer suffix of a key can not match and is not looked up
+     */
+    private int $maxNormalizedKeyToMaskLength;
 
     /**
      * @var array<string, true>
@@ -61,10 +66,8 @@ final readonly class SensitiveDataSanitizer implements SensitiveDataSanitizerInt
         ?iterable $objectTransformers = null,
         ?iterable $stringSanitizers = null,
     ) {
-        $this->keysToMask = \array_map(
-            static fn (string $keyToMask): string => \mb_strtolower($keyToMask),
-            $keysToMask
-        );
+        $this->keysToMask = \array_map(\mb_strtolower(...), $keysToMask);
+        $maxNormalizedKeyToMaskLength = 0;
         $normalizedKeysToMask = [];
         $separatorOnlyKeysToMask = [];
 
@@ -77,9 +80,11 @@ final readonly class SensitiveDataSanitizer implements SensitiveDataSanitizerInt
                 continue;
             }
 
+            $maxNormalizedKeyToMaskLength = \max($maxNormalizedKeyToMaskLength, \strlen($normalizedKeyToMask));
             $normalizedKeysToMask[$normalizedKeyToMask] = true;
         }
 
+        $this->maxNormalizedKeyToMaskLength = $maxNormalizedKeyToMaskLength;
         $this->normalizedKeysToMask = $normalizedKeysToMask;
         $this->separatorOnlyKeysToMask = $separatorOnlyKeysToMask;
         $this->objectTransformers = CollectorHelper::orderLowerPriorityFirstAsArray(
@@ -145,6 +150,10 @@ final readonly class SensitiveDataSanitizer implements SensitiveDataSanitizerInt
         return \str_replace(self::KEY_SEPARATORS, '', \mb_strtolower($key));
     }
 
+    /**
+     * Prefixes are walked by offset and a suffix is built only when it is short enough to match, so the check stays
+     * linear for a long attacker-controlled key such as "redirectredirect..."
+     */
     private function isKeyToMask(string $key): bool
     {
         $normalizedKey = self::normalizeKey($key);
@@ -153,26 +162,29 @@ final readonly class SensitiveDataSanitizer implements SensitiveDataSanitizerInt
             return isset($this->separatorOnlyKeysToMask[\mb_strtolower($key)]);
         }
 
-        if (isset($this->normalizedKeysToMask[$normalizedKey])) {
+        if ($this->isNormalizedKeySuffixToMask($normalizedKey, 0)) {
             return true;
         }
 
-        while (\str_starts_with($normalizedKey, self::REPEATED_KEY_PREFIX)) {
-            $normalizedKey = \substr($normalizedKey, \strlen(self::REPEATED_KEY_PREFIX));
+        $offset = 0;
+        $repeatedKeyPrefixLength = \strlen(self::REPEATED_KEY_PREFIX);
 
-            if (isset($this->normalizedKeysToMask[$normalizedKey])) {
+        while (\substr_compare($normalizedKey, self::REPEATED_KEY_PREFIX, $offset, $repeatedKeyPrefixLength) === 0) {
+            $offset += $repeatedKeyPrefixLength;
+
+            if ($this->isNormalizedKeySuffixToMask($normalizedKey, $offset)) {
                 return true;
             }
         }
 
         foreach (self::KEY_PREFIXES as $prefix) {
-            if (\str_starts_with($normalizedKey, $prefix) === false) {
+            if (\substr_compare($normalizedKey, $prefix, $offset, \strlen($prefix)) !== 0) {
                 continue;
             }
 
-            $normalizedKey = \substr($normalizedKey, \strlen($prefix));
+            $offset += \strlen($prefix);
 
-            if (isset($this->normalizedKeysToMask[$normalizedKey])) {
+            if ($this->isNormalizedKeySuffixToMask($normalizedKey, $offset)) {
                 return true;
             }
         }
@@ -180,10 +192,19 @@ final readonly class SensitiveDataSanitizer implements SensitiveDataSanitizerInt
         return false;
     }
 
+    private function isNormalizedKeySuffixToMask(string $normalizedKey, int $offset): bool
+    {
+        if (\strlen($normalizedKey) - $offset > $this->maxNormalizedKeyToMaskLength) {
+            return false;
+        }
+
+        return isset($this->normalizedKeysToMask[\substr($normalizedKey, $offset)]);
+    }
+
     private function sanitizeArray(array $data): array
     {
         foreach ($data as $key => $value) {
-            $data[$key] = $this->isKeyToMask((string)$key)
+            $data[$key] = $this->isKeyToMask((string) $key)
                 ? $this->maskPattern
                 : $this->sanitize($value);
         }
@@ -222,9 +243,11 @@ final readonly class SensitiveDataSanitizer implements SensitiveDataSanitizerInt
                     $spanStart = $index;
                     $depth = 1;
                     $inString = false;
-                } else {
-                    $result .= $char;
+
+                    continue;
                 }
+
+                $result .= $char;
 
                 continue;
             }
@@ -232,7 +255,11 @@ final readonly class SensitiveDataSanitizer implements SensitiveDataSanitizerInt
             if ($inString) {
                 if ($char === '\\') {
                     $index++;
-                } elseif ($char === '"') {
+
+                    continue;
+                }
+
+                if ($char === '"') {
                     $inString = false;
                 }
 
@@ -241,9 +268,17 @@ final readonly class SensitiveDataSanitizer implements SensitiveDataSanitizerInt
 
             if ($char === '"') {
                 $inString = true;
-            } elseif ($char === '{' || $char === '[') {
+
+                continue;
+            }
+
+            if ($char === '{' || $char === '[') {
                 $depth++;
-            } elseif ($char === '}' || $char === ']') {
+
+                continue;
+            }
+
+            if ($char === '}' || $char === ']') {
                 $depth--;
 
                 if ($depth === 0) {
@@ -299,7 +334,7 @@ final readonly class SensitiveDataSanitizer implements SensitiveDataSanitizerInt
     private function sanitizeNumber(int|float $number): int|float|string
     {
         $digits = match (true) {
-            \is_int($number) => (string)$number,
+            \is_int($number) => (string) $number,
             \is_finite($number) && \floor($number) === $number => \sprintf('%.0f', $number),
             default => null,
         };

@@ -10,14 +10,15 @@ use EonX\EasyBugsnag\Common\Enum\ServerParam;
 
 abstract class AbstractRequestResolver implements ResolverInterface
 {
-    private const IN_CLI = ['cli', 'phpdbg', 'embed'];
+    private const array IN_CLI = ['cli', 'phpdbg', 'embed'];
 
     public function resolve(): RequestInterface
     {
         $inCli = \in_array(\PHP_SAPI, self::IN_CLI, true);
-        $resolveInCli = (bool)($_SERVER[ServerParam::ResolveRequestInCli->value] ?? false);
+        $resolveInCli = (bool) ($_SERVER[ServerParam::ResolveRequestInCli->value] ?? false);
 
         if ($inCli && $resolveInCli === false) {
+            /** @var string[] $argv */
             $argv = $_SERVER['argv'] ?? [];
 
             \array_shift($argv);

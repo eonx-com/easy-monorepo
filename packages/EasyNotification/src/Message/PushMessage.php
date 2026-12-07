@@ -5,9 +5,11 @@ namespace EonX\EasyNotification\Message;
 
 use EonX\EasyNotification\Enum\MessageType;
 
-final class PushMessage extends AbstractMessage
+final class PushMessage extends AbstractMessage implements IdempotencyKeyAwareMessageInterface
 {
-    private const DO_NOT_SEND_TOKEN = 'do_not_send_token';
+    use IdempotencyKeyAwareMessageTrait;
+
+    private const string DO_NOT_SEND_TOKEN = 'do_not_send_token';
 
     public function __construct(
         private ?string $device = null,

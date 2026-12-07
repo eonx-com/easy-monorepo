@@ -44,12 +44,14 @@ reduced to it:
 
 ```php
 // config/packages/easy_pagination.php
+namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-use Symfony\Config\EasyPaginationConfig;
-
-return static function (EasyPaginationConfig $easyPaginationConfig): void {
-    $easyPaginationConfig->pagination()
-        ->perPageMax(100);
+return static function (ContainerConfigurator $containerConfigurator): void {
+    $containerConfigurator->extension('easy_pagination', [
+        'pagination' => [
+            'per_page_max' => 100,
+        ],
+    ]);
 };
 ```
 

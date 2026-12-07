@@ -9,24 +9,23 @@ use Bref\Context\Context;
 use Bref\Event\Sqs\SqsEvent;
 use Bref\Event\Sqs\SqsHandler;
 use Bref\Event\Sqs\SqsRecord;
-use EonX\EasyServerless\State\Checker\StateCheckerInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
 abstract class AbstractSqsHandler extends SqsHandler
 {
-    protected const DEFAULT_RETRY_DELAY_SECONDS = 1;
+    protected const int DEFAULT_RETRY_DELAY_SECONDS = 1;
 
     // SQS limits the visibility timeout to 12 hours (43200 seconds) from when the message was received, not from
     // when the handler changes it. Keep a margin for the maximum batching window (5 minutes) and the maximum
     // Lambda duration (15 minutes), so the new visibility timeout is never rejected
-    protected const MAX_RETRY_DELAY_SECONDS = 42000;
+    protected const int MAX_RETRY_DELAY_SECONDS = 42000;
 
-    protected const RETRY_STOP_REASON_APP_MAX_RETRIES = 'app_max_retries';
+    protected const string RETRY_STOP_REASON_APP_MAX_RETRIES = 'app_max_retries';
 
-    protected const RETRY_STOP_REASON_UNRECOVERABLE = 'unrecoverable';
+    protected const string RETRY_STOP_REASON_UNRECOVERABLE = 'unrecoverable';
 
-    protected const SAFETY_TIMEOUT_MARGIN_MILLISECONDS = 1000; // 1 second
+    protected const int SAFETY_TIMEOUT_MARGIN_MILLISECONDS = 1000; // 1 second
 
     protected ?LoggerInterface $logger = null;
 
@@ -52,10 +51,7 @@ abstract class AbstractSqsHandler extends SqsHandler
         private readonly int $timeoutThresholdMilliseconds = 1000, // 1 second
         iterable $stateCheckers = [],
     ) {
-        $this->stateCheckers = \array_filter(
-            \iterator_to_array($stateCheckers),
-            static fn (mixed $stateChecker): bool => $stateChecker instanceof StateCheckerInterface
-        );
+        $this->stateCheckers = \iterator_to_array($stateCheckers);
     }
 
     /**
@@ -164,7 +160,7 @@ abstract class AbstractSqsHandler extends SqsHandler
         // QueueARN: arn:aws:sqs:{AWS_REGION}:{AWS_ACCOUNT_ID}:{AWS_SQS_QUEUE_NAME}
         // QueueUrl: https://sqs.{AWS_REGION}.amazonaws.com/{AWS_ACCOUNT_ID}/{AWS_SQS_QUEUE_NAME}
 
-        $queueArn = \explode(':', (string)$record->toArray()['eventSourceARN']);
+        $queueArn = \explode(':', (string) $record->toArray()['eventSourceARN']);
 
         return \sprintf(
             'https://sqs.%s.amazonaws.com/%s/%s',
@@ -176,7 +172,7 @@ abstract class AbstractSqsHandler extends SqsHandler
 
     private function shouldSkipRecord(SqsRecord $sqsRecord, Context $context): bool
     {
-        $this->isFifo ??= \str_ends_with((string)$sqsRecord->toArray()['eventSourceARN'], '.fifo');
+        $this->isFifo ??= \str_ends_with((string) $sqsRecord->toArray()['eventSourceARN'], '.fifo');
         $messageGroupId = $sqsRecord->toArray()['attributes']['MessageGroupId'] ?? null;
 
         // When using FIFO queues, preserving order is important,

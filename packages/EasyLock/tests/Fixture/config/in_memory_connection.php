@@ -14,7 +14,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services = $containerConfigurator->services();
 
     $services->set('in_memory_connection', Connection::class)
-        ->factory([DriverManager::class, 'getConnection'])
+        ->factory(DriverManager::getConnection(...))
         ->arg('$params', [
             'driver' => 'pdo_sqlite',
             'memory' => true,

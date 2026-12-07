@@ -18,8 +18,7 @@ final readonly class RetryStrategyStub implements RetryStrategyInterface
         private int $maxRetries,
         private int $delayMilliseconds,
         private int $multiplier,
-    ) {
-    }
+    ) {}
 
     public function getWaitingTime(Envelope $message, ?Throwable $throwable = null): int
     {

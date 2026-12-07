@@ -46,10 +46,10 @@ final class EasyLockBundleTest extends AbstractSymfonyTestCase
         $locker = $container->get(LockerInterface::class);
 
         self::assertInstanceOf(LockFactory::class, $lockFactory);
-        self::assertSame($lockFactory, (new ReflectionProperty(Locker::class, 'lockFactory'))->getValue($locker));
+        self::assertSame($lockFactory, new ReflectionProperty(Locker::class, 'lockFactory')->getValue($locker));
         self::assertSame(
             $container->get(ConfigServiceId::Store->value),
-            (new ReflectionProperty(LockFactory::class, 'store'))->getValue($lockFactory)
+            new ReflectionProperty(LockFactory::class, 'store')->getValue($lockFactory)
         );
     }
 
@@ -66,7 +66,7 @@ final class EasyLockBundleTest extends AbstractSymfonyTestCase
         self::assertInstanceOf(ProcessWithLockMiddleware::class, $middleware);
         self::assertSame(
             $expectedLogLevel,
-            (new ReflectionProperty(ProcessWithLockMiddleware::class, 'lockNotAcquiredLogLevel'))->getValue($middleware)
+            new ReflectionProperty(ProcessWithLockMiddleware::class, 'lockNotAcquiredLogLevel')->getValue($middleware)
         );
     }
 

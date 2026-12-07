@@ -9,12 +9,11 @@ use Symfony\Component\HttpKernel\Event\ResponseEvent;
 
 final readonly class AddWwwAuthenticateHeaderListener
 {
-    private const HEADER_WWW_AUTHENTICATE = 'WWW-Authenticate';
+    private const string HEADER_WWW_AUTHENTICATE = 'WWW-Authenticate';
 
     public function __construct(
         private WwwAuthenticateHeaderResolver $wwwAuthenticateHeaderResolver,
-    ) {
-    }
+    ) {}
 
     public function __invoke(ResponseEvent $event): void
     {

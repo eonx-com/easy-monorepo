@@ -16,11 +16,11 @@ use Symfony\Component\Validator\Exception\UnexpectedValueException;
  */
 final class AbnValidator extends ConstraintValidator
 {
-    private const ABN_LENGTH = 11;
+    private const int ABN_LENGTH = 11;
 
-    private const MODULUS = 89;
+    private const int MODULUS = 89;
 
-    private const WEIGHTS = [10, 1, 3, 5, 7, 9, 11, 13, 15, 17, 19];
+    private const array WEIGHTS = [10, 1, 3, 5, 7, 9, 11, 13, 15, 17, 19];
 
     public function validate(mixed $value, Constraint $constraint): void
     {
@@ -36,7 +36,7 @@ final class AbnValidator extends ConstraintValidator
             throw new UnexpectedValueException($value, 'string');
         }
 
-        $abn = (string)$value;
+        $abn = (string) $value;
 
         $violationCode = $this->getViolationCode($abn);
         if ($violationCode !== null) {
@@ -47,10 +47,10 @@ final class AbnValidator extends ConstraintValidator
             return;
         }
 
-        $abn[0] = (int)$abn[0] - 1;
+        $abn[0] = (int) $abn[0] - 1;
         $sum = 0;
         foreach (\str_split($abn) as $key => $digit) {
-            $sum += (int)$digit * self::WEIGHTS[$key];
+            $sum += (int) $digit * self::WEIGHTS[$key];
         }
 
         if ($sum % self::MODULUS !== 0) {

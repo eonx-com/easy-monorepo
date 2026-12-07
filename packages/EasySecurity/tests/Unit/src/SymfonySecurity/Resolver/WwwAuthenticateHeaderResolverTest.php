@@ -116,7 +116,7 @@ final class WwwAuthenticateHeaderResolverTest extends AbstractUnitTestCase
 
         self::assertSame('Default', $result);
         self::assertTrue($logHandler->hasRecordThatPasses(
-            static fn ($record): bool => $record->context['exception'] === $exception,
+            static fn($record): bool => $record->context['exception'] === $exception,
             Level::Warning
         ));
     }

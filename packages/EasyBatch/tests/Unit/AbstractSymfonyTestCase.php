@@ -24,7 +24,7 @@ abstract class AbstractSymfonyTestCase extends AbstractUnitTestCase
         /** @var \Doctrine\DBAL\Connection $connection */
         $connection = $container->get(Connection::class);
 
-        foreach ((new DoctrineDbalStatementProvider($connection))->migrateStatements() as $sql) {
+        foreach (new DoctrineDbalStatementProvider($connection)->migrateStatements() as $sql) {
             $connection->executeStatement($sql);
         }
 
@@ -42,7 +42,7 @@ abstract class AbstractSymfonyTestCase extends AbstractUnitTestCase
         /** @var \Doctrine\DBAL\Connection $connection */
         $connection = $container->get(Connection::class);
 
-        foreach ((new DoctrineDbalStatementProvider($connection))->rollbackStatements() as $sql) {
+        foreach (new DoctrineDbalStatementProvider($connection)->rollbackStatements() as $sql) {
             $connection->executeStatement($sql);
         }
 
@@ -63,7 +63,7 @@ abstract class AbstractSymfonyTestCase extends AbstractUnitTestCase
 
         $_SERVER['APP_SECRET'] = 'my-secret';
 
-        $this->kernel = new KernelStub('test', true);
+        $this->kernel = new KernelStub('test', true, [__DIR__ . '/../Fixture/config/unsigned_messages_refused.php']);
         $this->kernel->boot();
 
         return $this->kernel;

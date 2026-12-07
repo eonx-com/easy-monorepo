@@ -76,7 +76,7 @@ final class BatchItemIteratorTest extends AbstractSymfonyTestCase
             static function (): void {
                 self::$iterateFuncCalls++;
             },
-            static fn (BatchItemRepositoryInterface $batchItemRepo): Closure => static function (
+            static fn(BatchItemRepositoryInterface $batchItemRepo): Closure => static function (
                 array $batchItems,
             ) use ($batchItemRepo): void {
                 foreach ($batchItems as $batchItem) {
@@ -109,10 +109,10 @@ final class BatchItemIteratorTest extends AbstractSymfonyTestCase
                 ], self::$iteratedItems);
             },
             static function (BatchItem $batchItem): void {
-                self::$iteratedItems[] = (string)$batchItem->getName();
+                self::$iteratedItems[] = (string) $batchItem->getName();
                 self::$iterateFuncCalls++;
             },
-            static fn (BatchItemRepositoryInterface $batchItemRepo): Closure => static function (
+            static fn(BatchItemRepositoryInterface $batchItemRepo): Closure => static function (
                 array $batchItems,
             ) use ($batchItemRepo): void {
                 foreach ($batchItems as $batchItem) {

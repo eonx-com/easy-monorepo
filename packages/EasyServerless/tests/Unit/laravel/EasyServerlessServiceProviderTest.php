@@ -21,14 +21,11 @@ use EonX\EasyServerless\SnapStart\Warmer\ClassMapWarmer;
 use EonX\EasyServerless\Tests\Stub\Middleware\ShortCircuitMiddlewareStub;
 use EonX\EasyServerless\Tests\Stub\SnapStart\Hook\AfterRestoreHookStub;
 use EonX\EasyServerless\Tests\Stub\SnapStart\Warmer\SnapStartWarmerStub;
-use Illuminate\Config\Repository;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
-use Illuminate\Foundation\Application as FoundationApplication;
+use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Http\Kernel as FoundationHttpKernel;
-use Illuminate\Http\Request;
 use Illuminate\Queue\Events\JobProcessing;
-use Laravel\Lumen\Application as LumenApplication;
 use Monolog\Handler\TestHandler;
 use Monolog\Level;
 use Monolog\Logger;
@@ -42,7 +39,7 @@ use Symfony\Component\Filesystem\Filesystem;
 
 use function DDTrace\root_span;
 
-final class EasyServerlessServiceProviderTest extends AbstractLumenTestCase
+final class EasyServerlessServiceProviderTest extends AbstractLaravelTestCase
 {
     private string $markerPath;
 
@@ -55,7 +52,8 @@ final class EasyServerlessServiceProviderTest extends AbstractLumenTestCase
 
     protected function tearDown(): void
     {
-        (new Filesystem())->remove($this->markerPath);
+        new Filesystem()
+            ->remove($this->markerPath);
 
         parent::tearDown();
     }
@@ -70,7 +68,7 @@ final class EasyServerlessServiceProviderTest extends AbstractLumenTestCase
     }
 
     /**
-     * @see testRegisterPrependsMiddlewareToLaravelHttpKernel
+     * @see testRegisterPrependsMiddlewareToHttpKernel
      */
     public static function provideKernelResolvedBeforeRegisterData(): iterable
     {
@@ -80,11 +78,12 @@ final class EasyServerlessServiceProviderTest extends AbstractLumenTestCase
 
     public function testAppMetricClientUsesDedicatedLoggerInsteadOfApplicationLogger(): void
     {
-        $app = $this->registerLumenProvider([
-            'easy-serverless.datadog.enabled' => false,
+        $app = $this->registerProvider([
+            'datadog' => [
+                'enabled' => false,
+            ],
         ]);
-        $applicationLogger = new NullLogger();
-        $app->instance(LoggerInterface::class, $applicationLogger);
+        $app->instance(LoggerInterface::class, new NullLogger());
 
         $appMetricLogger = $app->make(ConfigServiceId::AppMetricLogger->value);
         $appMetricClient = $app->make(AppMetricClientInterface::class);
@@ -93,19 +92,8 @@ final class EasyServerlessServiceProviderTest extends AbstractLumenTestCase
         self::assertSame(AppMetricLoggerFactory::LOGGER_NAME, $appMetricLogger->getName());
         self::assertSame(
             $appMetricLogger,
-            (new ReflectionProperty(AppMetricClient::class, 'logger'))->getValue($appMetricClient)
+            new ReflectionProperty(AppMetricClient::class, 'logger')->getValue($appMetricClient)
         );
-    }
-
-    #[RunInSeparateProcess]
-    public function testRegisterAddsPhpRuntimeInfoToRootSpanInLumenConsole(): void
-    {
-        // Lumen does not dispatch CommandStarting when running in console, which is the case in PHPUnit
-        $this->requireDdTraceFixture();
-
-        $this->registerLumenProvider();
-
-        self::assertSame(\PHP_VERSION, root_span()?->meta['php.version'] ?? null);
     }
 
     #[DataProvider('provideEventData')]
@@ -113,11 +101,10 @@ final class EasyServerlessServiceProviderTest extends AbstractLumenTestCase
     public function testRegisterAddsPhpRuntimeInfoToRootSpanOnEvent(string $event): void
     {
         $this->requireDdTraceFixture();
-        $app = $this->registerLumenProvider();
+        $app = $this->registerProvider();
         $rootSpan = root_span();
         self::assertNotNull($rootSpan);
-        // Clear what was added on register in console, to only see what the event adds
-        $rootSpan->meta = [];
+        self::assertSame([], $rootSpan->meta);
 
         $app->make('events')
             ->dispatch($event);
@@ -127,9 +114,15 @@ final class EasyServerlessServiceProviderTest extends AbstractLumenTestCase
 
     public function testRegisterDoesNotRegisterClassMapWarmerWhenDisabled(): void
     {
-        $app = $this->registerLumenProvider([
-            'easy-serverless.snap_start.enabled' => true,
-            'easy-serverless.snap_start.warmers.class_map.enabled' => false,
+        $app = $this->registerProvider([
+            'snap_start' => [
+                'enabled' => true,
+                'warmers' => [
+                    'class_map' => [
+                        'enabled' => false,
+                    ],
+                ],
+            ],
         ]);
         $expectedWarmers = [
             DatabaseConnectionsWarmer::class => $app->make(DatabaseConnectionsWarmer::class),
@@ -138,18 +131,18 @@ final class EasyServerlessServiceProviderTest extends AbstractLumenTestCase
         $snapStartLifecycleSubscriber = $app->make(SnapStartLifecycleSubscriber::class);
 
         /** @var iterable<string, \Closure(): object> $warmers */
-        $warmers = (new ReflectionProperty(SnapStartLifecycleSubscriber::class, 'warmers'))
+        $warmers = new ReflectionProperty(SnapStartLifecycleSubscriber::class, 'warmers')
             ->getValue($snapStartLifecycleSubscriber);
         self::assertFalse($app->bound(ClassMapWarmer::class));
         self::assertSame(
             $expectedWarmers,
-            \array_map(static fn (Closure $warmer): object => $warmer(), \iterator_to_array($warmers))
+            \array_map(static fn(Closure $warmer): object => $warmer(), \iterator_to_array($warmers))
         );
     }
 
     public function testRegisterDoesNotRegisterSnapStartByDefault(): void
     {
-        $app = $this->getApplication([], self::getConfig());
+        $app = $this->getApplicationWithHttpKernel();
 
         $app->register(EasyServerlessServiceProvider::class);
 
@@ -163,16 +156,16 @@ final class EasyServerlessServiceProviderTest extends AbstractLumenTestCase
     {
         \putenv('LAMBDA_TASK_ROOT=/var/task');
         \putenv('AWS_LAMBDA_INITIALIZATION_TYPE=snap-start');
-        $app = $this->getApplication([], self::getConfig());
+        $app = $this->getApplicationWithHttpKernel();
 
         $app->register(EasyServerlessServiceProvider::class);
 
         /** @var \Bref\Listener\BrefEventSubscriber[] $subscribers */
-        $subscribers = (new ReflectionProperty(EventDispatcher::class, 'subscribers'))->getValue(Bref::events());
+        $subscribers = new ReflectionProperty(EventDispatcher::class, 'subscribers')->getValue(Bref::events());
         self::assertFalse($app->bound(SnapStartLifecycleSubscriber::class));
         self::assertSame([], \array_filter(
             $subscribers,
-            static fn (BrefEventSubscriber $subscriber): bool => $subscriber instanceof LazySnapStartLifecycleSubscriber
+            static fn(BrefEventSubscriber $subscriber): bool => $subscriber instanceof LazySnapStartLifecycleSubscriber
         ));
     }
 
@@ -181,19 +174,20 @@ final class EasyServerlessServiceProviderTest extends AbstractLumenTestCase
     {
         \putenv('LAMBDA_TASK_ROOT=/var/task');
         \putenv('AWS_LAMBDA_INITIALIZATION_TYPE=on-demand');
-        $app = $this->getApplication([], [
-            ...self::getConfig(),
-            'easy-serverless.snap_start.enabled' => true,
+        $app = $this->getApplicationWithHttpKernel([
+            'snap_start' => [
+                'enabled' => true,
+            ],
         ]);
 
         $app->register(EasyServerlessServiceProvider::class);
 
         /** @var \Bref\Listener\BrefEventSubscriber[] $subscribers */
-        $subscribers = (new ReflectionProperty(EventDispatcher::class, 'subscribers'))->getValue(Bref::events());
+        $subscribers = new ReflectionProperty(EventDispatcher::class, 'subscribers')->getValue(Bref::events());
         self::assertTrue($app->bound(SnapStartLifecycleSubscriber::class));
         self::assertSame([], \array_filter(
             $subscribers,
-            static fn (BrefEventSubscriber $subscriber): bool => $subscriber instanceof LazySnapStartLifecycleSubscriber
+            static fn(BrefEventSubscriber $subscriber): bool => $subscriber instanceof LazySnapStartLifecycleSubscriber
         ));
     }
 
@@ -202,68 +196,45 @@ final class EasyServerlessServiceProviderTest extends AbstractLumenTestCase
     {
         $this->requireDdTraceFixture();
 
-        $app = $this->registerLumenProvider([
-            'easy-serverless.datadog.enabled' => false,
+        $app = $this->registerProvider([
+            'datadog' => [
+                'enabled' => false,
+            ],
         ]);
 
-        self::assertSame([], root_span()?->meta);
+        /** @var \Illuminate\Foundation\Http\Kernel $httpKernel */
+        $httpKernel = $app->make(HttpKernel::class);
         self::assertFalse($app->make('events')->hasListeners(JobProcessing::class));
-        self::assertSame([], (new ReflectionProperty($app, 'middleware'))->getValue($app));
+        self::assertSame([], $httpKernel->getGlobalMiddleware());
+        self::assertSame([], root_span()?->meta);
     }
 
     public function testRegisterPassesClassMapNamespacesToClassMapWarmer(): void
     {
-        $app = $this->getApplication([], [
-            ...self::getConfig(),
-            'easy-serverless.snap_start.enabled' => true,
-            'easy-serverless.snap_start.warmers.class_map.namespaces' => ['Acme\\Billing\\', 'Shared\\'],
+        $app = $this->registerProvider([
+            'snap_start' => [
+                'enabled' => true,
+                'warmers' => [
+                    'class_map' => [
+                        'namespaces' => ['Acme\\Billing\\', 'Shared\\'],
+                    ],
+                ],
+            ],
         ]);
-        $app->register(EasyServerlessServiceProvider::class);
         $expectedNamespaces = ['Acme\\Billing\\', 'Shared\\'];
 
         $classMapWarmer = $app->make(ClassMapWarmer::class);
 
         self::assertSame(
             $expectedNamespaces,
-            (new ReflectionProperty(ClassMapWarmer::class, 'namespaces'))->getValue($classMapWarmer)
-        );
-    }
-
-    #[RunInSeparateProcess]
-    public function testRegisterPrependsMiddlewareRunningBeforeLumenGlobalMiddlewareReturningEarly(): void
-    {
-        $this->requireDdTraceFixture();
-        $app = $this->getApplication([], self::getConfig());
-        // Application middleware is usually registered before the providers in bootstrap/app.php
-        $app->middleware([ShortCircuitMiddlewareStub::class]);
-        $app->register(EasyServerlessServiceProvider::class);
-        $rootSpan = root_span();
-        self::assertNotNull($rootSpan);
-        // Clear what was added on register in console, to only see what the middleware adds
-        $rootSpan->meta = [];
-
-        $response = $app->handle(Request::create('/does-not-exist'));
-
-        self::assertSame(ShortCircuitMiddlewareStub::RESPONSE_CONTENT, $response->getContent());
-        self::assertSame(\PHP_VERSION, root_span()?->meta['php.version'] ?? null);
-        self::assertSame(
-            [PhpRuntimeInfoMiddleware::class, ShortCircuitMiddlewareStub::class],
-            (new ReflectionProperty($app, 'middleware'))->getValue($app)
+            new ReflectionProperty(ClassMapWarmer::class, 'namespaces')->getValue($classMapWarmer)
         );
     }
 
     #[DataProvider('provideKernelResolvedBeforeRegisterData')]
-    #[RunInSeparateProcess]
-    public function testRegisterPrependsMiddlewareToLaravelHttpKernel(bool $kernelResolvedBeforeRegister): void
+    public function testRegisterPrependsMiddlewareToHttpKernel(bool $kernelResolvedBeforeRegister): void
     {
-        if (\class_exists(FoundationApplication::class) === false) {
-            self::markTestSkipped('laravel/framework is not installed');
-        }
-
-        $app = new FoundationApplication(__DIR__);
-        $app->instance('config', new Repository());
-        \config(self::getConfig());
-        $app->singleton(HttpKernel::class, FoundationHttpKernel::class);
+        $app = $this->getApplicationWithHttpKernel();
         // As ApplicationBuilder::withMiddleware() does in bootstrap/app.php, before the providers are registered
         $app->afterResolving(HttpKernel::class, static function (FoundationHttpKernel $httpKernel): void {
             $httpKernel->pushMiddleware(ShortCircuitMiddlewareStub::class);
@@ -285,12 +256,18 @@ final class EasyServerlessServiceProviderTest extends AbstractLumenTestCase
 
     public function testRegisterRegistersSnapStartSubscriberRunningNextWarmersWhenTaggedWarmerCannotBeCreated(): void
     {
-        $app = $this->registerLumenProvider([
-            'easy-serverless.snap_start.enabled' => true,
-            'easy-serverless.snap_start.warmers.class_map.enabled' => false,
+        $app = $this->registerProvider([
+            'snap_start' => [
+                'enabled' => true,
+                'warmers' => [
+                    'class_map' => [
+                        'enabled' => false,
+                    ],
+                ],
+            ],
         ]);
         $exception = new RuntimeException('Warmer cannot be created.');
-        $app->bind(SnapStartWarmerStub::class, static fn (): never => throw $exception);
+        $app->bind(SnapStartWarmerStub::class, static fn(): never => throw $exception);
         $app->tag([SnapStartWarmerStub::class], [SnapStartTag::Warmer->value]);
         $expectedContext = [
             'exception' => $exception,
@@ -298,7 +275,7 @@ final class EasyServerlessServiceProviderTest extends AbstractLumenTestCase
         ];
         $logHandler = new TestHandler();
         /** @var iterable<string, \Closure(): object> $warmers */
-        $warmers = (new ReflectionProperty(SnapStartLifecycleSubscriber::class, 'warmers'))
+        $warmers = new ReflectionProperty(SnapStartLifecycleSubscriber::class, 'warmers')
             ->getValue($app->make(SnapStartLifecycleSubscriber::class));
         // The warmers of the registered subscriber, run with a logger and a marker path of the test
         $sut = new SnapStartLifecycleSubscriber(
@@ -324,8 +301,10 @@ final class EasyServerlessServiceProviderTest extends AbstractLumenTestCase
 
     public function testRegisterRegistersSnapStartSubscriberWithWarmersAndAfterRestoreHooks(): void
     {
-        $app = $this->registerLumenProvider([
-            'easy-serverless.snap_start.enabled' => true,
+        $app = $this->registerProvider([
+            'snap_start' => [
+                'enabled' => true,
+            ],
         ]);
         // Tagged after this package provider is registered, as the application providers do
         $snapStartWarmer = new SnapStartWarmerStub();
@@ -347,19 +326,19 @@ final class EasyServerlessServiceProviderTest extends AbstractLumenTestCase
         $snapStartLifecycleSubscriber = $app->make(SnapStartLifecycleSubscriber::class);
 
         /** @var iterable<string, \Closure(): object> $warmers */
-        $warmers = (new ReflectionProperty(SnapStartLifecycleSubscriber::class, 'warmers'))
+        $warmers = new ReflectionProperty(SnapStartLifecycleSubscriber::class, 'warmers')
             ->getValue($snapStartLifecycleSubscriber);
         /** @var iterable<string, \Closure(): object> $afterRestoreHooks */
-        $afterRestoreHooks = (new ReflectionProperty(SnapStartLifecycleSubscriber::class, 'afterRestoreHooks'))
+        $afterRestoreHooks = new ReflectionProperty(SnapStartLifecycleSubscriber::class, 'afterRestoreHooks')
             ->getValue($snapStartLifecycleSubscriber);
         self::assertSame(
             $expectedWarmers,
-            \array_map(static fn (Closure $warmer): object => $warmer(), \iterator_to_array($warmers))
+            \array_map(static fn(Closure $warmer): object => $warmer(), \iterator_to_array($warmers))
         );
         self::assertSame(
             $expectedAfterRestoreHooks,
             \array_map(
-                static fn (Closure $afterRestoreHook): object => $afterRestoreHook(),
+                static fn(Closure $afterRestoreHook): object => $afterRestoreHook(),
                 \iterator_to_array($afterRestoreHooks)
             )
         );
@@ -370,24 +349,25 @@ final class EasyServerlessServiceProviderTest extends AbstractLumenTestCase
     {
         \putenv('LAMBDA_TASK_ROOT=/var/task');
         \putenv('AWS_LAMBDA_INITIALIZATION_TYPE=snap-start');
-        $app = $this->getApplication([], [
-            ...self::getConfig(),
-            'easy-serverless.snap_start.enabled' => true,
+        $app = $this->getApplicationWithHttpKernel([
+            'snap_start' => [
+                'enabled' => true,
+            ],
         ]);
 
         $app->register(EasyServerlessServiceProvider::class);
 
         /** @var \Bref\Listener\BrefEventSubscriber[] $subscribers */
-        $subscribers = (new ReflectionProperty(EventDispatcher::class, 'subscribers'))->getValue(Bref::events());
+        $subscribers = new ReflectionProperty(EventDispatcher::class, 'subscribers')->getValue(Bref::events());
         // The Bref Laravel bridge subscribes its own subscriber when it is autoloaded
         $lazySubscribers = \array_values(\array_filter(
             $subscribers,
-            static fn (BrefEventSubscriber $subscriber): bool => $subscriber instanceof LazySnapStartLifecycleSubscriber
+            static fn(BrefEventSubscriber $subscriber): bool => $subscriber instanceof LazySnapStartLifecycleSubscriber
         ));
         self::assertCount(1, $lazySubscribers);
         self::assertSame(
             $app,
-            (new ReflectionProperty(LazySnapStartLifecycleSubscriber::class, 'container'))
+            new ReflectionProperty(LazySnapStartLifecycleSubscriber::class, 'container')
                 ->getValue($lazySubscribers[0])
         );
         // Resolved on afterStartup only, once the application providers tagged their warmers and hooks
@@ -395,22 +375,30 @@ final class EasyServerlessServiceProviderTest extends AbstractLumenTestCase
     }
 
     /**
-     * @return array<string, bool>
+     * @param array<string, array<string, mixed>> $config
      */
-    private static function getConfig(): array
+    private function getApplicationWithHttpKernel(array $config = []): Application
     {
-        // Health routes rely on the Route facade, which is not available in a bare Lumen application
-        return [
-            'easy-serverless.health.enabled' => false,
-        ];
+        // The health routes are covered by their own tests
+        $app = $this->getApplication([
+            'easy-serverless' => [
+                'health' => [
+                    'enabled' => false,
+                ],
+                ...$config,
+            ],
+        ]);
+        $app->singleton(HttpKernel::class, FoundationHttpKernel::class);
+
+        return $app;
     }
 
     /**
-     * @param array<string, bool> $config
+     * @param array<string, array<string, mixed>> $config
      */
-    private function registerLumenProvider(array $config = []): LumenApplication
+    private function registerProvider(array $config = []): Application
     {
-        $app = $this->getApplication([], [...self::getConfig(), ...$config]);
+        $app = $this->getApplicationWithHttpKernel($config);
         $app->register(EasyServerlessServiceProvider::class);
 
         return $app;

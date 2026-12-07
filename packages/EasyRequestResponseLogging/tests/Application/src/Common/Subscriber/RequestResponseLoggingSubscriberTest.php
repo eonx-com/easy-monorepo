@@ -230,7 +230,7 @@ final class RequestResponseLoggingSubscriberTest extends AbstractApplicationTest
     {
         /** @var \Symfony\Component\HttpKernel\Kernel $kernel */
         $kernel = self::bootKernel();
-        $requestClass = new class() extends Request {
+        $requestClass = new class extends Request {
             private bool $contentReadAsResource = false;
 
             /**
@@ -943,7 +943,7 @@ final class RequestResponseLoggingSubscriberTest extends AbstractApplicationTest
     {
         return \array_values(\array_filter(
             LogCollectorProcessor::getRecords(),
-            static fn (LogRecord $record): bool => $record->channel === BundleParam::LogChannel->value
+            static fn(LogRecord $record): bool => $record->channel === BundleParam::LogChannel->value
         ));
     }
 

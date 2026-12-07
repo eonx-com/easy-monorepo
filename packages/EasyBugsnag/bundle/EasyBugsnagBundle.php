@@ -117,15 +117,19 @@ final class EasyBugsnagBundle extends AbstractBundle
             return;
         }
 
+        $container
+            ->parameters()
+            ->set(ConfigParam::DoctrineDbalLogQueryValues->value, $config['doctrine_dbal']['log_query_values']);
+
         $container->import('config/doctrine_dbal.php');
 
         foreach ($config['doctrine_dbal']['connections'] as $connection) {
             $builder->setDefinition(
                 'easy_bugsnag.doctrine.middleware.' . $connection,
-                (new Definition(
+                new Definition(
                     BreadcrumbLoggerMiddleware::class,
                     [$builder->getDefinition(QueryBreadcrumbLogger::class)]
-                ))
+                )
                     ->addTag('doctrine.middleware', ['connection' => $connection])
             );
         }

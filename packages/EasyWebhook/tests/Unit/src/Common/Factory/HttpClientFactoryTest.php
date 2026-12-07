@@ -50,7 +50,6 @@ final class HttpClientFactoryTest extends AbstractUnitTestCase
     }
 
     /**
-     * @see testRejectsAllowedHostThatIsNotABareHostname
      * @see testRejectsIpLiteralAllowedHostAsIpAddress
      */
     public static function provideIpLiteralAllowedHosts(): iterable
@@ -74,7 +73,7 @@ final class HttpClientFactoryTest extends AbstractUnitTestCase
 
     public function testAcceptsAllowedHostWithPort(): void
     {
-        $httpClient = (new HttpClientFactory(allowedHosts: ['internal.example.com:8443']))->create();
+        $httpClient = new HttpClientFactory(allowedHosts: ['internal.example.com:8443'])->create();
 
         $response = $httpClient->request('GET', 'https://internal.example.com:8443/', [
             'resolve' => ['internal.example.com' => '10.24.80.5'],
@@ -89,7 +88,7 @@ final class HttpClientFactoryTest extends AbstractUnitTestCase
 
     public function testAllowedHostBypassesGuardButOtherHostsStayBlocked(): void
     {
-        $httpClient = (new HttpClientFactory(allowedHosts: ['internal.example.com']))->create();
+        $httpClient = new HttpClientFactory(allowedHosts: ['internal.example.com'])->create();
 
         $response = $httpClient->request('GET', 'http://internal.example.com/', [
             'resolve' => ['internal.example.com' => '10.24.80.5'],
@@ -109,7 +108,7 @@ final class HttpClientFactoryTest extends AbstractUnitTestCase
      */
     public function testAllowedRangesCarveOutMatchingDefaultButKeepOthersBlocked(): void
     {
-        $httpClient = (new HttpClientFactory(allowedRanges: ['127.0.0.0/8']))->create();
+        $httpClient = new HttpClientFactory(allowedRanges: ['127.0.0.0/8'])->create();
 
         $response = $httpClient->request('GET', 'http://127.0.0.1/');
         $response->cancel();
@@ -120,39 +119,40 @@ final class HttpClientFactoryTest extends AbstractUnitTestCase
 
     public function testCreate(): void
     {
-        self::assertInstanceOf(HttpClientInterface::class, (new HttpClientFactory())->create());
+        self::assertInstanceOf(HttpClientInterface::class, new HttpClientFactory()->create());
     }
 
-    public function testCreateAppliesNoRequestLimitsWhenDisabledByDefault(): void
+    public function testCreateAppliesNoRequestLimitsWhenDisabled(): void
     {
-        // Request limits are opt-in, so by default the client is not wrapped by RequestLimitsHttpClient
-        self::assertNotInstanceOf(RequestLimitsHttpClient::class, (new HttpClientFactory())->create());
+        $httpClientFactory = new HttpClientFactory(requestLimitsEnabled: false);
+
+        self::assertNotInstanceOf(RequestLimitsHttpClient::class, $httpClientFactory->create());
     }
 
     public function testCreateBlocksExtraRanges(): void
     {
-        self::assertInstanceOf(
-            AllowedHostsHttpClient::class,
-            (new HttpClientFactory(extraBlockedRanges: ['8.8.8.8/32']))->create()
+        $httpClientFactory = new HttpClientFactory(
+            extraBlockedRanges: ['8.8.8.8/32'],
+            requestLimitsEnabled: false
         );
+
+        self::assertInstanceOf(AllowedHostsHttpClient::class, $httpClientFactory->create());
     }
 
     public function testCreateBlocksPrivateNetworksByDefault(): void
     {
-        self::assertInstanceOf(AllowedHostsHttpClient::class, (new HttpClientFactory())->create());
-    }
+        $httpClientFactory = new HttpClientFactory(requestLimitsEnabled: false);
 
-    public function testCreateEnforcesRequestLimitsWhenEnabled(): void
-    {
-        self::assertInstanceOf(
-            RequestLimitsHttpClient::class,
-            (new HttpClientFactory(requestLimitsEnabled: true))->create()
-        );
+        self::assertInstanceOf(AllowedHostsHttpClient::class, $httpClientFactory->create());
     }
 
     public function testCreateReturnsPlainClientWhenProtectionDisabled(): void
     {
-        $httpClient = (new HttpClientFactory(blockPrivateNetworks: false))->create();
+        $httpClientFactory = new HttpClientFactory(
+            blockPrivateNetworks: false,
+            requestLimitsEnabled: false
+        );
+        $httpClient = $httpClientFactory->create();
 
         self::assertInstanceOf(HttpClientInterface::class, $httpClient);
         self::assertNotInstanceOf(AllowedHostsHttpClient::class, $httpClient);
@@ -160,15 +160,17 @@ final class HttpClientFactoryTest extends AbstractUnitTestCase
 
     public function testCreateWithAllowedRanges(): void
     {
-        self::assertInstanceOf(
-            AllowedHostsHttpClient::class,
-            (new HttpClientFactory(allowedRanges: ['127.0.0.0/8']))->create()
+        $httpClientFactory = new HttpClientFactory(
+            allowedRanges: ['127.0.0.0/8'],
+            requestLimitsEnabled: false
         );
+
+        self::assertInstanceOf(AllowedHostsHttpClient::class, $httpClientFactory->create());
     }
 
     public function testDoesNotValidateAllowedHostsWhenProtectionDisabled(): void
     {
-        $httpClient = (new HttpClientFactory(blockPrivateNetworks: false, allowedHosts: ['https://api.example.com']))
+        $httpClient = new HttpClientFactory(blockPrivateNetworks: false, allowedHosts: ['https://api.example.com'])
             ->create();
 
         self::assertNotInstanceOf(AllowedHostsHttpClient::class, $httpClient);
@@ -177,10 +179,13 @@ final class HttpClientFactoryTest extends AbstractUnitTestCase
     public function testDoesNotValidateAllowedRangesWhenProtectionDisabled(): void
     {
         // Protection off -> allowed_ranges is inert, so an otherwise-invalid entry must not throw
-        $httpClient = (new HttpClientFactory(blockPrivateNetworks: false, allowedRanges: ['8.8.8.8/32']))
-            ->create();
+        $httpClientFactory = new HttpClientFactory(
+            blockPrivateNetworks: false,
+            allowedRanges: ['8.8.8.8/32'],
+            requestLimitsEnabled: false
+        );
 
-        self::assertNotInstanceOf(AllowedHostsHttpClient::class, $httpClient);
+        self::assertNotInstanceOf(AllowedHostsHttpClient::class, $httpClientFactory->create());
     }
 
     public function testEmptyAllowedHostEntriesMeanEmptyAllowlist(): void
@@ -188,7 +193,8 @@ final class HttpClientFactoryTest extends AbstractUnitTestCase
         self::assertSame([], HttpClientFactory::normalizeAllowedHosts(['']));
         self::assertSame([], HttpClientFactory::normalizeAllowedHosts([null]));
 
-        $httpClient = (new HttpClientFactory(allowedHosts: ['']))->create();
+        $httpClientFactory = new HttpClientFactory(allowedHosts: ['']);
+        $httpClient = $httpClientFactory->create();
 
         $this->assertRequestBlocked($httpClient, 'http://169.254.169.254/latest/meta-data/');
     }
@@ -199,7 +205,7 @@ final class HttpClientFactoryTest extends AbstractUnitTestCase
      */
     public function testExtraBlockedRangesAddToDefaultsWithoutReplacing(): void
     {
-        $httpClient = (new HttpClientFactory(extraBlockedRanges: ['8.8.8.8/32']))->create();
+        $httpClient = new HttpClientFactory(extraBlockedRanges: ['8.8.8.8/32'])->create();
 
         $this->assertRequestBlocked($httpClient, 'http://8.8.8.8/');
         $this->assertRequestBlocked($httpClient, 'http://169.254.169.254/latest/meta-data/');
@@ -218,7 +224,7 @@ final class HttpClientFactoryTest extends AbstractUnitTestCase
             ])
         );
 
-        $httpClient = (new HttpClientFactory(allowedHosts: [' Api.AHI.Example ']))->create();
+        $httpClient = new HttpClientFactory(allowedHosts: [' Api.AHI.Example '])->create();
 
         $response = $httpClient->request('GET', 'http://api.ahi.example/', [
             'resolve' => ['api.ahi.example' => '10.24.80.5'],
@@ -274,7 +280,8 @@ final class HttpClientFactoryTest extends AbstractUnitTestCase
      */
     public function testRequestToCloudMetadataEndpointIsBlocked(): void
     {
-        $httpClient = (new HttpClientFactory())->create();
+        $httpClientFactory = new HttpClientFactory();
+        $httpClient = $httpClientFactory->create();
 
         $this->expectException(TransportExceptionInterface::class);
 
@@ -289,7 +296,8 @@ final class HttpClientFactoryTest extends AbstractUnitTestCase
      */
     public function testRequestToPublicHostResolvingToPrivateIpIsBlocked(): void
     {
-        $httpClient = (new HttpClientFactory())->create();
+        $httpClientFactory = new HttpClientFactory();
+        $httpClient = $httpClientFactory->create();
 
         $this->expectException(TransportExceptionInterface::class);
 

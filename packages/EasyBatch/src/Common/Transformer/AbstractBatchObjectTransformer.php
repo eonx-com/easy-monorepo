@@ -7,6 +7,7 @@ use BackedEnum;
 use Carbon\Carbon;
 use DateTimeInterface;
 use EonX\EasyBatch\Common\Enum\BatchObjectStatus;
+use EonX\EasyBatch\Common\Exception\BatchObjectInvalidException;
 use EonX\EasyBatch\Common\ValueObject\AbstractBatchObject;
 use EonX\EasyUtils\Common\Helper\ErrorDetailsHelper;
 use RuntimeException;
@@ -15,7 +16,7 @@ use UnexpectedValueException;
 
 abstract class AbstractBatchObjectTransformer implements BatchObjectTransformerInterface
 {
-    private const DATE_TIMES = [
+    private const array DATE_TIMES = [
         'cancelled_at' => 'setCancelledAt',
         'created_at' => 'setCreatedAt',
         'finished_at' => 'setFinishedAt',
@@ -26,17 +27,20 @@ abstract class AbstractBatchObjectTransformer implements BatchObjectTransformerI
     public function __construct(
         private readonly string $class,
         private readonly string $dateTimeFormat,
-    ) {
-    }
+    ) {}
 
+    /**
+     * @throws \EonX\EasyBatch\Common\Exception\BatchObjectInvalidException
+     */
     public function instantiateForClass(?string $class = null): AbstractBatchObject
     {
         $class ??= $this->class;
-        $class = $this->fixFqcn($class);
-        /** @var \EonX\EasyBatch\Common\ValueObject\AbstractBatchObject $classInstance */
-        $classInstance = new $class();
 
-        return $classInstance;
+        if (\is_a($class, AbstractBatchObject::class, true) === false) {
+            throw new BatchObjectInvalidException(\sprintf('Class "%s" is not a batch object.', $class));
+        }
+
+        return new $class();
     }
 
     public function transformToArray(AbstractBatchObject $batchObject): array
@@ -48,7 +52,7 @@ abstract class AbstractBatchObjectTransformer implements BatchObjectTransformerI
     {
         $object = $this->instantiateForClass($data['class'] ?? null);
         $object
-            ->setApprovalRequired((bool)($data['requires_approval'] ?? 0))
+            ->setApprovalRequired((bool) ($data['requires_approval'] ?? 0))
             ->setName($data['name'] ?? null)
             ->setId($data['id'])
             ->setStatus(isset($data['status']) ? BatchObjectStatus::from($data['status']) : BatchObjectStatus::Pending);
@@ -64,7 +68,7 @@ abstract class AbstractBatchObjectTransformer implements BatchObjectTransformerI
         }
 
         if (isset($data['throwable'])) {
-            $throwableDetails = \json_decode((string)$data['throwable'], true);
+            $throwableDetails = \json_decode((string) $data['throwable'], true);
 
             if (\is_array($throwableDetails) === false) {
                 $throwableDetails = [];
@@ -74,7 +78,7 @@ abstract class AbstractBatchObjectTransformer implements BatchObjectTransformerI
         }
 
         if (isset($data['type'])) {
-            $object->setType((string)$data['type']);
+            $object->setType((string) $data['type']);
         }
 
         $this->hydrateBatchObject($object, $data);
@@ -102,24 +106,6 @@ abstract class AbstractBatchObjectTransformer implements BatchObjectTransformerI
         } catch (Throwable) {
             return Carbon::parse($dateTime, 'UTC');
         }
-    }
-
-    /**
-     * We need to fix the FQCN when migrating from EasyBatch < 6.0
-     *
-     * @deprecated Remove in 7.0
-     */
-    private function fixFqcn(string $class): string
-    {
-        if (\str_starts_with($class, 'EonX\EasyBatch\Objects\\')) {
-            $class = \str_replace(
-                'EonX\EasyBatch\Objects\\',
-                'EonX\EasyBatch\Common\ValueObject\\',
-                $class
-            );
-        }
-
-        return $class;
     }
 
     private function formatData(array $data): array

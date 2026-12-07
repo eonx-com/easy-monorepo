@@ -8,16 +8,19 @@ use EonX\EasyServerless\Bundle\EasyServerlessBundle;
 use EonX\EasyServerless\Tests\Stub\Kernel\FrameworkKernelStub;
 use EonX\EasyServerless\Tests\Unit\AbstractUnitTestCase;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
+use Symfony\Component\Cache\CacheBundle;
 use Symfony\Component\Cache\DependencyInjection\CachePoolPass;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
+use Symfony\Component\DependencyInjection\Compiler\ResettableServicePass;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
-use Symfony\Component\HttpKernel\DependencyInjection\ResettableServicePass;
+use Symfony\Component\DependencyInjection\Kernel\ServicesBundle;
+use Symfony\Component\HttpKernel\DependencyInjection\ResettableServicePass as HttpKernelResettableServicePass;
 
 final class PersistentSystemCacheCompilerPassTest extends AbstractUnitTestCase
 {
-    private const CACHE_ITEM_KEY = 'key';
+    private const string CACHE_ITEM_KEY = 'key';
 
-    private const PERSISTENT_CACHE_POOLS = [
+    private const array PERSISTENT_CACHE_POOLS = [
         'cache.app',
         'cache.app_alias_child',
         'cache.app_child',
@@ -28,7 +31,7 @@ final class PersistentSystemCacheCompilerPassTest extends AbstractUnitTestCase
         'cache.system_grandchild',
     ];
 
-    private const RESET_CACHE_POOLS = [
+    private const array RESET_CACHE_POOLS = [
         'cache.chain',
         'cache.standalone',
     ];
@@ -51,11 +54,7 @@ final class PersistentSystemCacheCompilerPassTest extends AbstractUnitTestCase
 
     protected function tearDown(): void
     {
-        if ($this->lambdaTaskRoot === false) {
-            \putenv('LAMBDA_TASK_ROOT');
-        } else {
-            \putenv('LAMBDA_TASK_ROOT=' . $this->lambdaTaskRoot);
-        }
+        \putenv($this->lambdaTaskRoot === false ? 'LAMBDA_TASK_ROOT' : 'LAMBDA_TASK_ROOT=' . $this->lambdaTaskRoot);
 
         if ($this->serverHadSamLocal) {
             $_SERVER['AWS_SAM_LOCAL'] = $this->serverSamLocal;
@@ -68,21 +67,35 @@ final class PersistentSystemCacheCompilerPassTest extends AbstractUnitTestCase
     {
         $container = new ContainerBuilder();
         $container->setParameter('kernel.debug', false);
-        // FrameworkBundle is registered first, as in applications
-        (new FrameworkBundle())->build($container);
+        // Since Symfony 8.1, FrameworkBundle requires ServicesBundle, which registers ResettableServicePass
+        if (\class_exists(ServicesBundle::class)) {
+            new ServicesBundle()
+                ->build($container);
+        }
+        // Since Symfony 8.2, FrameworkBundle requires CacheBundle, which registers CachePoolPass
+        if (\class_exists(CacheBundle::class)) {
+            new CacheBundle()
+                ->build($container);
+        }
+        // FrameworkBundle is registered before EasyServerlessBundle, as in applications
+        new FrameworkBundle()
+            ->build($container);
         $sut = new EasyServerlessBundle();
         // CachePoolPass adds the "kernel.reset" tags removed by the pass, and ResettableServicePass builds
         // "services_resetter" from the remaining ones
         $expectedPassOrder = [
             CachePoolPass::class,
             PersistentSystemCacheCompilerPass::class,
-            ResettableServicePass::class,
+            // Symfony 8.1 moved ResettableServicePass from HttpKernel to the DependencyInjection component
+            \class_exists(ResettableServicePass::class)
+                ? ResettableServicePass::class
+                : HttpKernelResettableServicePass::class,
         ];
 
         $sut->build($container);
 
         $passes = \array_map(
-            static fn (CompilerPassInterface $pass): string => $pass::class,
+            static fn(CompilerPassInterface $pass): string => $pass::class,
             $container
                 ->getCompilerPassConfig()
                 ->getBeforeOptimizationPasses()

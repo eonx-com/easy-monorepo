@@ -11,8 +11,7 @@ final readonly class ApiTokenDecoderFactoryStub implements ApiTokenDecoderFactor
 {
     public function __construct(
         private DecoderInterface|Throwable $decoder,
-    ) {
-    }
+    ) {}
 
     public function build(?string $decoder = null): DecoderInterface
     {
@@ -28,7 +27,5 @@ final readonly class ApiTokenDecoderFactoryStub implements ApiTokenDecoderFactor
         return $this->decoder;
     }
 
-    public function reset(): void
-    {
-    }
+    public function reset(): void {}
 }

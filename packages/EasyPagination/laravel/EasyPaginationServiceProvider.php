@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace EonX\EasyPagination\Laravel;
 
 use EonX\EasyPagination\Laravel\Listeners\PaginationFromRequestListener;
-use EonX\EasyPagination\Laravel\Middleware\PaginationFromRequestMiddleware;
 use EonX\EasyPagination\Pagination\PaginationInterface;
 use EonX\EasyPagination\Provider\PaginationConfigProvider;
 use EonX\EasyPagination\Provider\PaginationProvider;
@@ -12,7 +11,6 @@ use EonX\EasyPagination\Provider\PaginationProviderInterface;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Routing\Events\RouteMatched;
 use Illuminate\Support\ServiceProvider;
-use Laravel\Lumen\Application as LumenApplication;
 
 final class EasyPaginationServiceProvider extends ServiceProvider
 {
@@ -39,29 +37,13 @@ final class EasyPaginationServiceProvider extends ServiceProvider
      */
     private function registerDefaultResolver(): void
     {
-        // "user_default_resolver" is a misspelled key read before, still honoured for apps that set it
-        if (\config('easy-pagination.use_default_resolver', true) === false
-            || \config('easy-pagination.user_default_resolver', true) === false) {
+        if (\config('easy-pagination.use_default_resolver', true) === false) {
             return;
         }
 
-        // Lumen
-        if ($this->app instanceof LumenApplication) {
-            $this->app->singleton(
-                PaginationFromRequestMiddleware::class,
-                static fn (Container $app): PaginationFromRequestMiddleware => new PaginationFromRequestMiddleware(
-                    $app->make(PaginationProviderInterface::class)
-                )
-            );
-            $this->app->middleware([PaginationFromRequestMiddleware::class]);
-
-            return;
-        }
-
-        // Laravel
         $this->app->singleton(
             PaginationFromRequestListener::class,
-            static fn (Container $app): PaginationFromRequestListener => new PaginationFromRequestListener(
+            static fn(Container $app): PaginationFromRequestListener => new PaginationFromRequestListener(
                 $app->make(PaginationProviderInterface::class)
             )
         );
@@ -77,10 +59,10 @@ final class EasyPaginationServiceProvider extends ServiceProvider
                 $perPageMax = \config('easy-pagination.pagination.per_page_max');
                 $paginationConfigProvider = new PaginationConfigProvider(
                     \config('easy-pagination.pagination.page_attribute'),
-                    (int)\config('easy-pagination.pagination.page_default'),
+                    (int) \config('easy-pagination.pagination.page_default'),
                     \config('easy-pagination.pagination.per_page_attribute'),
-                    (int)\config('easy-pagination.pagination.per_page_default'),
-                    $perPageMax === null || $perPageMax === '' ? null : (int)$perPageMax
+                    (int) \config('easy-pagination.pagination.per_page_default'),
+                    $perPageMax === null || $perPageMax === '' ? null : (int) $perPageMax
                 );
 
                 return new PaginationProvider($paginationConfigProvider);
@@ -89,7 +71,7 @@ final class EasyPaginationServiceProvider extends ServiceProvider
 
         $this->app->singleton(
             PaginationInterface::class,
-            static fn (Container $app): PaginationInterface => $app->make(PaginationProviderInterface::class)
+            static fn(Container $app): PaginationInterface => $app->make(PaginationProviderInterface::class)
                 ->getPagination()
         );
     }

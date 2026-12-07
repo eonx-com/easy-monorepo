@@ -30,9 +30,7 @@ use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Foundation\Http\Kernel as FoundationHttpKernel;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\ServiceProvider;
-use Laravel\Lumen\Application as LumenApplication;
 use Psr\Log\LoggerInterface;
-use ReflectionProperty;
 
 final class EasyServerlessServiceProvider extends ServiceProvider
 {
@@ -56,14 +54,14 @@ final class EasyServerlessServiceProvider extends ServiceProvider
         $this->registerHealth();
         $this->registerSnapStart();
 
-        if (\class_exists(PaginationInterface::class)) {
+        if (\interface_exists(PaginationInterface::class)) {
             $this->registerPagination();
         }
 
         $this->app->bind(SqsHandler::class, static function (Container $app): SqsHandler {
             $config = $app->make('config');
             $connectionName = $config->get('queue.default', 'sqs');
-            $getQueueConfig = static fn (string $name, mixed $default): mixed
+            $getQueueConfig = static fn(string $name, mixed $default): mixed
                 => $config->get(
                     \sprintf('queue.connections.%s.%s', $connectionName, $name),
                     $default
@@ -108,14 +106,15 @@ final class EasyServerlessServiceProvider extends ServiceProvider
         // it requires Monolog 3 so fallback to the application logger when not installed
         $this->app->singleton(
             ConfigServiceId::AppMetricLogger->value,
-            static fn (Container $app): LoggerInterface => AppMetricLoggerFactory::isSupported()
-                ? (new AppMetricLoggerFactory())->create()
+            static fn(Container $app): LoggerInterface => AppMetricLoggerFactory::isSupported()
+                ? new AppMetricLoggerFactory()
+                    ->create()
                 : $app->make(LoggerInterface::class)
         );
 
         $this->app->singleton(
             AppMetricClientInterface::class,
-            static fn (Container $app): AppMetricClientInterface => new AppMetricClient(
+            static fn(Container $app): AppMetricClientInterface => new AppMetricClient(
                 $app->make(ConfigServiceId::AppMetricLogger->value),
                 \config('easy-serverless.app_metric.namespace')
             )
@@ -135,24 +134,6 @@ final class EasyServerlessServiceProvider extends ServiceProvider
                     RootSpanHelper::addPhpRuntimeInfo();
                 }
             );
-
-        if ($this->app instanceof LumenApplication) {
-            // Lumen does not dispatch CommandStarting in console, and the CLI root span covers the whole process
-            if ($this->app->runningInConsole()) {
-                RootSpanHelper::addPhpRuntimeInfo();
-            }
-
-            // Run before global middleware that could return early, Lumen has no API to prepend middleware
-            $middlewareProperty = new ReflectionProperty(LumenApplication::class, 'middleware');
-            /** @var array<int, string> $globalMiddleware */
-            $globalMiddleware = $middlewareProperty->getValue($this->app);
-
-            if (\in_array(PhpRuntimeInfoMiddleware::class, $globalMiddleware, true) === false) {
-                $middlewareProperty->setValue($this->app, [PhpRuntimeInfoMiddleware::class, ...$globalMiddleware]);
-            }
-
-            return;
-        }
 
         // Avoids building the HTTP kernel in console commands and queue workers
         $this->callAfterResolving(HttpKernel::class, static function (HttpKernel $httpKernel): void {
@@ -178,7 +159,7 @@ final class EasyServerlessServiceProvider extends ServiceProvider
         // Aggregated Checker
         $this->app->singleton(
             AggregatedHealthChecker::class,
-            static fn (Container $app): AggregatedHealthChecker => new AggregatedHealthChecker(
+            static fn(Container $app): AggregatedHealthChecker => new AggregatedHealthChecker(
                 $app->tagged(ConfigTag::HealthChecker->value),
                 $app->make(LoggerInterface::class)
             )
@@ -192,7 +173,7 @@ final class EasyServerlessServiceProvider extends ServiceProvider
     {
         $this->app->singleton(
             PaginationInterface::class,
-            static fn (Container $app): PaginationInterface => new StatelessPagination(
+            static fn(Container $app): PaginationInterface => new StatelessPagination(
                 $app->make(PaginationProviderInterface::class)
             )
         );

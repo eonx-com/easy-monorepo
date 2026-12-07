@@ -5,23 +5,12 @@ namespace EonX\EasyPagination\Tests\Unit\Laravel;
 
 use EonX\EasyPagination\Laravel\EasyPaginationServiceProvider;
 use EonX\EasyPagination\Tests\Unit\AbstractUnitTestCase;
-use Laravel\Lumen\Application;
+use Illuminate\Config\Repository as ConfigRepository;
+use Illuminate\Foundation\Application;
 
 abstract class AbstractLaravelTestCase extends AbstractUnitTestCase
 {
     private ?Application $app = null;
-
-    protected function tearDown(): void
-    {
-        if ($this->app !== null) {
-            // Lumen application registers its own error and exception handlers on construction
-            \restore_error_handler();
-            \restore_exception_handler();
-            $this->app = null;
-        }
-
-        parent::tearDown();
-    }
 
     /**
      * @param class-string $concrete
@@ -39,6 +28,7 @@ abstract class AbstractLaravelTestCase extends AbstractUnitTestCase
         }
 
         $this->app = $this->createApplication($pretendInConsole);
+        $this->app->instance('config', new ConfigRepository());
 
         if ($config !== null) {
             $this->app->make('config')
@@ -52,7 +42,7 @@ abstract class AbstractLaravelTestCase extends AbstractUnitTestCase
 
     private function createApplication(?bool $pretendInConsole = null): Application
     {
-        return new class(__DIR__, $pretendInConsole) extends Application {
+        return new class (__DIR__, $pretendInConsole) extends Application {
             public function __construct(
                 ?string $basePath = null,
                 private readonly ?bool $runningInConsole = null,

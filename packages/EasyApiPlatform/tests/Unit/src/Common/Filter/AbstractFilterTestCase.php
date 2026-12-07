@@ -64,13 +64,11 @@ abstract class AbstractFilterTestCase extends AbstractUnitTestCase
         ?callable $filterFactory = null,
         ?string $resourceClass = null,
     ): void {
-        if ($filterFactory === null) {
-            $filterFactory = function (ManagerRegistry $managerRegistry, ?array $properties = null): FilterInterface {
-                $filterClass = $this->filterClass;
+        $filterFactory ??= function (ManagerRegistry $managerRegistry, ?array $properties = null): FilterInterface {
+            $filterClass = $this->filterClass;
 
-                return new $filterClass($managerRegistry, null, $properties);
-            };
-        }
+            return new $filterClass($managerRegistry, null, $properties);
+        };
 
         $repository = $this->repository;
         if ($resourceClass !== null) {
@@ -98,14 +96,14 @@ abstract class AbstractFilterTestCase extends AbstractUnitTestCase
 
         self::assertCount(
             $queryBuilder->getQuery()
-->getParameters()
-->count(),
+                ->getParameters()
+                ->count(),
             $expectedParameters,
             'Please assert query parameters.'
         );
 
         foreach ($expectedParameters as $parameterName => $expectedParameterValue) {
-            /** @var \Doctrine\ORM\Query\Parameter $queryParameter */
+            /** @var \Doctrine\ORM\Query\Parameter|null $queryParameter */
             $queryParameter = $queryBuilder->getQuery()
                 ->getParameter($parameterName);
 

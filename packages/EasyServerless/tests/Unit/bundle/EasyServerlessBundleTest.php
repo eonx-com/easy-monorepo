@@ -15,11 +15,13 @@ use EonX\EasyServerless\Aws\Warmer\SymfonyHttpHandlerWarmer;
 use EonX\EasyServerless\Bundle\Enum\BundleParam;
 use EonX\EasyServerless\Bundle\Enum\ConfigParam;
 use EonX\EasyServerless\Bundle\Enum\ConfigServiceId;
-use EonX\EasyServerless\Bundle\Loader\HealthCheckRouteLoader;
 use EonX\EasyServerless\Datadog\Listener\PhpRuntimeInfoListener;
+use EonX\EasyServerless\Datadog\Tracer\EnvelopeTracer;
 use EonX\EasyServerless\Doctrine\Warmer\ConnectionsWarmer;
 use EonX\EasyServerless\Doctrine\Warmer\EntityMetadataWarmer;
+use EonX\EasyServerless\Health\Loader\HealthCheckRouteLoader;
 use EonX\EasyServerless\Messenger\Listener\ResetServicesListener;
+use EonX\EasyServerless\Messenger\SqsHandler\SqsHandler;
 use EonX\EasyServerless\Monolog\Processor\PhpSourceProcessor;
 use EonX\EasyServerless\Routing\Warmer\RouteCollectionWarmer;
 use EonX\EasyServerless\SnapStart\Subscriber\SnapStartLifecycleSubscriber;
@@ -79,7 +81,7 @@ final class EasyServerlessBundleTest extends AbstractSymfonyTestCase
         self::assertNotSame($container->get('logger'), $appMetricLogger);
         self::assertSame(
             $appMetricLogger,
-            (new ReflectionProperty(AppMetricClient::class, 'logger'))->getValue($appMetricClient)
+            new ReflectionProperty(AppMetricClient::class, 'logger')->getValue($appMetricClient)
         );
     }
 
@@ -94,7 +96,7 @@ final class EasyServerlessBundleTest extends AbstractSymfonyTestCase
         self::assertInstanceOf(NullLogger::class, $appMetricLogger);
         self::assertSame(
             $appMetricLogger,
-            (new ReflectionProperty(AppMetricClient::class, 'logger'))
+            new ReflectionProperty(AppMetricClient::class, 'logger')
                 ->getValue($container->get(AppMetricClientInterface::class))
         );
     }
@@ -168,6 +170,20 @@ final class EasyServerlessBundleTest extends AbstractSymfonyTestCase
         );
     }
 
+    public function testDisableDatadogRemovesEnvelopeTracerFromSqsHandler(): void
+    {
+        $container = $this->getKernel(
+            configs: [__DIR__ . '/../../Fixture/config/datadog_disabled.php'],
+            bundles: [new BrefMessengerBundle()]
+        )->getContainer();
+        /** @var \EonX\EasyServerless\Messenger\SqsHandler\SqsHandler $sqsHandler */
+        $sqsHandler = $container->get(SqsHandler::class);
+
+        $envelopeTracer = new ReflectionProperty(SqsHandler::class, 'envelopeTracer')->getValue($sqsHandler);
+
+        self::assertNull($envelopeTracer);
+    }
+
     public function testDisableDatadogSucceeds(): void
     {
         $container = $this->getKernel(
@@ -175,6 +191,7 @@ final class EasyServerlessBundleTest extends AbstractSymfonyTestCase
         )->getContainer();
 
         self::assertFalse($container->has(PhpRuntimeInfoListener::class));
+        self::assertFalse($container->has(EnvelopeTracer::class));
     }
 
     public function testDisableMonologSucceeds(): void
@@ -212,6 +229,7 @@ final class EasyServerlessBundleTest extends AbstractSymfonyTestCase
 
         self::assertTrue($container->has(PhpSourceProcessor::class));
         self::assertTrue($container->has(PhpRuntimeInfoListener::class));
+        self::assertTrue($container->has(EnvelopeTracer::class));
         self::assertTrue($container->hasParameter(ConfigParam::AssetsSeparateDomainEnabled->value));
     }
 
@@ -454,5 +472,18 @@ final class EasyServerlessBundleTest extends AbstractSymfonyTestCase
             ->context['warmers'];
         self::assertSame($expectedWarmerClasses, \array_keys($warmerDurations));
         self::assertFileExists($this->markerPath);
+    }
+
+    public function testSqsHandlerUsesEnvelopeTracerByDefault(): void
+    {
+        $container = $this->getKernel(
+            bundles: [new BrefMessengerBundle()]
+        )->getContainer();
+        /** @var \EonX\EasyServerless\Messenger\SqsHandler\SqsHandler $sqsHandler */
+        $sqsHandler = $container->get(SqsHandler::class);
+
+        $envelopeTracer = new ReflectionProperty(SqsHandler::class, 'envelopeTracer')->getValue($sqsHandler);
+
+        self::assertInstanceOf(EnvelopeTracer::class, $envelopeTracer);
     }
 }

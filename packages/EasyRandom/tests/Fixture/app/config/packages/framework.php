@@ -3,12 +3,12 @@ declare(strict_types=1);
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-use Symfony\Config\FrameworkConfig;
-
-return static function (FrameworkConfig $frameworkConfig): void {
-    $frameworkConfig
-        ->test(true);
-
-    $frameworkConfig->uid()
-        ->defaultUuidVersion(7);
-};
+return App::config([
+    'framework' => [
+        'validation' => true,
+        'test' => true,
+        'uid' => [
+            'default_uuid_version' => 7,
+        ],
+    ],
+]);

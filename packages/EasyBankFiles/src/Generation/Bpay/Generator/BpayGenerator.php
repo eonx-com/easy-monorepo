@@ -18,7 +18,7 @@ final class BpayGenerator extends AbstractGenerator
      */
     public function __construct(
         private readonly Header $header,
-        private array $transactions,
+        private readonly array $transactions,
         private readonly ?Trailer $trailer = null,
     ) {
         if (\count($transactions) === 0) {
@@ -51,7 +51,7 @@ final class BpayGenerator extends AbstractGenerator
             }
 
             $objects[] = $transaction;
-            $totalAmount += (int)$transaction->getAmount();
+            $totalAmount += (int) $transaction->getAmount();
         }
 
         $objects[] = $this->trailer ?? $this->createTrailer(\count($objects) - 1, $totalAmount);

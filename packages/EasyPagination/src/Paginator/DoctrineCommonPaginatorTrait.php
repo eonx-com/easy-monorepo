@@ -7,12 +7,10 @@ use BackedEnum;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
-use Doctrine\DBAL\Platforms\SqlitePlatform;
 use Doctrine\DBAL\Query\QueryBuilder as DbalQueryBuilder;
 use Doctrine\ORM\Query\Parser;
 use Doctrine\ORM\QueryBuilder as OrmQueryBuilder;
-
-use function Symfony\Component\String\u;
+use Symfony\Component\String\UnicodeString;
 
 trait DoctrineCommonPaginatorTrait
 {
@@ -68,8 +66,8 @@ trait DoctrineCommonPaginatorTrait
         if ($this->isLargeDatasetEnabled()) {
             $approximateTotalItems = $this->getTotalItemsForLargeDataset($queryBuilder);
 
-            if ($approximateTotalItems !== null &&
-                $approximateTotalItems > $this->getLargeDatasetPaginationPreciseResultsLimit()
+            if ($approximateTotalItems !== null
+                && $approximateTotalItems > $this->getLargeDatasetPaginationPreciseResultsLimit()
             ) {
                 return $this->totalItems = $approximateTotalItems;
             }
@@ -86,7 +84,7 @@ trait DoctrineCommonPaginatorTrait
 
         $results = $this->fetchResults($queryBuilder);
 
-        return $this->totalItems = (int)($results[0][$countAlias] ?? 0);
+        return $this->totalItems = (int) ($results[0][$countAlias] ?? 0);
     }
 
     /**
@@ -100,7 +98,7 @@ trait DoctrineCommonPaginatorTrait
 
         if ($select !== null) {
             $select = \is_array($select) ? $select : [$select];
-            $queryBuilder->select(...$select);
+            $queryBuilder->select(...\array_values($select));
         }
 
         // Common and GetItems criteria are applied regardless of fetching method
@@ -140,16 +138,15 @@ trait DoctrineCommonPaginatorTrait
 
         // Filter records on their primary keys. DBAL puts the values of in() into the SQL as they are, so the keys
         // are bound: a stored key could otherwise inject SQL, and a non-numeric key (e.g. UUID) breaks the query
-        if ($queryBuilder instanceof DbalQueryBuilder) {
-            $isIntegerKeys = \array_filter($primaryKeys, \is_int(...)) === $primaryKeys;
-            $primaryKeysParameter = $queryBuilder->createNamedParameter(
+        $isIntegerKeys = \array_filter($primaryKeys, \is_int(...)) === $primaryKeys;
+        $inValues = $queryBuilder instanceof DbalQueryBuilder
+            ? $queryBuilder->createNamedParameter(
                 $isIntegerKeys ? $primaryKeys : \array_map(\strval(...), $primaryKeys),
                 $isIntegerKeys ? ArrayParameterType::INTEGER : ArrayParameterType::STRING
-            );
-            $queryBuilder->andWhere($queryBuilder->expr()->in($select, $primaryKeysParameter));
-        } else {
-            $queryBuilder->andWhere($queryBuilder->expr()->in($select, \array_map(\strval(...), $primaryKeys)));
-        }
+            )
+            : \array_map(\strval(...), $primaryKeys);
+
+        $queryBuilder->andWhere($queryBuilder->expr()->in($select, $inValues));
 
         return $this->fetchResults($queryBuilder);
     }
@@ -172,9 +169,13 @@ trait DoctrineCommonPaginatorTrait
     {
         $connection = $this->getConnection();
         $platform = $connection->getDatabasePlatform();
+        // @todo Remove this compatibility layer when Doctrine DBAL 3 support is dropped
+        $sqlitePlatformClass = \class_exists('Doctrine\\DBAL\\Platforms\\SQLitePlatform')
+            ? 'Doctrine\\DBAL\\Platforms\\SQLitePlatform'
+            : 'Doctrine\\DBAL\\Platforms\\SqlitePlatform';
 
         if ($platform instanceof PostgreSQLPlatform === false
-            && $platform instanceof SqlitePlatform === false) {
+            && $platform instanceof $sqlitePlatformClass === false) {
             return null;
         }
 
@@ -196,7 +197,8 @@ trait DoctrineCommonPaginatorTrait
                 $paramTypesMap[$param->getName()] = $param->getType();
             }
 
-            $paramMappings = (new Parser($query))->parse()
+            $paramMappings = new Parser($query)
+                ->parse()
                 ->getParameterMappings();
             foreach ($paramMappings as $paramName => $positions) {
                 if (\array_key_exists($paramName, $parametersMap) === false) {
@@ -233,7 +235,7 @@ trait DoctrineCommonPaginatorTrait
         if ($platform instanceof PostgreSQLPlatform) {
             $sql = \sprintf('EXPLAIN %s', $sql);
         }
-        if ($platform instanceof SqlitePlatform) {
+        if ($platform instanceof $sqlitePlatformClass) {
             $sql = \sprintf('EXPLAIN QUERY PLAN %s', $sql);
         }
 
@@ -243,10 +245,10 @@ trait DoctrineCommonPaginatorTrait
         if (\is_array($result) && isset($result['QUERY PLAN'])) {
             /** @var string $queryPlan */
             $queryPlan = $result['QUERY PLAN'];
-            $matches = u($queryPlan)
+            $matches = new UnicodeString($queryPlan)
                 ->match('/rows=(\d+)/');
 
-            return isset($matches[1]) ? (int)$matches[1] : null;
+            return isset($matches[1]) ? (int) $matches[1] : null;
         }
 
         return null;

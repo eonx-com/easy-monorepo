@@ -21,7 +21,8 @@ final class RegisterTraceableErrorHandlerStubCompilerPassTest extends AbstractUn
         $container->setDefinition(ErrorHandlerInterface::class, new Definition(stdClass::class));
         $container->setDefinition(TraceableErrorHandlerInterface::class, new Definition(stdClass::class));
 
-        (new RegisterTraceableErrorHandlerStubCompilerPass())->process($container);
+        $compilerPass = new RegisterTraceableErrorHandlerStubCompilerPass();
+        $compilerPass->process($container);
 
         self::assertSame(
             stdClass::class,
@@ -37,7 +38,8 @@ final class RegisterTraceableErrorHandlerStubCompilerPassTest extends AbstractUn
     {
         $container = new ContainerBuilder();
 
-        (new RegisterTraceableErrorHandlerStubCompilerPass())->process($container);
+        $compilerPass = new RegisterTraceableErrorHandlerStubCompilerPass();
+        $compilerPass->process($container);
 
         self::assertFalse($container->has(TraceableErrorHandlerInterface::class));
         self::assertFalse($container->has(TraceableErrorHandlerStub::class));
@@ -48,7 +50,8 @@ final class RegisterTraceableErrorHandlerStubCompilerPassTest extends AbstractUn
         $container = new ContainerBuilder();
         $container->setDefinition(ErrorHandlerInterface::class, new Definition(stdClass::class));
 
-        (new RegisterTraceableErrorHandlerStubCompilerPass())->process($container);
+        $compilerPass = new RegisterTraceableErrorHandlerStubCompilerPass();
+        $compilerPass->process($container);
 
         $traceableErrorHandlerDefinition = $container->getDefinition(TraceableErrorHandlerInterface::class);
         self::assertSame(TraceableErrorHandler::class, $traceableErrorHandlerDefinition->getClass());

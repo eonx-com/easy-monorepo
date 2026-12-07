@@ -18,22 +18,26 @@ use Symfony\Component\Console\Application;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 use Symfony\Component\Runtime\RunnerInterface;
 use Symfony\Component\Runtime\SymfonyRuntime;
-
-use function Symfony\Component\String\u;
+use Symfony\Component\String\UnicodeString;
 
 final class EasySwooleRuntime extends SymfonyRuntime
 {
-    private const APP_RUNTIME_MODE = 'APP_RUNTIME_MODE';
+    private const string APP_RUNTIME_MODE = 'APP_RUNTIME_MODE';
 
-    private const HTTP_RUNTIME_MODE = 'web=1&worker=1';
+    private const string HTTP_RUNTIME_MODE = 'web=1&worker=1';
 
-    public function __construct(?array $options = null)
+    public function __construct(array $options = [])
     {
         // If dotenv_path is not set, set it to "envs/$env.env" if file exists
         if (isset($options['dotenv_path']) === false && isset($options['project_dir'])) {
-            $envKey = $options['env_var_name'] ??= 'APP_ENV';
-            $env = $options['env'] ??= $_SERVER[$envKey] ?? $_ENV[$envKey] ?? 'local';
-            $envPath = \sprintf('envs/%s.env', \strtolower((string)$env));
+            $envKey = $options['env_var_name'] ?? 'APP_ENV';
+            $options['env_var_name'] = $envKey;
+
+            /** @var string $env */
+            $env = $options['env'] ?? $_SERVER[$envKey] ?? $_ENV[$envKey] ?? 'local';
+            $options['env'] = $env;
+
+            $envPath = \sprintf('envs/%s.env', \strtolower($env));
             $fullEnvPath = \sprintf('%s/%s', $options['project_dir'], $envPath);
 
             if (\is_file($fullEnvPath) && \is_readable($fullEnvPath)) {
@@ -41,7 +45,7 @@ final class EasySwooleRuntime extends SymfonyRuntime
             }
         }
 
-        parent::__construct($options ?? []);
+        parent::__construct($options);
     }
 
     /**
@@ -142,8 +146,9 @@ final class EasySwooleRuntime extends SymfonyRuntime
         $reflection = new ReflectionClass(Constant::class);
         $constants = $reflection->getConstants();
 
+        /** @var array-key $constantValue */
         foreach ($constants as $constant => $constantValue) {
-            $constantName = u($constant);
+            $constantName = new UnicodeString($constant);
 
             if ($constantName->startsWith('OPTION_')) {
                 $constantName = $constantName

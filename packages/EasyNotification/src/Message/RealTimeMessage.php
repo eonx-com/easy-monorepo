@@ -6,9 +6,11 @@ namespace EonX\EasyNotification\Message;
 use EonX\EasyNotification\Enum\MessageType;
 use EonX\EasyNotification\Exception\InvalidRealTimeMessageTypeException;
 
-final class RealTimeMessage extends AbstractMessage
+final class RealTimeMessage extends AbstractMessage implements IdempotencyKeyAwareMessageInterface
 {
-    private const REAL_TIME_TYPES = [MessageType::Flash, MessageType::RealTime];
+    use IdempotencyKeyAwareMessageTrait;
+
+    private const array REAL_TIME_TYPES = [MessageType::Flash, MessageType::RealTime];
 
     /**
      * @var string[]
@@ -67,7 +69,7 @@ final class RealTimeMessage extends AbstractMessage
                 $type->name,
                 \implode(
                     '", "',
-                    \array_map(static fn (MessageType $type): string => $type->name, self::REAL_TIME_TYPES)
+                    \array_map(static fn(MessageType $type): string => $type->name, self::REAL_TIME_TYPES)
                 )
             ));
         }

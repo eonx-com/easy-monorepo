@@ -18,7 +18,6 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Query\Expr\Join;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
-use EonX\EasyApiPlatform\Common\IriConverter\IriConverterTrait;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\PropertyAccess\PropertyAccess;
 use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
@@ -46,12 +45,11 @@ use Symfony\Component\Uid\Uuid;
  */
 final class AdvancedSearchFilter extends AbstractFilter implements SearchFilterInterface
 {
-    use IriConverterTrait;
     use SearchFilterTrait;
 
-    public const DOCTRINE_INTEGER_TYPE = Types::INTEGER;
+    public const string DOCTRINE_INTEGER_TYPE = Types::INTEGER;
 
-    private const DOCTRINE_UUID_TYPE = 'uuid';
+    private const string DOCTRINE_UUID_TYPE = 'uuid';
 
     /**
      * @param string[] $iriFields
@@ -77,10 +75,8 @@ final class AdvancedSearchFilter extends AbstractFilter implements SearchFilterI
     {
         $description = [];
 
-        $properties = $this->getProperties();
-        if ($properties === null) {
-            $properties = \array_fill_keys($this->getClassMetadata($resourceClass)->getFieldNames(), null);
-        }
+        $properties = $this->properties;
+        $properties ??= \array_fill_keys($this->getClassMetadata($resourceClass)->getFieldNames(), null);
 
         foreach ($properties as $property => $strategy) {
             $filterParameter = $property;
@@ -94,13 +90,13 @@ final class AdvancedSearchFilter extends AbstractFilter implements SearchFilterI
                 continue;
             }
 
+            $field = $property;
+            $metadata = $this->getClassMetadata($resourceClass);
+
             if ($this->isPropertyNested($property, $resourceClass)) {
                 $propertyParts = $this->splitPropertyParts($property, $resourceClass);
                 $field = $propertyParts['field'];
                 $metadata = $this->getNestedMetadata($resourceClass, $propertyParts['associations']);
-            } else {
-                $field = $property;
-                $metadata = $this->getClassMetadata($resourceClass);
             }
 
             $propertyName = $this->normalizePropertyName($property);
@@ -123,7 +119,11 @@ final class AdvancedSearchFilter extends AbstractFilter implements SearchFilterI
                         'type' => $typeOfField,
                     ];
                 }
-            } elseif ($metadata->hasAssociation($field)) {
+
+                continue;
+            }
+
+            if ($metadata->hasAssociation($field)) {
                 $filterParameterNames = [
                     $filterParameterName,
                     $filterParameterName . '[]',
@@ -146,6 +146,8 @@ final class AdvancedSearchFilter extends AbstractFilter implements SearchFilterI
 
     /**
      * Adds where clause according to the strategy.
+     *
+     * @param array<string>|string $values
      *
      * @throws \ApiPlatform\Metadata\Exception\InvalidArgumentException If strategy does not exist
      */
@@ -177,40 +179,41 @@ final class AdvancedSearchFilter extends AbstractFilter implements SearchFilterI
 
             $queryBuilder
                 ->andWhere($queryBuilder->expr()->in($wrapCase($aliasedField), $valueParameter))
-                ->setParameter($valueParameter, $caseSensitive ? $values : \array_map('strtolower', $values));
+                ->setParameter($valueParameter, $caseSensitive ? $values : \array_map(\strtolower(...), $values));
 
             return;
         }
 
         $ors = [];
         $parameters = [];
+        /** @var scalar $value */
         foreach ($values as $key => $value) {
             $keyValueParameter = \sprintf('%s_%s', $valueParameter, $key);
-            $parameters[] = [$caseSensitive ? $value : \strtolower((string)$value), $keyValueParameter];
+            $parameters[] = [$caseSensitive ? $value : \strtolower((string) $value), $keyValueParameter];
 
             $ors[] = match ($strategy) {
                 self::STRATEGY_PARTIAL => $queryBuilder->expr()->like(
                     $wrapCase($aliasedField),
-                    $wrapCase((string)$queryBuilder->expr()->concat("'%'", $keyValueParameter, "'%'"))
+                    $wrapCase((string) $queryBuilder->expr()->concat("'%'", $keyValueParameter, "'%'"))
                 ),
                 self::STRATEGY_START => $queryBuilder->expr()->like(
                     $wrapCase($aliasedField),
-                    $wrapCase((string)$queryBuilder->expr()->concat($keyValueParameter, "'%'"))
+                    $wrapCase((string) $queryBuilder->expr()->concat($keyValueParameter, "'%'"))
                 ),
                 self::STRATEGY_END => $queryBuilder->expr()->like(
                     $wrapCase($aliasedField),
-                    $wrapCase((string)$queryBuilder->expr()->concat("'%'", $keyValueParameter))
+                    $wrapCase((string) $queryBuilder->expr()->concat("'%'", $keyValueParameter))
                 ),
                 self::STRATEGY_WORD_START => $queryBuilder->expr()->orX(
                     $queryBuilder->expr()
                         ->like(
                             $wrapCase($aliasedField),
-                            $wrapCase((string)$queryBuilder->expr()->concat($keyValueParameter, "'%'"))
+                            $wrapCase((string) $queryBuilder->expr()->concat($keyValueParameter, "'%'"))
                         ),
                     $queryBuilder->expr()
                         ->like(
                             $wrapCase($aliasedField),
-                            $wrapCase((string)$queryBuilder->expr()->concat("'% '", $keyValueParameter, "'%'"))
+                            $wrapCase((string) $queryBuilder->expr()->concat("'% '", $keyValueParameter, "'%'"))
                         )
                 ),
                 default => throw new InvalidArgumentException(\sprintf('strategy %s does not exist.', $strategy)),
@@ -252,7 +255,7 @@ final class AdvancedSearchFilter extends AbstractFilter implements SearchFilterI
     ): void {
         $filterParameter = $property;
         if (isset($this->properties[$filterParameter]) && \is_array($this->properties[$filterParameter])) {
-            $property = (string)\array_keys($this->properties[$filterParameter])[0];
+            $property = (string) \array_keys($this->properties[$filterParameter])[0];
             $strategy = \array_values($this->properties[$filterParameter])[0];
         }
 
@@ -266,7 +269,7 @@ final class AdvancedSearchFilter extends AbstractFilter implements SearchFilterI
             ) {
                 $filterParameter = $possibleFilterParameter;
 
-                $property = (string)\array_keys($this->properties[$filterParameter])[0];
+                $property = (string) \array_keys($this->properties[$filterParameter])[0];
                 $strategy = \array_values($this->properties[$filterParameter])[0];
 
                 $value = $value[$valueKey];
@@ -274,9 +277,9 @@ final class AdvancedSearchFilter extends AbstractFilter implements SearchFilterI
         }
 
         if (
-            $value === null ||
-            $this->isPropertyEnabled($filterParameter, $resourceClass) === false ||
-            $this->isPropertyMapped($property, $resourceClass, true) === false
+            $value === null
+            || $this->isPropertyEnabled($filterParameter, $resourceClass) === false
+            || $this->isPropertyMapped($property, $resourceClass, true) === false
         ) {
             return;
         }
@@ -284,7 +287,8 @@ final class AdvancedSearchFilter extends AbstractFilter implements SearchFilterI
         $alias = $queryBuilder->getRootAliases()[0];
         $field = $property;
 
-        $values = $this->normalizeValues((array)$value, $property);
+        /** @var list<string>|null $values */
+        $values = $this->normalizeValues((array) $value, $property);
         if ($values === null) {
             return;
         }
@@ -305,8 +309,8 @@ final class AdvancedSearchFilter extends AbstractFilter implements SearchFilterI
         $strategy ??= $this->properties[$filterParameter] ?? self::STRATEGY_EXACT;
 
         // Prefixing the strategy with i makes it case-insensitive
-        if (\str_starts_with((string)$strategy, 'i')) {
-            $strategy = \substr((string)$strategy, 1);
+        if (\str_starts_with((string) $strategy, 'i')) {
+            $strategy = \substr((string) $strategy, 1);
             $caseSensitive = false;
         }
 
@@ -353,7 +357,7 @@ final class AdvancedSearchFilter extends AbstractFilter implements SearchFilterI
         $associationFieldIdentifier = $associationMetadata->getIdentifierFieldNames()[0];
         $doctrineTypeField = $this->getDoctrineFieldType($associationFieldIdentifier, $associationResourceClass);
 
-        $values = \array_map(function ($value) use ($associationFieldIdentifier, $doctrineTypeField) {
+        $values = \array_map(function (string $value) use ($associationFieldIdentifier, $doctrineTypeField): string {
             if (\is_numeric($value)) {
                 return $value;
             }
@@ -366,7 +370,10 @@ final class AdvancedSearchFilter extends AbstractFilter implements SearchFilterI
                 $item = $this->getIriConverter()
                     ->getResourceFromIri($value, ['fetch_data' => false]);
 
-                return $this->propertyAccessor->getValue($item, $associationFieldIdentifier);
+                /** @var \Stringable|int|string|null $propertyValue */
+                $propertyValue = $this->propertyAccessor->getValue($item, $associationFieldIdentifier);
+
+                return (string) $propertyValue;
             } catch (InvalidArgumentException) {
                 /*
                  * Can we do better? This is not the ApiResource the call was made on,
@@ -381,7 +388,8 @@ final class AdvancedSearchFilter extends AbstractFilter implements SearchFilterI
                         )),
                     ]);
 
-                    return (new NilUuid())->toString();
+                    return new NilUuid()
+                        ->toString();
                 }
 
                 return $value;
@@ -389,7 +397,7 @@ final class AdvancedSearchFilter extends AbstractFilter implements SearchFilterI
         }, $values);
 
         $expected = \count($values);
-        $values = \array_filter($values, static fn ($value): bool => $value !== null);
+        $values = \array_filter($values, static fn(?string $value): bool => $value !== null && $value !== '');
         if ($expected > \count($values)) {
             /*
              * Shouldn't this actually fail harder?
@@ -430,7 +438,7 @@ final class AdvancedSearchFilter extends AbstractFilter implements SearchFilterI
         );
     }
 
-    protected function getIdFromValue(string $value): mixed
+    protected function getIdFromValue(string $value): string
     {
         if (\is_numeric($value)) {
             return $value;
@@ -445,16 +453,29 @@ final class AdvancedSearchFilter extends AbstractFilter implements SearchFilterI
             $item = $iriConverter->getResourceFromIri($value, ['fetch_data' => false]);
 
             if ($this->identifiersExtractor === null) {
-                return $this->getPropertyAccessor()
+                /** @var \Stringable|int|string $value */
+                $value = $this->getPropertyAccessor()
                     ->getValue($item, 'id');
+
+                return (string) $value;
             }
 
+            /** @var array<string, \Stringable|int|string> $identifiers */
             $identifiers = $this->identifiersExtractor->getIdentifiersFromItem($item);
+            if (\count($identifiers) === 1) {
+                return (string) \array_pop($identifiers);
+            }
 
-            return \count($identifiers) === 1 ? \array_pop($identifiers) : $identifiers;
+            throw new InvalidArgumentException('Composite identifiers are not supported.');
         } catch (InvalidArgumentException) {
-            return (new NilUuid())->toString();
+            return new NilUuid()
+                ->toString();
         }
+    }
+
+    protected function getIriConverter(): IriConverterInterface
+    {
+        return $this->iriConverter;
     }
 
     protected function getPropertyAccessor(): PropertyAccessorInterface
@@ -470,7 +491,7 @@ final class AdvancedSearchFilter extends AbstractFilter implements SearchFilterI
             }
 
             if (
-                \in_array($type, (array)self::DOCTRINE_INTEGER_TYPE, true)
+                \in_array($type, (array) self::DOCTRINE_INTEGER_TYPE, true)
                 && \filter_var($value, \FILTER_VALIDATE_INT) === false
             ) {
                 return false;

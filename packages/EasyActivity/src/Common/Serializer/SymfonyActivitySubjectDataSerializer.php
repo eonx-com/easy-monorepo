@@ -18,8 +18,7 @@ final readonly class SymfonyActivitySubjectDataSerializer implements ActivitySub
         private CircularReferenceHandlerInterface $circularReferenceHandler,
         private array $disallowedProperties,
         private array $fullySerializableProperties,
-    ) {
-    }
+    ) {}
 
     public function serialize(array $data, ActivitySubjectInterface $subject, ?array $context = null): ?string
     {
@@ -57,7 +56,7 @@ final readonly class SymfonyActivitySubjectDataSerializer implements ActivitySub
                 continue;
             }
 
-            if ($disallowedProperties !== null && \in_array($key, $disallowedProperties, true) === true) {
+            if (\in_array($key, $disallowedProperties, true)) {
                 unset($data[$key]);
 
                 continue;
@@ -80,6 +79,6 @@ final readonly class SymfonyActivitySubjectDataSerializer implements ActivitySub
             return null;
         }
 
-        return $this->serializer->serialize((object)$data, 'json', $context);
+        return $this->serializer->serialize((object) $data, 'json', $context);
     }
 }

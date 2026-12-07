@@ -12,7 +12,7 @@ use EonX\EasyServerless\Aws\Transformer\HttpEventTransformerInterface;
 
 final class OctaneHttpHandler extends OctaneHandler
 {
-    private const LAMBDA_REQUEST_CONTEXT_KEY = 'LAMBDA_REQUEST_CONTEXT';
+    private const string LAMBDA_REQUEST_CONTEXT_KEY = 'LAMBDA_REQUEST_CONTEXT';
 
     public function __construct(
         ?string $path = null,
@@ -32,7 +32,7 @@ final class OctaneHttpHandler extends OctaneHandler
 
     public function handleRequest(HttpRequestEvent $event, Context $context): HttpResponse
     {
-        $this->setRequestContext((string)\json_encode($event->getRequestContext()));
+        $this->setRequestContext((string) \json_encode($event->getRequestContext()));
 
         return parent::handleRequest($event, $context);
     }

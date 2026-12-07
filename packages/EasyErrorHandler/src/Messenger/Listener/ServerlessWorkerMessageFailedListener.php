@@ -13,8 +13,7 @@ final readonly class ServerlessWorkerMessageFailedListener
     public function __construct(
         private ErrorDetailsResolverInterface $errorDetailsResolver,
         private ErrorHandlerInterface $errorHandler,
-    ) {
-    }
+    ) {}
 
     public function __invoke(ServerlessWorkerMessageFailedEvent $event): void
     {

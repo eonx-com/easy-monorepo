@@ -9,14 +9,14 @@ use EonX\EasyDoctrine\Tests\Fixture\App\ValueObject\Price;
 
 final class PriceType extends StringType
 {
-    public const NAME = 'price';
+    public const string NAME = 'price';
 
     /**
      * @param int|string|null $value
      */
     public function convertToPHPValue($value, AbstractPlatform $platform): Price
     {
-        $price = \explode(' ', (string)$value);
+        $price = \explode(' ', (string) $value);
 
         return new Price($price[0], $price[1]);
     }

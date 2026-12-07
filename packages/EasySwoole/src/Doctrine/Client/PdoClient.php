@@ -10,12 +10,19 @@ use PDO;
 use ReflectionMethod;
 use RuntimeException;
 
+/**
+ * @method bool beginTransaction()
+ * @method bool commit()
+ * @method bool rollBack()
+ */
 final class PdoClient extends BasePDOClient
 {
-    private const DRIVER_MAPPING = [
+    private const array DRIVER_MAPPING = [
         'pdo_mysql' => MySQLDriver::class,
         'pdo_pgsql' => PgSQLDriver::class,
     ];
+
+    private const array LOGGED_PARAMS = ['dbname', 'driver', 'host', 'port'];
 
     private ?float $lastUsedTime = null;
 
@@ -61,7 +68,9 @@ final class PdoClient extends BasePDOClient
             throw new RuntimeException(\sprintf('Driver "%s" not supported', $params['driver']));
         }
 
-        $config->getLogger()?->debug('Making new Coroutine PDO Client', ['params' => $params]);
+        $config->getLogger()?->debug('Making new Coroutine PDO Client', [
+            'params' => \array_intersect_key($params, \array_flip(self::LOGGED_PARAMS)),
+        ]);
 
         $pdoDsnFactory = new ReflectionMethod($driverClass, 'constructPdoDsn');
         /** @var string $pdoDsn */

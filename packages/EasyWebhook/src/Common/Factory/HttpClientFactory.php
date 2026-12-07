@@ -13,11 +13,11 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 final readonly class HttpClientFactory implements HttpClientFactoryInterface
 {
-    public const DEFAULT_MAX_DURATION = 30;
+    public const int DEFAULT_MAX_DURATION = 30;
 
     public const DEFAULT_MAX_RESPONSE_BYTES = 1024 * 1024;
 
-    public const DEFAULT_TIMEOUT = 10;
+    public const int DEFAULT_TIMEOUT = 10;
 
     private array $allowedHosts;
 
@@ -29,7 +29,7 @@ final readonly class HttpClientFactory implements HttpClientFactoryInterface
         private bool $blockPrivateNetworks = true,
         private array $extraBlockedRanges = [],
         private array $allowedRanges = [],
-        private bool $requestLimitsEnabled = false,
+        private bool $requestLimitsEnabled = true,
         private int $timeout = self::DEFAULT_TIMEOUT,
         private int $maxDuration = self::DEFAULT_MAX_DURATION,
         private int $maxResponseBytes = self::DEFAULT_MAX_RESPONSE_BYTES,
@@ -62,7 +62,7 @@ final readonly class HttpClientFactory implements HttpClientFactoryInterface
             $parts = \explode(':', $host, 2);
 
             if (isset($parts[1]) && \ctype_digit($parts[1])) {
-                $host = $parts[0] . ':' . (int)$parts[1];
+                $host = $parts[0] . ':' . (int) $parts[1];
             }
 
             $normalized[] = $host;
@@ -90,7 +90,7 @@ final readonly class HttpClientFactory implements HttpClientFactoryInterface
             $host = $parts[0];
             $port = $parts[1] ?? null;
 
-            if ($port !== null && (\ctype_digit($port) === false || (int)$port < 1 || (int)$port > 65535)) {
+            if ($port !== null && (\ctype_digit($port) === false || (int) $port < 1 || (int) $port > 65535)) {
                 throw new InvalidSsrfProtectionConfigException(\sprintf(
                     'SSRF "allowed_hosts" entry "%s" has an invalid port. Use "host" or "host:port" '
                     . 'with a port between 1 and 65535.',
@@ -191,9 +191,6 @@ final readonly class HttpClientFactory implements HttpClientFactoryInterface
             );
         }
 
-        // DoS request limits (opt-in): enforced inside the decorator, not as client-default options,
-        // so a per-webhook http client option cannot silently raise or disable them.
-        // @todo Change the default to enabled (on) in 7.x
         if ($this->requestLimitsEnabled) {
             $httpClient = new RequestLimitsHttpClient(
                 $httpClient,
@@ -214,7 +211,7 @@ final readonly class HttpClientFactory implements HttpClientFactoryInterface
             return true;
         }
 
-        $lastLabel = \mb_strtolower((string)\strrchr('.' . $host, '.'));
+        $lastLabel = \mb_strtolower((string) \strrchr('.' . $host, '.'));
 
         return \preg_match('/^\.(0x[0-9a-f]+|[0-9]+)$/', $lastLabel) === 1;
     }

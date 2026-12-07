@@ -26,6 +26,17 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface as SymfonyEventDi
 
 final class KernelStub extends Kernel implements CompilerPassInterface
 {
+    /**
+     * @param string[] $configs
+     */
+    public function __construct(
+        string $environment,
+        bool $debug,
+        private readonly array $configs = [],
+    ) {
+        parent::__construct($environment, $debug);
+    }
+
     public function process(ContainerBuilder $container): void
     {
         $container->setAlias(ContainerInterface::class, 'service_container');
@@ -35,7 +46,7 @@ final class KernelStub extends Kernel implements CompilerPassInterface
         );
         $container->setDefinition(
             EventDispatcherStub::class,
-            (new Definition(EventDispatcherStub::class))
+            new Definition(EventDispatcherStub::class)
                 ->setDecoratedService(SymfonyEventDispatcherInterface::class)
                 ->setArgument('$decorated', new Reference('.inner'))
         );
@@ -44,7 +55,7 @@ final class KernelStub extends Kernel implements CompilerPassInterface
 
         $container->setDefinition(
             Connection::class,
-            (new Definition(Connection::class))->setFactory([DoctrineDbalConnectionFactoryStub::class, 'create'])
+            new Definition(Connection::class)->setFactory([DoctrineDbalConnectionFactoryStub::class, 'create'])
         );
 
         foreach ($container->getDefinitions() as $definition) {
@@ -69,6 +80,16 @@ final class KernelStub extends Kernel implements CompilerPassInterface
 
     public function registerContainerConfiguration(LoaderInterface $loader): void
     {
-        // No body needed
+        foreach ($this->configs as $config) {
+            $loader->load($config);
+        }
+    }
+
+    protected function getKernelParameters(): array
+    {
+        return [
+            ...parent::getKernelParameters(),
+            'kernel.secret' => 'kernel-secret',
+        ];
     }
 }

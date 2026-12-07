@@ -14,8 +14,7 @@ final readonly class LockNotAcquiredStamp implements NonSendableStampInterface
     public function __construct(
         private string $resource,
         private float $ttl,
-    ) {
-    }
+    ) {}
 
     public function getResource(): string
     {

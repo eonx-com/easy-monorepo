@@ -21,7 +21,7 @@ final class ErrorHandlerTest extends AbstractUnitTestCase
         callable $assertResponse,
         ?array $translations = null,
     ): void {
-        /** @var \Symfony\Bundle\FrameworkBundle\Translation\Translator $translator */
+        /** @var \Symfony\Component\Translation\Translator $translator */
         $translator = self::getService(TranslatorInterface::class);
         $translator->addLoader('array', new ArrayLoader());
         $translator->addResource('array', $this->prepareTranslations($translations), 'en', 'violations');
@@ -38,7 +38,7 @@ final class ErrorHandlerTest extends AbstractUnitTestCase
         callable $assertResponse,
         ?array $translations = null,
     ): void {
-        /** @var \Symfony\Bundle\FrameworkBundle\Translation\Translator $translator */
+        /** @var \Symfony\Component\Translation\Translator $translator */
         $translator = self::getService(TranslatorInterface::class);
         $translator->addLoader('array', new ArrayLoader());
         $translator->addResource('array', $this->prepareTranslations($translations), 'en', 'violations');
@@ -54,7 +54,7 @@ final class ErrorHandlerTest extends AbstractUnitTestCase
     {
         $result = [];
         foreach ($translations ?? [] as $key => $value) {
-            $result[$key] = \str_replace('$', '', (string)$value);
+            $result[$key] = \str_replace('$', '', (string) $value);
         }
 
         return $result;

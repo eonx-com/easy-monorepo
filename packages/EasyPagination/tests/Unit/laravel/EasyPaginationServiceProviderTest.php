@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace EonX\EasyPagination\Tests\Unit\Laravel;
 
-use EonX\EasyPagination\Laravel\Middleware\PaginationFromRequestMiddleware;
+use EonX\EasyPagination\Laravel\Listeners\PaginationFromRequestListener;
 use EonX\EasyPagination\Provider\PaginationProviderInterface;
 use EonX\EasyPagination\Resolver\DefaultPaginationResolver;
 use EonX\EasyPagination\Resolver\FromHttpFoundationRequestPaginationResolver;
@@ -32,9 +32,9 @@ final class EasyPaginationServiceProviderTest extends AbstractLaravelTestCase
             'expectedRegistered' => false,
         ];
 
-        yield 'misspelled user_default_resolver false' => [
+        yield 'misspelled user_default_resolver false is ignored' => [
             'config' => ['easy-pagination.user_default_resolver' => false],
-            'expectedRegistered' => false,
+            'expectedRegistered' => true,
         ];
     }
 
@@ -80,7 +80,7 @@ final class EasyPaginationServiceProviderTest extends AbstractLaravelTestCase
     {
         $app = $this->getApplication(config: $config);
 
-        self::assertSame($expectedRegistered, $app->bound(PaginationFromRequestMiddleware::class));
+        self::assertSame($expectedRegistered, $app->bound(PaginationFromRequestListener::class));
     }
 
     public function testSanity(): void

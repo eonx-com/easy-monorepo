@@ -9,7 +9,7 @@ use Illuminate\Http\Response;
 
 final class ShortCircuitMiddlewareStub
 {
-    public const RESPONSE_CONTENT = 'short-circuit';
+    public const string RESPONSE_CONTENT = 'short-circuit';
 
     public function handle(Request $request, Closure $next): Response
     {

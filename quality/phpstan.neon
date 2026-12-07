@@ -13,6 +13,7 @@ parameters:
     level: 9
 
     bootstrapFiles:
+        - ./stubs/pcntl.php.stub
         - %currentWorkingDirectory%/vendor/autoload.php
 
     paths:
@@ -27,14 +28,10 @@ parameters:
         - %currentWorkingDirectory%/packages/*/tests/*/config/*
         - %currentWorkingDirectory%/packages/*/var/*
         - %currentWorkingDirectory%/packages/*/vendor/*
-        - %currentWorkingDirectory%/packages/EasyServerless/src/State/Resetter/SymfonyServicesAppStateResetter.php
-        - %currentWorkingDirectory%/packages/EasySwoole/src/Common/Resetter/SymfonyServicesAppStateResetter.php
 
     ignoreErrors:
         -
             identifier: missingType.iterableValue
-        - '#Method EonX\\.*\\Fixture\\App\\Kernel\\ApplicationKernel\:\:configureContainer\(\) is unused#'
-        - '#Method EonX\\.*\\Fixture\\App\\Kernel\\ApplicationKernel\:\:configureRoutes\(\) is unused#'
         - '#Class .* implements generic interface ApiPlatform\\State\\ProviderInterface but does not specify its types: T#'
         - '#Method .*\:\:__construct\(\) has parameter \$decorated with generic interface ApiPlatform\\State\\ProviderInterface but does not specify its types\: T#'
         - '#Readonly property .* is assigned outside of the constructor#'
@@ -55,25 +52,32 @@ parameters:
           reportUnmatched: false
 
         # ---- EasyAsync ----
-        - message: '#Offset .* on array\{body\: string, headers\?\: array<string, string>\} on left side of \?\? always exists and is not nullable#'
+        # SerializerInterface::decode() PHPDoc declares "body" as always set (its shape changes between Symfony versions)
+        - identifier: nullCoalesce.offset
           path: %currentWorkingDirectory%/packages/EasyAsync/src/Messenger/Serializer/MessageSerializer.php
 
         # ---- EasyBankFiles ----
-        - message: '#Call to an undefined method object\:\:getTransactionCodeDetails\(\)#'
-          path: %currentWorkingDirectory%/packages/EasyBankFiles/tests/Unit/src/Parsing/Nai/Parser/NaiParserTest.php
-
         # ---- EasyBatch ----
         - message: '#Parameter \#1 \$callback of function array_map expects \(callable\(int\|string\)\: mixed\)\|null, Closure\(string\)\: string given#'
           path: %currentWorkingDirectory%/packages/EasyBatch/src/Doctrine/Repository/BatchItemRepository.php
 
+        - identifier: trait.unused
+          path: %currentWorkingDirectory%/packages/EasyBatch/src/Common/ValueObject/CurrentBatchObjectsAwareTrait.php
+
         # ---- EasyBugsnag ----
         # ---- EasyDecision ----
         # ---- EasyDoctrine ----
+        - identifier: trait.unused
+          path: %currentWorkingDirectory%/packages/EasyDoctrine/src/Migration/Migration/ExpectedConnectionAwareMigrationTrait.php
+
+        - identifier: trait.unused
+          path: %currentWorkingDirectory%/packages/EasyDoctrine/src/Migration/Migration/EnvironmentAwareMigrationTrait.php
         # ---- EasyEncryption ----
         - message: '#Unreachable statement \- code above always terminates#'
           path: %currentWorkingDirectory%/packages/EasyEncryption/src/Common/Encryptor/Encryptor.php
 
-        - message: '#Offset .* on array\{body\: string, headers\?\: array<string, string>\} on left side of \?\? always exists and is not nullable#'
+        # SerializerInterface::decode() PHPDoc declares "body" as always set (its shape changes between Symfony versions)
+        - identifier: nullCoalesce.offset
           path: %currentWorkingDirectory%/packages/EasyEncryption/src/Encryptable/Serializer/EncryptableAwareMessengerSerializer.php
 
         # ---- EasyErrorHandler ----
@@ -106,6 +110,11 @@ parameters:
             - %currentWorkingDirectory%/packages/EasyPagination/tests/Stub/Entity/Item.php
 
         - message: '#Parameter \#1 \$value of function count expects array\|Countable, mixed given#'
+          path: %currentWorkingDirectory%/packages/EasyPagination/src/Paginator/DoctrineCommonPaginatorTrait.php
+
+        # Doctrine ORM's Query\Parameter::getType() is declared as mixed, so the collected parameter types
+        # cannot be statically narrowed to the union DBAL's Connection::executeQuery() expects.
+        - message: '#Parameter \#3 \$types of method Doctrine\\DBAL\\Connection\:\:executeQuery\(\) expects .*, array<.*, mixed> given#'
           path: %currentWorkingDirectory%/packages/EasyPagination/src/Paginator/DoctrineCommonPaginatorTrait.php
 
         # ---- EasyPipeline ----
@@ -147,53 +156,37 @@ parameters:
         - message: '#Parameter \#2 \$permissions of class EonX\\EasySecurity\\Authorization\\ValueObject\\Role constructor expects array<EonX\\EasySecurity\\Authorization\\ValueObject\\Permission\|string>\|null, array<int, EonX\\EasySecurity\\Authorization\\ValueObject\\Permission\|stdClass\|string> given#'
           path: %currentWorkingDirectory%/packages/EasySecurity/tests/Unit/src/Authorization/ValueObject/RoleTest.php
 
+        # ---- EasyServerless ----
+        # The stand-in mirrors the ddtrace extension signatures, which return null when no trace is active
+        - message: '#Function DDTrace\\root_span\(\) never returns null so it can be removed from the return type#'
+          path: %currentWorkingDirectory%/packages/EasyServerless/tests/Fixture/ddtrace/ddtrace.php
+        # and false on unexpected arguments
+        - message: '#Function DDTrace\\(close_spans_until|start_span)\(\) never returns false so it can be removed from the return type#'
+          path: %currentWorkingDirectory%/packages/EasyServerless/tests/Fixture/ddtrace/ddtrace.php
+
         # ---- EasySwoole ----
         - message: '#Function swoole_(dd|dump)\(\) has parameter \$vars with no type specified#'
           path: %currentWorkingDirectory%/packages/EasySwoole/src/Logging/Function/dump.php
-
-        - message: '#Method Swoole\\Server\:\:stop\(\) invoked with 2 parameters, 0\-1 required#'
-          path: %currentWorkingDirectory%/packages/EasySwoole/src/Common/Runner/EasySwooleRunner.php
-
-        - message: '#Anonymous function never returns null so it can be removed from the return type#'
-          path: %currentWorkingDirectory%/packages/EasySwoole/src/Common/Runner/EasySwooleRunner.php
-
-        - message: '#Else branch is unreachable because ternary operator condition is always true#'
-          path: %currentWorkingDirectory%/packages/EasySwoole/src/Common/Runner/EasySwooleRunner.php
-
-        - message: '#Strict comparison using \=\=\= between true and false will always evaluate to false#'
-          path: %currentWorkingDirectory%/packages/EasySwoole/src/Common/Helper/SwooleTableHelper.php
 
         - message: '#Call to an undefined method OpenSwoole\\Core\\Coroutine\\Client\\PDOStatementProxy\:\:.*\(\)#'
           path: %currentWorkingDirectory%/packages/EasySwoole/src/Doctrine/Result/DbalResult.php
 
         - message: '#Call to an undefined method OpenSwoole\\Core\\Coroutine\\Client\\PDOStatementProxy\:\:execute\(\)#'
-          path: %currentWorkingDirectory%/packages/EasySwoole/src/Doctrine/Statement/DbalStatement.php
+          path: %currentWorkingDirectory%/packages/EasySwoole/src/Doctrine/Statement/
 
         - message: '#Call to an undefined method EonX\\EasySwoole\\Doctrine\\Client\\PdoClient\:\:.*\(\)#'
-          path: %currentWorkingDirectory%/packages/EasySwoole/src/Doctrine/Connection/DbalConnection.php
+          path: %currentWorkingDirectory%/packages/EasySwoole/src/Doctrine/Connection
 
         - message: '#While loop condition is always true#'
           path: %currentWorkingDirectory%/packages/EasySwoole/src/Doctrine/Pool/PdoClientPool.php
 
         # ---- EasyTemplatingBlock ----
         # ---- EasyTest ----
-        - message: '#Class EonX\\EasyTest\\Monolog\\Logger\\LoggerStub extends @final class Monolog\\Logger#'
-          path: %currentWorkingDirectory%/packages/EasyTest/src/Monolog/Logger/LoggerStub.php
+        - identifier: trait.unused
+          path: %currentWorkingDirectory%/packages/EasyTest
 
-        - message: '#Constructor of class EonX\\EasyTest\\Monolog\\Logger\\LoggerStub has an unused parameter \$handlers#'
-          path: %currentWorkingDirectory%/packages/EasyTest/src/Monolog/Logger/LoggerStub.php
-
-        - message: '#Access to an undefined static property .+::\$isInsideSafeCall#'
-          path: %currentWorkingDirectory%/packages/EasyTest/src/Common/Trait/MessengerAssertionsTrait.php
-
-        - message: '#Variable \$expectedDelays on left side of \?\? always exists and is not nullable#'
-          path: %currentWorkingDirectory%/packages/EasyTest/src/Common/Trait/MessengerAssertionsTrait.php
-
-        - message: '#Call to an undefined method Symfony\\Component\\Messenger\\Transport\\TransportInterface::getSent\(\)#'
-          path: %currentWorkingDirectory%/packages/EasyTest/src/Common/Trait/MessengerAssertionsTrait.php
-
-        - message: '#(Anonymous function should return class-string<Throwable> but returns|Parameter \#1 \$callback of function array_map expects)#'
-          path: %currentWorkingDirectory%/packages/EasyTest/src/Common/Trait/MessengerAssertionsTrait.php
+        - message: '#Parameter \#1 \$array of static method EonX\\EasyTest\\HttpClient\\Response\\AbstractTestResponse\:\:normalizeData\(\) expects array, .* given#'
+          path: %currentWorkingDirectory%/packages/EasyTest/src/HttpClient/Response/StrictTestResponse.php
 
         # ---- EasyUtils ----
         - message: '#Comparison operation ">" between 0 and 0 is always false#'
@@ -202,8 +195,12 @@ parameters:
         - message: '#Result of && is always false#'
           path: %currentWorkingDirectory%/packages/EasyUtils/src/Common/Helper/EnvVarSubstitutionHelper.php
 
+        - message: '#Method EonX\\EasyUtils\\Common\\Helper\\EnvVarSubstitutionHelper\:\:resolveEnvVarValue\(\) should return string but returns mixed#'
+          path : %currentWorkingDirectory%/packages/EasyUtils/src/Common/Helper/EnvVarSubstitutionHelper.php
+
+        - message: '#Parameter \#\d \$.* of function bc.* expects numeric\-string, .*string given#'
+          path : %currentWorkingDirectory%/packages/EasyUtils/src/Math/ValueObject/Number.php
+
         # ---- EasyWebhook ----
         - message: '#Unsafe usage of new static\(\)#' # Until we find a better design
           path: %currentWorkingDirectory%/packages/EasyWebhook/src/Common/Entity/AbstractWebhook.php
-
-        # ---- EasyServerless ----

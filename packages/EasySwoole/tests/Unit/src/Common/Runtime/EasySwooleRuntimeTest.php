@@ -16,7 +16,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 final class EasySwooleRuntimeTest extends AbstractUnitTestCase
 {
-    private const APP_RUNTIME_MODE = 'APP_RUNTIME_MODE';
+    private const string APP_RUNTIME_MODE = 'APP_RUNTIME_MODE';
 
     private array $envBackup = [];
 
@@ -51,7 +51,8 @@ final class EasySwooleRuntimeTest extends AbstractUnitTestCase
                 : \sprintf('%s=%s', self::APP_RUNTIME_MODE, $this->runtimeModeEnvVarBackup)
         );
         OptionHelper::setOptions([]);
-        (new Filesystem())->remove($this->varDir);
+        new Filesystem()
+            ->remove($this->varDir);
 
         parent::tearDown();
     }
@@ -128,8 +129,8 @@ final class EasySwooleRuntimeTest extends AbstractUnitTestCase
         );
 
         self::assertSame(404, $response->getStatusCode());
-        self::assertStringContainsString('The server returned a "404 Not Found".', (string)$response->getContent());
-        self::assertStringNotContainsString(NotFoundHttpException::class, (string)$response->getContent());
+        self::assertStringContainsString('The server returned a "404 Not Found".', (string) $response->getContent());
+        self::assertStringNotContainsString(NotFoundHttpException::class, (string) $response->getContent());
     }
 
     public function testGetRunnerSetsHttpRuntimeModeBeforeEnvVarsLoadedCallback(): void

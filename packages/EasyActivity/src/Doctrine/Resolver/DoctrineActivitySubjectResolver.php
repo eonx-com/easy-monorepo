@@ -14,8 +14,7 @@ final readonly class DoctrineActivitySubjectResolver implements ActivitySubjectR
     public function __construct(
         private array $subjects,
         private EntityManagerInterface $entityManager,
-    ) {
-    }
+    ) {}
 
     public function resolve(object $object): ?ActivitySubjectInterface
     {
@@ -34,7 +33,7 @@ final readonly class DoctrineActivitySubjectResolver implements ActivitySubjectR
         }
 
         return new ActivitySubject(
-            (string)$object->getId(),
+            (string) $object->getId(),
             $subjectConfig['type'] ?? $subjectClass,
             $subjectConfig['disallowed_properties'] ?? [],
             $subjectConfig['nested_object_allowed_properties'] ?? [],

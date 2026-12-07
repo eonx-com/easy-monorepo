@@ -2,8 +2,7 @@
 declare(strict_types=1);
 
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
-
-use function Symfony\Component\String\u;
+use Symfony\Component\String\UnicodeString;
 
 return static function (DefinitionConfigurator $definition) {
     $definition->rootNode()
@@ -14,12 +13,10 @@ return static function (DefinitionConfigurator $definition) {
                     ->arrayNode('do_not_log_paths')
                         ->beforeNormalization()
                             ->always(static function ($value): array {
-                                if ($value === null) {
-                                    $value = [];
-                                }
+                                $value ??= [];
 
                                 return \array_map(
-                                    static fn ($mapValue): string => u((string)$mapValue)
+                                    static fn($mapValue): string => new UnicodeString((string) $mapValue)
                                         ->ensureStart('/')
                                         ->toString(),
                                     \is_array($value) ? $value : [$value]
@@ -27,6 +24,11 @@ return static function (DefinitionConfigurator $definition) {
                             })
                         ->end()
                         ->stringPrototype()->end()
+                    ->end()
+                    ->booleanNode('log_query_string')
+                        ->defaultFalse()
+                        ->info('Add the query string to access log lines. '
+                            . 'Query strings can hold tokens and personal data')
                     ->end()
                     ->stringNode('timezone')->defaultValue('UTC')->end()
                 ->end()
@@ -80,13 +82,11 @@ return static function (DefinitionConfigurator $definition) {
                         ->defaultValue(['%kernel.project_dir%/public'])
                         ->beforeNormalization()
                             ->always(static function ($value): array {
-                                if ($value === null) {
-                                    $value = [];
-                                }
+                                $value ??= [];
 
                                 // Remove trailing slashes
                                 $dirs = \array_map(static function ($mapValue): string {
-                                    $dir = u((string)$mapValue);
+                                    $dir = new UnicodeString((string) $mapValue);
 
                                     while ($dir->endsWith('/')) {
                                         $dir = $dir->trimSuffix('/');
@@ -98,7 +98,7 @@ return static function (DefinitionConfigurator $definition) {
                                 // Filter empty strings
                                 $dirs = \array_filter(
                                     $dirs,
-                                    static fn (
+                                    static fn(
                                         $filterValue,
                                     ): bool => \is_string($filterValue) && $filterValue !== ''
                                 );
@@ -112,12 +112,10 @@ return static function (DefinitionConfigurator $definition) {
                     ->arrayNode('allowed_filenames')
                         ->beforeNormalization()
                             ->always(static function ($value): array {
-                                if ($value === null) {
-                                    $value = [];
-                                }
+                                $value ??= [];
 
                                 return \array_map(static function ($mapValue): string {
-                                    $phpFile = u((string)$mapValue)->ensureStart('/');
+                                    $phpFile = new UnicodeString((string) $mapValue)->ensureStart('/');
 
                                     if ($phpFile->endsWith('.php') === false) {
                                         throw new InvalidArgumentException(

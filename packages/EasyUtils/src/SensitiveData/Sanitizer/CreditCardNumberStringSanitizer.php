@@ -15,17 +15,17 @@ final class CreditCardNumberStringSanitizer extends AbstractStringSanitizer
      * possessive, so a long run cannot exhaust the PCRE (JIT) stack. Trailing separators and
      * runs shorter than a card are handled in the callback
      */
-    private const CARD_CANDIDATE_PATTERN = '/\d[\d .\\\\-]*+/';
+    private const string CARD_CANDIDATE_PATTERN = '/\d[\d .\\\\-]*+/';
 
-    private const CARD_GROUP_LENGTH = 4;
+    private const int CARD_GROUP_LENGTH = 4;
 
-    private const CARD_LENGTH_MAX = 19;
+    private const int CARD_LENGTH_MAX = 19;
 
-    private const CARD_LENGTH_MIN = 12;
+    private const int CARD_LENGTH_MIN = 12;
 
-    private const DIGITS = '0123456789';
+    private const string DIGITS = '0123456789';
 
-    private const SEPARATORS = ' .\\-';
+    private const string SEPARATORS = ' .\\-';
 
     /**
      * A UUID in its canonical 8-4-4-4-12 hex form that does not touch other letters or digits.
@@ -34,7 +34,7 @@ final class CreditCardNumberStringSanitizer extends AbstractStringSanitizer
      * such candidate in ten passes the card validation. A card number has 12-19 digits, so it
      * can never have this form, and skipping UUIDs cannot hide a real card number
      */
-    private const UUID_PATTERN = '/(?<![0-9a-z])[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}(?![0-9a-z])/i';
+    private const string UUID_PATTERN = '/(?<![0-9a-z])[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}(?![0-9a-z])/i';
 
     public function __construct(
         private readonly CreditCardNumberValidatorInterface $creditCardNumberValidator,
@@ -172,10 +172,13 @@ final class CreditCardNumberStringSanitizer extends AbstractStringSanitizer
         while ($position < $length) {
             $cardEnd = $this->findCardNumberEnd($candidate, $position);
             $last = \array_key_last($cards);
+            $isInLastCard = $last !== null && $position < $cards[$last][1];
 
-            if ($cardEnd !== null && $last !== null && $position < $cards[$last][1]) {
+            if ($cardEnd !== null && $isInLastCard) {
                 $cards[$last][1] = \max($cards[$last][1], $cardEnd);
-            } elseif ($cardEnd !== null) {
+            }
+
+            if ($cardEnd !== null && $isInLastCard === false) {
                 $cards[] = [$position, $cardEnd];
             }
 

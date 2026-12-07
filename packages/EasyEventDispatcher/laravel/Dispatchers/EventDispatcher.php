@@ -10,11 +10,16 @@ final readonly class EventDispatcher implements EventDispatcherInterface
 {
     public function __construct(
         private IlluminateDispatcherContract $dispatcher,
-    ) {
-    }
+    ) {}
 
-    public function dispatch(object $event): object
+    public function dispatch(object $event, ?string $eventName = null): object
     {
+        if ($eventName !== null) {
+            $this->dispatcher->dispatch($eventName, $event);
+
+            return $event;
+        }
+
         $this->dispatcher->dispatch($event);
 
         return $event;

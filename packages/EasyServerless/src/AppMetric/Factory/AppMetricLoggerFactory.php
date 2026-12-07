@@ -12,9 +12,9 @@ use Psr\Log\LoggerInterface;
 
 final readonly class AppMetricLoggerFactory
 {
-    public const LOGGER_NAME = 'easy-serverless.app_metric';
+    public const string LOGGER_NAME = 'easy-serverless.app_metric';
 
-    private const DEFAULT_STREAM = 'php://stderr';
+    private const string DEFAULT_STREAM = 'php://stderr';
 
     /**
      * The dedicated logger relies on Monolog 3 APIs (Level, LogRecord), Monolog being optional and not constrained

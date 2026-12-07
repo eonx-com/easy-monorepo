@@ -3,13 +3,13 @@ declare(strict_types=1);
 
 namespace EonX\EasySwoole\Common\Helper;
 
-use function Symfony\Component\String\u;
+use Symfony\Component\String\UnicodeString;
 
 final class OptionHelper
 {
-    private const DEFAULT_CACHE_CLEAR_AFTER_TICK_COUNT = 10000;
+    private const int DEFAULT_CACHE_CLEAR_AFTER_TICK_COUNT = 10000;
 
-    private const DEFAULT_OPTIONS = [
+    private const array DEFAULT_OPTIONS = [
         'app_cache_warmup_enabled' => false,
         'cache_clear_after_tick_count' => self::DEFAULT_CACHE_CLEAR_AFTER_TICK_COUNT,
         'cache_tables' => [],
@@ -44,7 +44,7 @@ final class OptionHelper
         'worker_stop_wait_event' => true,
     ];
 
-    private const DEFAULT_PUBLIC_DIR = __DIR__ . '/../../../../../';
+    private const string DEFAULT_PUBLIC_DIR = __DIR__ . '/../../../../../';
 
     private static array $options = [];
 
@@ -56,7 +56,7 @@ final class OptionHelper
             return \explode(',', $value);
         }
 
-        return \array_filter(\is_array($value) ? $value : [$value], static fn (mixed $value): bool => $value !== null);
+        return \array_filter(\is_array($value) ? $value : [$value], static fn(mixed $value): bool => $value !== null);
     }
 
     public static function getBoolean(string $option, ?string $env = null): bool
@@ -64,14 +64,14 @@ final class OptionHelper
         $value = self::getOption($option, $env);
 
         if (\is_numeric($value)) {
-            return (float)$value > 0;
+            return (float) $value > 0;
         }
 
         if (\is_string($value)) {
             return $value === 'true';
         }
 
-        return (bool)$value;
+        return (bool) $value;
     }
 
     public static function getInteger(string $option, ?string $env = null): int
@@ -79,7 +79,7 @@ final class OptionHelper
         /** @var scalar $option */
         $option = self::getOption($option, $env);
 
-        return (int)$option;
+        return (int) $option;
     }
 
     public static function getOptions(): array
@@ -92,7 +92,7 @@ final class OptionHelper
         /** @var scalar $option */
         $option = self::getOption($option, $env);
 
-        return (string)$option;
+        return (string) $option;
     }
 
     public static function getStringNullable(string $option, ?string $env = null): ?string
@@ -119,7 +119,7 @@ final class OptionHelper
 
     private static function getOption(string $option, ?string $env = null, ?bool $useDefault = null): mixed
     {
-        $env ??= \sprintf('SWOOLE_%s', u($option)->upper());
+        $env ??= \sprintf('SWOOLE_%s', new UnicodeString($option)->upper());
         $value = self::$options[$option] ?? $_SERVER[$env] ?? $_ENV[$env] ?? null;
 
         if (($useDefault ?? true) && $value === null) {

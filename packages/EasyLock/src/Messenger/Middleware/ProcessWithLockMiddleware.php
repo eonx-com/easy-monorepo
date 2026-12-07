@@ -25,8 +25,7 @@ final class ProcessWithLockMiddleware implements MiddlewareInterface
     public function __construct(
         private readonly LoggerInterface $logger = new NullLogger(),
         private readonly string $lockNotAcquiredLogLevel = LogLevel::WARNING,
-    ) {
-    }
+    ) {}
 
     public function handle(Envelope $envelope, StackInterface $stack): Envelope
     {
@@ -44,7 +43,7 @@ final class ProcessWithLockMiddleware implements MiddlewareInterface
 
         $lockData = $withLockData->getLockData();
 
-        $newEnvelope = $this->locker->processWithLock($lockData, static fn (): Envelope => $stack->next()
+        $newEnvelope = $this->locker->processWithLock($lockData, static fn(): Envelope => $stack->next()
             ->handle($envelope, $stack));
 
         // The closure always returns an envelope, so null means the lock was not acquired

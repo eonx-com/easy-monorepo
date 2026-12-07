@@ -27,15 +27,10 @@ return static function (DefinitionConfigurator $definition) {
             ->end()
             ->arrayNode('datadog')
                 ->canBeDisabled()
-                ->info('Add PHP runtime information to the Datadog root span when the ddtrace extension is loaded.')
-            ->end()
-            ->arrayNode('easy_error_handler')
-                ->setDeprecated(
-                    'eonx-com/easy-serverless',
-                    '6.15',
-                    'The "%node%" option is deprecated and will be removed in 7.0.'
+                ->info(
+                    'When the ddtrace extension is loaded, add PHP runtime information to the Datadog root span, '
+                    . 'and continue the trace that sent the message for each SQS record.'
                 )
-                ->canBeDisabled()
             ->end()
             ->arrayNode('health')
                 ->canBeDisabled()

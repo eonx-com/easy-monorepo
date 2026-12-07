@@ -61,7 +61,11 @@ return static function (DefinitionConfigurator $definition) {
                                 );
                             }
                         } catch (InvalidSsrfProtectionConfigException $exception) {
-                            throw new InvalidConfigurationException($exception->getMessage(), previous: $exception);
+                            throw new InvalidConfigurationException(
+                                message: $exception->getMessage(),
+                                code: $exception->getCode(),
+                                previous: $exception
+                            );
                         }
 
                         return $v;
@@ -117,7 +121,7 @@ return static function (DefinitionConfigurator $definition) {
                 ->end()
             ->end()
             ->arrayNode('request_limits')
-                ->canBeEnabled()
+                ->canBeDisabled()
                 ->info('Guards against DoS from a slow or oversized webhook response.')
                 ->children()
                     ->integerNode('timeout')

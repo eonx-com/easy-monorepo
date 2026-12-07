@@ -79,7 +79,7 @@ final class SecurityContextClientConfigurator extends AbstractClientConfigurator
      */
     private function formatPermissions(array $permissions): array
     {
-        $map = static fn (Permission $permission): string => (string)$permission;
+        $map = static fn(Permission $permission): string => (string) $permission;
 
         return \array_values(\array_map($map, $permissions));
     }
@@ -97,7 +97,7 @@ final class SecurityContextClientConfigurator extends AbstractClientConfigurator
      */
     private function formatRoles(array $roles): array
     {
-        $map = static fn (Role $role): string => (string)$role;
+        $map = static fn(Role $role): string => (string) $role;
 
         return \array_values(\array_map($map, $roles));
     }
@@ -106,7 +106,7 @@ final class SecurityContextClientConfigurator extends AbstractClientConfigurator
     {
         return [
             'class' => $apiToken::class,
-            'original' => $apiToken->getOriginalToken(),
+            'original_hash' => \hash('sha256', $apiToken->getOriginalToken()),
         ];
     }
 

@@ -10,8 +10,7 @@ final readonly class WithLockDataMessageStub implements WithLockDataInterface
 {
     public function __construct(
         private LockData $lockData,
-    ) {
-    }
+    ) {}
 
     public function getLockData(): LockData
     {

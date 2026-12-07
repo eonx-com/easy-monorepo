@@ -9,11 +9,10 @@ final readonly class UuidGenerator implements UuidGeneratorInterface
 {
     public function __construct(
         private UuidFactory $uuidFactory,
-    ) {
-    }
+    ) {}
 
     public function generate(): string
     {
-        return (string)$this->uuidFactory->create();
+        return (string) $this->uuidFactory->create();
     }
 }

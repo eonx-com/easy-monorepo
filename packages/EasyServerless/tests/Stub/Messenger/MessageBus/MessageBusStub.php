@@ -16,8 +16,7 @@ final class MessageBusStub implements MessageBusInterface
 
     public function __construct(
         private readonly ?Throwable $throwable = null,
-    ) {
-    }
+    ) {}
 
     /**
      * @throws \Throwable

@@ -132,10 +132,9 @@ final class DoctrineDbalPaginatorTest extends AbstractDoctrineDbalPaginatorTestC
                 self::addItemToTable($connection, 'my-title');
             },
             static function (DoctrineDbalPaginator $paginator): void {
-                $item = (array)($paginator->getItems()[0] ?? []);
+                $item = (array) ($paginator->getItems()[0] ?? []);
 
                 self::assertCount(1, $paginator->getItems());
-                self::assertIsArray($item);
                 self::assertArrayHasKey('id', $item);
                 self::assertArrayHasKey('title', $item);
             },
@@ -150,10 +149,9 @@ final class DoctrineDbalPaginatorTest extends AbstractDoctrineDbalPaginatorTestC
                 self::addItemToTable($connection, 'my-title');
             },
             static function (DoctrineDbalPaginator $paginator): void {
-                $item = (array)($paginator->getItems()[0] ?? []);
+                $item = (array) ($paginator->getItems()[0] ?? []);
 
                 self::assertCount(1, $paginator->getItems());
-                self::assertIsArray($item);
                 self::assertArrayHasKey('id', $item);
                 self::assertArrayHasKey('title', $item);
             },
@@ -170,10 +168,9 @@ final class DoctrineDbalPaginatorTest extends AbstractDoctrineDbalPaginatorTestC
                 $paginator->setSelect('*');
             },
             static function (DoctrineDbalPaginator $paginator): void {
-                $item = (array)($paginator->getItems()[0] ?? []);
+                $item = (array) ($paginator->getItems()[0] ?? []);
 
                 self::assertCount(1, $paginator->getItems());
-                self::assertIsArray($item);
                 self::assertArrayHasKey('id', $item);
                 self::assertArrayHasKey('title', $item);
             },
@@ -190,10 +187,9 @@ final class DoctrineDbalPaginatorTest extends AbstractDoctrineDbalPaginatorTestC
                 $paginator->setSelect('*');
             },
             static function (DoctrineDbalPaginator $paginator): void {
-                $item = (array)($paginator->getItems()[0] ?? []);
+                $item = (array) ($paginator->getItems()[0] ?? []);
 
                 self::assertCount(1, $paginator->getItems());
-                self::assertIsArray($item);
                 self::assertArrayHasKey('id', $item);
                 self::assertArrayHasKey('title', $item);
             },
@@ -210,10 +206,9 @@ final class DoctrineDbalPaginatorTest extends AbstractDoctrineDbalPaginatorTestC
                 $paginator->setSelect('title');
             },
             static function (DoctrineDbalPaginator $paginator): void {
-                $item = (array)($paginator->getItems()[0] ?? []);
+                $item = (array) ($paginator->getItems()[0] ?? []);
 
                 self::assertCount(1, $paginator->getItems());
-                self::assertIsArray($item);
                 self::assertArrayNotHasKey('id', $item);
                 self::assertArrayHasKey('title', $item);
             },
@@ -230,10 +225,9 @@ final class DoctrineDbalPaginatorTest extends AbstractDoctrineDbalPaginatorTestC
                 $paginator->setSelect('title');
             },
             static function (DoctrineDbalPaginator $paginator): void {
-                $item = (array)($paginator->getItems()[0] ?? []);
+                $item = (array) ($paginator->getItems()[0] ?? []);
 
                 self::assertCount(1, $paginator->getItems());
-                self::assertIsArray($item);
                 self::assertArrayNotHasKey('id', $item);
                 self::assertArrayHasKey('title', $item);
             },
@@ -288,10 +282,9 @@ final class DoctrineDbalPaginatorTest extends AbstractDoctrineDbalPaginatorTestC
                 });
             },
             static function (DoctrineDbalPaginator $paginator) use ($childItemId): void {
-                $item = (array)($paginator->getItems()[0] ?? []);
+                $item = (array) ($paginator->getItems()[0] ?? []);
 
                 self::assertCount(1, $paginator->getItems());
-                self::assertIsArray($item);
                 self::assertEquals(1, $item['id']);
                 self::assertEquals($childItemId, $item['item_id']);
                 self::assertEquals('my-parent', $item['title']);

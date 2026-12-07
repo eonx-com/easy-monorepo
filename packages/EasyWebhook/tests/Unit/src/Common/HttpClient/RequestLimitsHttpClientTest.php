@@ -15,7 +15,7 @@ final class RequestLimitsHttpClientTest extends AbstractUnitTestCase
     public function testAbortsWhenResponseExceedsLimit(): void
     {
         $client = new RequestLimitsHttpClient(
-            new MockHttpClient(new MockResponse(\str_repeat('a', 1024 * 1024))),
+            client: new MockHttpClient(new MockResponse(\str_repeat('a', 1024 * 1024))),
             timeout: 0,
             maxDuration: 0,
             maxResponseBytes: 100 * 1024
@@ -36,11 +36,13 @@ final class RequestLimitsHttpClientTest extends AbstractUnitTestCase
     {
         $captured = [];
         $client = new RequestLimitsHttpClient(
-            new MockHttpClient(function (string $method, string $url, array $options) use (&$captured): MockResponse {
-                $captured = $options;
+            client: new MockHttpClient(
+                function (string $method, string $url, array $options) use (&$captured): MockResponse {
+                    $captured = $options;
 
-                return new MockResponse('ok');
-            }),
+                    return new MockResponse('ok');
+                }
+            ),
             timeout: 10,
             maxDuration: 30,
             maxResponseBytes: 0
@@ -52,14 +54,14 @@ final class RequestLimitsHttpClientTest extends AbstractUnitTestCase
             'max_duration' => 0,
         ])->getContent();
 
-        self::assertSame(10.0, (float)$captured['timeout']);
-        self::assertSame(30.0, (float)$captured['max_duration']);
+        self::assertSame(10.0, (float) $captured['timeout']);
+        self::assertSame(30.0, (float) $captured['max_duration']);
     }
 
     public function testDoesNotCapResponseWhenSizeLimitIsZero(): void
     {
         $client = new RequestLimitsHttpClient(
-            new MockHttpClient(new MockResponse(\str_repeat('a', 1024 * 1024))),
+            client: new MockHttpClient(new MockResponse(\str_repeat('a', 1024 * 1024))),
             timeout: 0,
             maxDuration: 0,
             maxResponseBytes: 0
@@ -75,11 +77,13 @@ final class RequestLimitsHttpClientTest extends AbstractUnitTestCase
     {
         $captured = [];
         $client = new RequestLimitsHttpClient(
-            new MockHttpClient(function (string $method, string $url, array $options) use (&$captured): MockResponse {
-                $captured = $options;
+            client: new MockHttpClient(
+                function (string $method, string $url, array $options) use (&$captured): MockResponse {
+                    $captured = $options;
 
-                return new MockResponse('ok');
-            }),
+                    return new MockResponse('ok');
+                }
+            ),
             timeout: 10,
             maxDuration: 30,
             maxResponseBytes: 0
@@ -91,19 +95,21 @@ final class RequestLimitsHttpClientTest extends AbstractUnitTestCase
             'max_duration' => 5,
         ])->getContent();
 
-        self::assertSame(3.0, (float)$captured['timeout']);
-        self::assertSame(5.0, (float)$captured['max_duration']);
+        self::assertSame(3.0, (float) $captured['timeout']);
+        self::assertSame(5.0, (float) $captured['max_duration']);
     }
 
     public function testLeavesTimeLimitsUntouchedWhenCeilingDisabled(): void
     {
         $captured = [];
         $client = new RequestLimitsHttpClient(
-            new MockHttpClient(function (string $method, string $url, array $options) use (&$captured): MockResponse {
-                $captured = $options;
+            client: new MockHttpClient(
+                function (string $method, string $url, array $options) use (&$captured): MockResponse {
+                    $captured = $options;
 
-                return new MockResponse('ok');
-            }),
+                    return new MockResponse('ok');
+                }
+            ),
             timeout: 0,
             maxDuration: 0,
             maxResponseBytes: 0
@@ -114,14 +120,14 @@ final class RequestLimitsHttpClientTest extends AbstractUnitTestCase
             'max_duration' => 0,
         ])->getContent();
 
-        self::assertSame(9999.0, (float)$captured['timeout']);
-        self::assertSame(0.0, (float)$captured['max_duration']);
+        self::assertSame(9999.0, (float) $captured['timeout']);
+        self::assertSame(0.0, (float) $captured['max_duration']);
     }
 
     public function testPassesResponseUnderLimit(): void
     {
         $client = new RequestLimitsHttpClient(
-            new MockHttpClient(new MockResponse(\str_repeat('b', 50 * 1024))),
+            client: new MockHttpClient(new MockResponse(\str_repeat('b', 50 * 1024))),
             timeout: 0,
             maxDuration: 0,
             maxResponseBytes: 100 * 1024
@@ -137,7 +143,7 @@ final class RequestLimitsHttpClientTest extends AbstractUnitTestCase
     {
         $calls = 0;
         $client = new RequestLimitsHttpClient(
-            new MockHttpClient(new MockResponse('hello')),
+            client: new MockHttpClient(new MockResponse('hello')),
             timeout: 0,
             maxDuration: 0,
             maxResponseBytes: 100 * 1024

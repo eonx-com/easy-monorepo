@@ -96,11 +96,15 @@ final class WithEventsHttpClient implements HttpClientInterface, ResetInterface
 
     private function getPassThruClosure(RequestData $requestData, Config $config): Closure
     {
+        // With "buffer" set to false, to a stream or to a closure, the application chose where the body goes
+        $shouldCollectContent = $config->isEventsEnabled()
+            && ($requestData->getOptions()['buffer'] ?? true) === true;
         $isTimedOut = false;
 
         return function (ChunkInterface $chunk, AsyncContext $asyncContext) use (
             $requestData,
             $config,
+            $shouldCollectContent,
             &$isTimedOut,
         ): iterable {
             // Get chunk content here, so we can handle transport exceptions
@@ -142,10 +146,12 @@ final class WithEventsHttpClient implements HttpClientInterface, ResetInterface
 
             $isTimedOut = false;
 
-            if ($chunkContent !== '') {
+            if ($shouldCollectContent && $chunkContent !== '') {
+                /** @var resource|string|null $content */
+                $content = $asyncContext->getInfo('temp_content');
                 $asyncContext->setInfo(
                     'temp_content',
-                    ($asyncContext->getInfo('temp_content') ?? '') . $chunkContent
+                    ($content ?? '') . $chunkContent
                 );
             }
 
@@ -155,7 +161,7 @@ final class WithEventsHttpClient implements HttpClientInterface, ResetInterface
                 /** @var resource|string|null $content */
                 $content = $asyncContext->getInfo('temp_content');
                 $this->dispatchEvent($config, $requestData, new ResponseData(
-                    (string)($content ?? ''),
+                    (string) ($content ?? ''),
                     $asyncContext->getHeaders(),
                     Carbon::now('UTC'),
                     $asyncContext->getStatusCode()
@@ -204,8 +210,8 @@ final class WithEventsHttpClient implements HttpClientInterface, ResetInterface
         $modifiers = \is_array($modifiers) ? $modifiers : \iterator_to_array($modifiers);
         $modifiers = \array_merge($modifiers, $options[HttpOption::RequestDataModifiers->value] ?? []);
 
-        $modifiersEnabled = $this->modifiersEnabled ??
-            $options[HttpOption::RequestDataModifiersEnabled->value] ?? true;
+        $modifiersEnabled = $this->modifiersEnabled
+            ?? $options[HttpOption::RequestDataModifiersEnabled->value] ?? true;
 
         $modifiersWhitelist = \array_merge(
             $this->modifiersWhitelist ?? [],
@@ -227,8 +233,8 @@ final class WithEventsHttpClient implements HttpClientInterface, ResetInterface
             $extra,
             CollectorHelper::filterByClassAsArray($modifiers, RequestDataModifierInterface::class),
             $modifiersWhitelist,
-            (bool)$modifiersEnabled,
-            (bool)$eventsEnabled
+            (bool) $modifiersEnabled,
+            (bool) $eventsEnabled
         );
     }
 }

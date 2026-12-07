@@ -12,8 +12,7 @@ final readonly class SqsConnectorStub implements ConnectorInterface
 {
     public function __construct(
         private SqsClient $sqsClient,
-    ) {
-    }
+    ) {}
 
     public function connect(array $config): Queue
     {

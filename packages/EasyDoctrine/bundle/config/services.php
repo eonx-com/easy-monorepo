@@ -3,10 +3,13 @@ declare(strict_types=1);
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
+use DeepCopy\DeepCopy;
+use DeepCopy\Matcher\PropertyTypeMatcher;
+use Doctrine\Common\Collections\Collection;
 use EonX\EasyDoctrine\Bundle\Enum\ConfigServiceId;
-use EonX\EasyDoctrine\Bundle\Factory\ObjectCopierFactory;
 use EonX\EasyDoctrine\Common\Listener\TimestampableListener;
-use EonX\EasyDoctrine\EntityEvent\Copier\ObjectCopierInterface;
+use EonX\EasyDoctrine\DeepCopy\Filter\DoctrineInitializedCollectionDeepCopyFilter;
+use EonX\EasyDoctrine\EntityEvent\Copier\ObjectCopier;
 use EonX\EasyDoctrine\EntityEvent\Dispatcher\DeferredEntityEventDispatcher;
 use EonX\EasyDoctrine\EntityEvent\Dispatcher\DeferredEntityEventDispatcherInterface;
 
@@ -20,18 +23,16 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(TimestampableListener::class);
 
     $services
-        ->set(ObjectCopierInterface::class)
-        ->deprecate(
-            'eonx_com/easy-doctrine',
-            '6.0.3',
-            '"%service_id%" service is deprecated and will be removed in 7.0.'
-            . ' Use ' . ConfigServiceId::DeletedEntityCopier->value . ' instead or register your own service.'
-        )
-        ->factory([ObjectCopierFactory::class, 'create']);
-
-    $services
-        ->set(ConfigServiceId::DeletedEntityCopier->value, ObjectCopierInterface::class)
-        ->factory([ObjectCopierFactory::class, 'createForDeletedEntity']);
+        ->set(ConfigServiceId::DeletedEntityCopier->value, ObjectCopier::class)
+        ->arg(
+            '$deepCopy',
+            inline_service(DeepCopy::class)
+                ->call('addFilter', [
+                    inline_service(DoctrineInitializedCollectionDeepCopyFilter::class),
+                    inline_service(PropertyTypeMatcher::class)
+                        ->args([Collection::class]),
+                ])
+        );
 
     $services->set(DeferredEntityEventDispatcherInterface::class, DeferredEntityEventDispatcher::class)
         ->arg('$deletedEntityCopier', service(ConfigServiceId::DeletedEntityCopier->value));

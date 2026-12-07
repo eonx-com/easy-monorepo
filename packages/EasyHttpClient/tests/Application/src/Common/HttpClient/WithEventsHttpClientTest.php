@@ -30,6 +30,18 @@ use Throwable;
 final class WithEventsHttpClientTest extends AbstractApplicationTestCase
 {
     /**
+     * @see testBufferedResponseDispatchesEventWithContent
+     */
+    public static function provideBufferedRequestOptions(): iterable
+    {
+        yield 'buffer option is not set' => [[]];
+
+        yield 'buffer option is true' => [[
+            'buffer' => true,
+        ]];
+    }
+
+    /**
      * @see testResponseWithErrorStatusCodeStillDispatchesEvent
      */
     public static function provideErrorStatusCodes(): iterable
@@ -37,6 +49,39 @@ final class WithEventsHttpClientTest extends AbstractApplicationTestCase
         yield 'client error 404' => [404];
 
         yield 'server error 502' => [502];
+    }
+
+    /**
+     * @see testResponseWithOwnBufferOptionDispatchesEventWithoutContent
+     */
+    public static function provideOwnBufferOptions(): iterable
+    {
+        yield 'not buffered' => [false];
+
+        yield 'stream resource' => [\fopen('php://temp', 'w+')];
+
+        yield 'closure that returns false' => [static fn(): bool => false];
+
+        yield 'closure that returns true' => [static fn(): bool => true];
+
+        yield 'closure that returns a stream resource' => [static fn(): mixed => \fopen('php://temp', 'w+')];
+    }
+
+    #[DataProvider('provideBufferedRequestOptions')]
+    public function testBufferedResponseDispatchesEventWithContent(array $options): void
+    {
+        TestResponseFactory::addResponse(new SimpleTestResponse('https://eonx.com/', responseData: 'some-content'));
+        $sut = self::getContainer()->get(HttpClientInterface::class);
+
+        $response = $sut->request('GET', 'https://eonx.com/', $options);
+
+        self::assertSame('some-content', $response->getContent());
+        /** @var \EonX\EasyTest\EasyEventDispatcher\Dispatcher\EventDispatcherStub $eventDispatcher */
+        $eventDispatcher = self::getContainer()->get(EventDispatcherInterface::class);
+        self::assertCount(1, $eventDispatcher->getDispatchedEvents());
+        /** @var \EonX\EasyHttpClient\Common\Event\HttpRequestSentEvent $event */
+        $event = $eventDispatcher->getDispatchedEvents()[0]['event'];
+        self::assertSame('some-content', $event->getResponseData()?->getContent());
     }
 
     public function testCancelledResponseAfterIdleTimeoutDispatchesEventWithThrowable(): void
@@ -60,7 +105,7 @@ final class WithEventsHttpClientTest extends AbstractApplicationTestCase
         self::assertCount(1, $eventDispatcher->getDispatchedEvents());
 
         /** @var \EonX\EasyHttpClient\Common\Event\HttpRequestSentEvent $event */
-        $event = $eventDispatcher->getDispatchedEvents()[0];
+        $event = $eventDispatcher->getDispatchedEvents()[0]['event'];
 
         self::assertNull($event->getResponseData());
         self::assertInstanceOf(TimeoutException::class, $event->getThrowable());
@@ -91,7 +136,7 @@ final class WithEventsHttpClientTest extends AbstractApplicationTestCase
         self::assertCount(1, $eventDispatcher->getDispatchedEvents());
 
         /** @var \EonX\EasyHttpClient\Common\Event\HttpRequestSentEvent $event */
-        $event = $eventDispatcher->getDispatchedEvents()[0];
+        $event = $eventDispatcher->getDispatchedEvents()[0]['event'];
 
         self::assertInstanceOf(TransportException::class, $event->getThrowable());
         self::assertSame('Some error.', $event->getThrowable()->getMessage());
@@ -131,11 +176,22 @@ final class WithEventsHttpClientTest extends AbstractApplicationTestCase
         self::assertCount(1, $eventDispatcher->getDispatchedEvents());
 
         /** @var \EonX\EasyHttpClient\Common\Event\HttpRequestSentEvent $event */
-        $event = $eventDispatcher->getDispatchedEvents()[0];
+        $event = $eventDispatcher->getDispatchedEvents()[0]['event'];
 
         self::assertInstanceOf(ResponseData::class, $event->getResponseData());
         self::assertSame('some-', $event->getResponseData()->getContent());
         self::assertNull($event->getThrowable());
+    }
+
+    public function testDisabledEventsDoNotKeepResponseContent(): void
+    {
+        TestResponseFactory::addResponse(new SimpleTestResponse('https://eonx.com/', responseData: 'some-content'));
+        $sut = self::getContainer()->get(HttpClientInterface::class);
+
+        $response = $sut->request('GET', 'https://eonx.com/', [HttpOption::EventsEnabled->value => false]);
+
+        self::assertSame('some-content', $response->getContent());
+        self::assertNull($response->getInfo('temp_content'));
     }
 
     public function testIdleTimeoutDispatchesEventWithThrowable(): void
@@ -159,7 +215,7 @@ final class WithEventsHttpClientTest extends AbstractApplicationTestCase
         self::assertCount(1, $eventDispatcher->getDispatchedEvents());
 
         /** @var \EonX\EasyHttpClient\Common\Event\HttpRequestSentEvent $event */
-        $event = $eventDispatcher->getDispatchedEvents()[0];
+        $event = $eventDispatcher->getDispatchedEvents()[0]['event'];
 
         self::assertNull($event->getResponseData());
         self::assertInstanceOf(TimeoutException::class, $event->getThrowable());
@@ -176,10 +232,10 @@ final class WithEventsHttpClientTest extends AbstractApplicationTestCase
         /** @var \EonX\EasyTest\EasyEventDispatcher\Dispatcher\EventDispatcherStub $eventDispatcher */
         $eventDispatcher = self::getContainer()->get(EventDispatcherInterface::class);
         self::assertCount(1, $eventDispatcher->getDispatchedEvents());
-        self::assertInstanceOf(HttpRequestSentEvent::class, $eventDispatcher->getDispatchedEvents()[0]);
+        self::assertInstanceOf(HttpRequestSentEvent::class, $eventDispatcher->getDispatchedEvents()[0]['event']);
 
         /** @var \EonX\EasyHttpClient\Common\Event\HttpRequestSentEvent $event */
-        $event = $eventDispatcher->getDispatchedEvents()[0];
+        $event = $eventDispatcher->getDispatchedEvents()[0]['event'];
 
         self::assertInstanceOf(ResponseData::class, $event->getResponseData());
         self::assertNull($event->getThrowable());
@@ -204,10 +260,10 @@ final class WithEventsHttpClientTest extends AbstractApplicationTestCase
         /** @var \EonX\EasyTest\EasyEventDispatcher\Dispatcher\EventDispatcherStub $eventDispatcher */
         $eventDispatcher = self::getContainer()->get(EventDispatcherInterface::class);
         self::assertCount(1, $eventDispatcher->getDispatchedEvents());
-        self::assertInstanceOf(HttpRequestSentEvent::class, $eventDispatcher->getDispatchedEvents()[0]);
+        self::assertInstanceOf(HttpRequestSentEvent::class, $eventDispatcher->getDispatchedEvents()[0]['event']);
 
         /** @var \EonX\EasyHttpClient\Common\Event\HttpRequestSentEvent $event */
-        $event = $eventDispatcher->getDispatchedEvents()[0];
+        $event = $eventDispatcher->getDispatchedEvents()[0]['event'];
 
         self::assertNull($event->getResponseData());
         self::assertSame($throwable, $event->getThrowable());
@@ -241,11 +297,35 @@ final class WithEventsHttpClientTest extends AbstractApplicationTestCase
         self::assertCount(1, $eventDispatcher->getDispatchedEvents());
 
         /** @var \EonX\EasyHttpClient\Common\Event\HttpRequestSentEvent $event */
-        $event = $eventDispatcher->getDispatchedEvents()[0];
+        $event = $eventDispatcher->getDispatchedEvents()[0]['event'];
 
         self::assertInstanceOf(ResponseData::class, $event->getResponseData());
         self::assertSame($statusCode, $event->getResponseData()->getStatusCode());
         self::assertNull($event->getThrowable());
+    }
+
+    #[DataProvider('provideOwnBufferOptions')]
+    public function testResponseWithOwnBufferOptionDispatchesEventWithoutContent(mixed $buffer): void
+    {
+        TestResponseFactory::addResponse(new SimpleTestResponse('https://eonx.com/', responseData: 'some-content'));
+        $sut = self::getContainer()->get(HttpClientInterface::class);
+        $content = '';
+
+        $response = $sut->request('GET', 'https://eonx.com/', ['buffer' => $buffer]);
+        foreach ($sut->stream($response) as $chunk) {
+            $content .= $chunk->getContent();
+        }
+
+        self::assertSame('some-content', $content);
+        self::assertNull($response->getInfo('temp_content'));
+        /** @var \EonX\EasyTest\EasyEventDispatcher\Dispatcher\EventDispatcherStub $eventDispatcher */
+        $eventDispatcher = self::getContainer()->get(EventDispatcherInterface::class);
+        self::assertCount(1, $eventDispatcher->getDispatchedEvents());
+        /** @var \EonX\EasyHttpClient\Common\Event\HttpRequestSentEvent $event */
+        $event = $eventDispatcher->getDispatchedEvents()[0]['event'];
+        self::assertInstanceOf(ResponseData::class, $event->getResponseData());
+        self::assertSame('', $event->getResponseData()->getContent());
+        self::assertSame(200, $event->getResponseData()->getStatusCode());
     }
 
     public function testScopingHttpClientWithEventsDisabledDoesNotDispatchAnyEvent(): void
@@ -280,7 +360,7 @@ final class WithEventsHttpClientTest extends AbstractApplicationTestCase
         self::assertCount(1, $eventDispatcher->getDispatchedEvents());
 
         /** @var \EonX\EasyHttpClient\Common\Event\HttpRequestSentEvent $event */
-        $event = $eventDispatcher->getDispatchedEvents()[0];
+        $event = $eventDispatcher->getDispatchedEvents()[0]['event'];
 
         self::assertInstanceOf(ResponseData::class, $event->getResponseData());
         self::assertSame('some-content', $event->getResponseData()->getContent());

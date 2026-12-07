@@ -3,11 +3,11 @@ declare(strict_types=1);
 
 namespace EonX\EasyApiPlatform\Common\Paginator;
 
-use Symfony\Component\Serializer\Annotation\Groups;
+use Symfony\Component\Serializer\Attribute\Groups;
 
 interface CustomPaginatorInterface
 {
-    public const SERIALIZER_GROUP = 'resource:pagination';
+    public const string SERIALIZER_GROUP = 'resource:pagination';
 
     #[Groups([self::SERIALIZER_GROUP])]
     public function getItems(): array;

@@ -3,6 +3,9 @@ declare(strict_types=1);
 
 namespace EonX\EasyPagination\Tests\Unit\Bundle;
 
+use EonX\EasyPagination\Exception\InvalidPageDefaultException;
+use EonX\EasyPagination\Exception\InvalidPerPageDefaultException;
+use EonX\EasyPagination\Exception\InvalidPerPageMaxException;
 use EonX\EasyPagination\Provider\PaginationConfigProviderInterface;
 use EonX\EasyPagination\Provider\PaginationProviderInterface;
 use EonX\EasyPagination\Resolver\DefaultPaginationResolver;
@@ -45,6 +48,63 @@ final class EasyPaginationBundleTest extends AbstractUnitTestCase
             2,
             50,
         ];
+    }
+
+    /**
+     * @see testItThrowsOnValuesBelowOne
+     */
+    public static function provideValuesBelowOne(): iterable
+    {
+        yield 'page_default 0' => [
+            'config' => __DIR__ . '/../../Fixture/config/page_perPage_0_15.php',
+            'exception' => InvalidPageDefaultException::class,
+            'message' => 'The default page must be at least 1, 0 given.',
+        ];
+
+        yield 'per_page_default 0' => [
+            'config' => __DIR__ . '/../../Fixture/config/page_perPage_1_0.php',
+            'exception' => InvalidPerPageDefaultException::class,
+            'message' => 'The default page size must be at least 1, 0 given.',
+        ];
+
+        yield 'per_page_default 0 from env' => [
+            'config' => __DIR__ . '/../../Fixture/config/page_perPage_1_env_0.php',
+            'exception' => InvalidPerPageDefaultException::class,
+            'message' => 'The default page size must be at least 1, 0 given.',
+        ];
+
+        yield 'per_page_max 0' => [
+            'config' => __DIR__ . '/../../Fixture/config/page_perPage_1_15_max_0.php',
+            'exception' => InvalidPerPageMaxException::class,
+            'message' => 'The maximum page size must be at least 1 or null, 0 given.',
+        ];
+    }
+
+    public function testItResolvesPerPageDefaultFromEnv(): void
+    {
+        $kernel = new KernelStub(__DIR__ . '/../../Fixture/config/page_perPage_1_env_30.php');
+        $kernel->boot();
+
+        $config = $kernel->getContainer()
+            ->get(PaginationConfigProviderInterface::class);
+
+        self::assertSame(30, $config->getPerPageDefault());
+    }
+
+    /**
+     * @param class-string<\Throwable> $exception
+     */
+    #[DataProvider('provideValuesBelowOne')]
+    public function testItThrowsOnValuesBelowOne(string $config, string $exception, string $message): void
+    {
+        $kernel = new KernelStub($config);
+        $kernel->boot();
+
+        $this->expectException($exception);
+        $this->expectExceptionMessage($message);
+
+        $kernel->getContainer()
+            ->get(PaginationConfigProviderInterface::class);
     }
 
     #[DataProvider('providePaginationResolverData')]

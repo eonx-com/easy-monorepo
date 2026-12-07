@@ -15,19 +15,18 @@ use Throwable;
 
 final readonly class WwwAuthenticateHeaderResolver
 {
-    private const CHALLENGE_API_KEY = 'Basic realm="api-key"';
+    private const string CHALLENGE_API_KEY = 'Basic realm="api-key"';
 
-    private const CHALLENGE_BASIC_AUTH = 'Basic realm="user"';
+    private const string CHALLENGE_BASIC_AUTH = 'Basic realm="user"';
 
-    private const CHALLENGE_BEARER = 'Bearer';
+    private const string CHALLENGE_BEARER = 'Bearer';
 
     public function __construct(
         private string $defaultChallenge,
         private ?ApiTokenDecoderFactoryInterface $apiTokenDecoderFactory = null,
         private ?string $apiTokenDecoder = null,
         private LoggerInterface $logger = new NullLogger(),
-    ) {
-    }
+    ) {}
 
     public function resolve(Request $request): string
     {

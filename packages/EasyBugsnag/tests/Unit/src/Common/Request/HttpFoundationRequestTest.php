@@ -20,7 +20,7 @@ final class HttpFoundationRequestTest extends AbstractUnitTestCase
         yield 'json body is decoded' => [
             'request' => self::createRequest('{"password":"secret"}', 'application/json'),
             'expectedContent' => [
-                'content' => (object)[
+                'content' => (object) [
                     'password' => 'secret',
                 ],
             ],
@@ -51,7 +51,7 @@ final class HttpFoundationRequestTest extends AbstractUnitTestCase
                 'text/plain'
             ),
             'expectedContent' => [
-                'content' => (object)[
+                'content' => (object) [
                     'password' => 'secret',
                     'padding' => \str_repeat('a', 10_240),
                 ],
@@ -91,7 +91,8 @@ final class HttpFoundationRequestTest extends AbstractUnitTestCase
     #[DataProvider('provideContentData')]
     public function testGetMetaDataContent(Request $request, array $expectedContent): void
     {
-        $metaData = (new HttpFoundationRequest($request))->getMetaData();
+        $metaData = new HttpFoundationRequest($request)
+            ->getMetaData();
 
         $content = \array_intersect_key($metaData['request'], [
             'content' => true,
@@ -110,7 +111,8 @@ final class HttpFoundationRequestTest extends AbstractUnitTestCase
             ],
         ]);
 
-        $metaData = (new HttpFoundationRequest($request))->getMetaData();
+        $metaData = new HttpFoundationRequest($request)
+            ->getMetaData();
 
         self::assertArrayNotHasKey('content', $metaData['request']);
         self::assertSame([
@@ -131,7 +133,8 @@ final class HttpFoundationRequestTest extends AbstractUnitTestCase
         $request = Request::create('/');
         $request->setSession($session);
 
-        $sessionData = (new HttpFoundationRequest($request))->getSession();
+        $sessionData = new HttpFoundationRequest($request)
+            ->getSession();
 
         self::assertSame([
             '_locale' => 'en',

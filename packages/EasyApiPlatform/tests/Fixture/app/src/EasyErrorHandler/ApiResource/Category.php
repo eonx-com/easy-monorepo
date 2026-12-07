@@ -12,10 +12,10 @@ use EonX\EasyApiPlatform\Tests\Fixture\App\EasyErrorHandler\DataTransferObject\C
 #[ApiResource(
     operations: [
         new GetCollection(
-            uriTemplate: 'book-categories',
+            uriTemplate: 'book-categories'
         ),
         new Post(
-            uriTemplate: 'book-categories',
+            uriTemplate: 'book-categories'
         ),
         new Post(
             uriTemplate: 'book-categories-dto',
@@ -23,7 +23,7 @@ use EonX\EasyApiPlatform\Tests\Fixture\App\EasyErrorHandler\DataTransferObject\C
         ),
         new Post(
             uriTemplate: 'book-categories-dto-with-constructor',
-            input: CategoryInputDtoWithConstructor::class,
+            input: CategoryInputDtoWithConstructor::class
         ),
     ],
     openapi: false,

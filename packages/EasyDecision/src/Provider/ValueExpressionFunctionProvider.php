@@ -42,7 +42,7 @@ final class ValueExpressionFunctionProvider
     {
         return new ExpressionFunction(
             'equal',
-            static fn ($arguments, $target, $value): bool => $target === $value,
+            static fn($arguments, $target, $value): bool => $target === $value,
             'Check if the 2 given arguments are equal'
         );
     }
@@ -54,7 +54,7 @@ final class ValueExpressionFunctionProvider
             function ($arguments, $condition): IfConditionForValueHelper {
                 $this->validateArguments($arguments);
 
-                return new IfConditionForValueHelper((bool)$condition, $arguments['value']);
+                return new IfConditionForValueHelper((bool) $condition, $arguments['value']);
             },
             'Create if condition allowing usage of ".then()" and/or "else()"'
         );

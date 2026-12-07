@@ -67,7 +67,7 @@ final class AppMetricLoggerFallbackCompilerPassTest extends AbstractUnitTestCase
 
     private function getClientLogger(ContainerBuilder $container): LoggerInterface
     {
-        $logger = (new ReflectionProperty(AppMetricClient::class, 'logger'))
+        $logger = new ReflectionProperty(AppMetricClient::class, 'logger')
             ->getValue($container->get(AppMetricClientInterface::class));
         self::assertInstanceOf(LoggerInterface::class, $logger);
 
@@ -78,7 +78,7 @@ final class AppMetricLoggerFallbackCompilerPassTest extends AbstractUnitTestCase
     {
         $container = new ContainerBuilder();
         $container->setParameter(ConfigParam::AppMetricNamespace->value, null);
-        (new PhpFileLoader($container, new FileLocator(__DIR__ . '/../../../../bundle/config')))
+        new PhpFileLoader($container, new FileLocator(__DIR__ . '/../../../../bundle/config'))
             ->load('app_metric.php');
         $container->getDefinition(AppMetricClientInterface::class)
             ->setPublic(true);

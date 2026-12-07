@@ -25,9 +25,7 @@ return static function (ContainerConfigurator $container): void {
 
     $services
         ->set(LockerInterface::class, Locker::class)
-        ->arg('$store', service(ConfigServiceId::Store->value))
-        ->arg('$lockFactory', service(ConfigServiceId::LockFactory->value))
-        ->tag('monolog.logger', ['channel' => BundleParam::LogChannel->value]);
+        ->arg('$lockFactory', service(ConfigServiceId::LockFactory->value));
 
     $services
         ->set(EasyLockDoctrineSchemaListener::class)

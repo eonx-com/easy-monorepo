@@ -303,7 +303,7 @@ final class AllowedHostsHttpClientTest extends AbstractUnitTestCase
     ): void {
         $protectedClient = new MockHttpClient(new MockResponse('protected'));
         $unprotectedClient = new MockHttpClient(new MockResponse('unprotected'));
-        $client = (new AllowedHostsHttpClient($protectedClient, $unprotectedClient, $allowedHosts))
+        $client = new AllowedHostsHttpClient($protectedClient, $unprotectedClient, $allowedHosts)
             ->withOptions(['base_uri' => 'https://internal.example/']);
 
         $content = $client->request('POST', $url)
@@ -329,12 +329,12 @@ final class AllowedHostsHttpClientTest extends AbstractUnitTestCase
 
     public function testWithOptionsCannotStreamAllowedAndProtectedResponsesTogether(): void
     {
-        $baseClient = new MockHttpClient(static fn (): MockResponse => new MockResponse('ok'));
-        $client = (new AllowedHostsHttpClient(
+        $baseClient = new MockHttpClient(static fn(): MockResponse => new MockResponse('ok'));
+        $client = new AllowedHostsHttpClient(
             new NoPrivateNetworkHttpClient($baseClient),
             $baseClient,
             ['api.ahi.example']
-        ))->withOptions(['headers' => ['X-Test' => '1']]);
+        )->withOptions(['headers' => ['X-Test' => '1']]);
         $responses = [
             $client->request('GET', 'https://api.ahi.example/'),
             $client->request('GET', 'https://api.other.example/', [
@@ -354,7 +354,7 @@ final class AllowedHostsHttpClientTest extends AbstractUnitTestCase
     {
         $protectedClient = new MockHttpClient(new MockResponse('protected'));
         $unprotectedClient = new MockHttpClient(new MockResponse('unprotected'));
-        $client = (new AllowedHostsHttpClient($protectedClient, $unprotectedClient, ['api.ahi.example']))
+        $client = new AllowedHostsHttpClient($protectedClient, $unprotectedClient, ['api.ahi.example'])
             ->withOptions(['headers' => ['X-Test' => '1']]);
 
         self::assertSame('unprotected', $client->request('GET', 'https://api.ahi.example/')->getContent());

@@ -22,9 +22,9 @@ use Throwable;
 
 final class SqsHandler extends AbstractSqsHandler
 {
-    private const RETRY_STOP_REASON_JOB_FAILED = 'job_failed';
+    private const string RETRY_STOP_REASON_JOB_FAILED = 'job_failed';
 
-    private const RETRY_STOP_REASON_JOB_MAX_TRIES = 'job_max_tries';
+    private const string RETRY_STOP_REASON_JOB_MAX_TRIES = 'job_max_tries';
 
     private readonly SqsClient $sqsClient;
 
@@ -174,7 +174,7 @@ final class SqsHandler extends AbstractSqsHandler
 
     private function calculateJobTimeout(int $remainingInvocationTimeInMs): int
     {
-        return \max((int)(($remainingInvocationTimeInMs - self::SAFETY_TIMEOUT_MARGIN_MILLISECONDS) / 1000), 0);
+        return \max((int) (($remainingInvocationTimeInMs - self::SAFETY_TIMEOUT_MARGIN_MILLISECONDS) / 1000), 0);
     }
 
     /**
@@ -220,8 +220,8 @@ final class SqsHandler extends AbstractSqsHandler
     private function makeWorker(): SqsWorker
     {
         $worker = $this->container->make(SqsWorker::class, [
-            'isDownForMaintenance' => static fn (): bool => MaintenanceMode::active(),
-            'resetScope' => fn () => $this->resetWorkerScope(),
+            'isDownForMaintenance' => MaintenanceMode::active(...),
+            'resetScope' => $this->resetWorkerScope(...),
         ]);
 
         $worker->setCache(
@@ -293,11 +293,9 @@ final class SqsHandler extends AbstractSqsHandler
         /** @var \Illuminate\Database\DatabaseManager $db */
         $db = $this->container->make('db');
 
-        if (\method_exists($db, 'getConnections')) {
-            foreach ($db->getConnections() as $connection) {
-                $connection->resetTotalQueryDuration();
-                $connection->allowQueryDurationHandlersToRunAgain();
-            }
+        foreach ($db->getConnections() as $connection) {
+            $connection->resetTotalQueryDuration();
+            $connection->allowQueryDurationHandlersToRunAgain();
         }
 
         $this->container->forgetScopedInstances();

@@ -1,5 +1,5 @@
 ---eonx_docs---
-title: Laravel/Lumen
+title: Laravel
 weight: 2000
 is_section: true
 section_icon: fab fa-laravel
@@ -27,26 +27,6 @@ This package will automatically define the logger for the default channel within
 
 <br>
 
-#### Lumen Actions Required
-
-To install this package in a Lumen application the procedures are a bit different.
-
-##### Register Service Provider
-
-In a Lumen application you must explicitly tell the application to register the package's service provider as following:
-
-```php
-// bootstrap/app.php
-
-$app = new Laravel\Lumen\Application(\dirname(__DIR__));
-
-// Other actions...
-
-$app->register(\EonX\EasyLogging\Laravel\EasyLoggingServiceProvider::class);
-```
-
-<br>
-
 ### Configuration
 
 There is no required configuration, but if you want to specify a custom default channel you can do it.
@@ -61,20 +41,48 @@ return [
 
 <br>
 
-#### Configuration in Lumen
+### Sensitive Data Sanitizer
 
-In Lumen, you will need to explicitly call configure for this package:
+The sensitive data sanitizer is enabled by default: `\EonX\EasyLogging\Processor\SensitiveDataSanitizerProcessor`
+masks sensitive data in the log records. It requires the `eonx-com/easy-utils` service provider
+(`\EonX\EasyUtils\Laravel\EasyUtilsServiceProvider`) to be registered, otherwise a `LogicException` is thrown when
+the logger is created. To opt out:
 
 ```php
-// bootstrap/app.php
+// config/easy-logging.php
 
-$app = new \Laravel\Lumen\Application(\realpath(\dirname(__DIR__)));
-
-// ...
-
-$app->configure('easy-logging');
-
-// ...
+return [
+    'sensitive_data_sanitizer' => [
+        'enabled' => false,
+    ],
+];
 ```
 
-[1]: https://laravel.com/docs/10.x/providers
+<br>
+
+### Default Stream Handler
+
+The default stream handler is configured as an "enableable" node, meaning the log level is nested under the handler
+it belongs to:
+
+```php
+// config/easy-logging.php
+
+use Monolog\Level;
+
+return [
+    'stream_handler' => [
+        // Enabled by default, writes to php://stdout
+        'enabled' => true,
+        // Defaults to DEBUG
+        'level' => Level::Info->value,
+    ],
+];
+```
+
+A boolean is a shorthand for `enabled`: `'stream_handler' => false` disables the handler.
+
+The default stream handler is registered only when no other `HandlerConfigProviderInterface` is tagged in the
+container.
+
+[1]: https://laravel.com/docs/13.x/providers

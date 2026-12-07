@@ -61,7 +61,7 @@ final class SendDueWebhooksCommand extends Command
         $page = 1;
         /** @var string|false $bulkValue */
         $bulkValue = $input->getOption('bulk');
-        $perPage = (int)$bulkValue;
+        $perPage = (int) $bulkValue;
         /** @var string|false $sendAfterValue */
         $sendAfterValue = $input->getOption('sendAfter');
         $sendAfterString = $sendAfterValue !== false ? $sendAfterValue : null;
@@ -75,7 +75,8 @@ final class SendDueWebhooksCommand extends Command
                 $sendAfter = Carbon::parse($sendAfterString, $timezone);
             } catch (Throwable $throwable) {
                 throw new InvalidDateTimeException(
-                    \sprintf('Invalid DateTime provided, "%s"', $sendAfterString),
+                    message: \sprintf('Invalid DateTime provided, "%s"', $sendAfterString),
+                    code: $throwable->getCode(),
                     previous: $throwable,
                 );
             }

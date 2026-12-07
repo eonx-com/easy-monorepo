@@ -4,59 +4,38 @@ declare(strict_types=1);
 namespace EonX\EasySwoole\Common\Resetter;
 
 use EonX\EasyUtils\Common\Helper\HasPriorityTrait;
-use Symfony\Component\HttpKernel\DependencyInjection\ServicesResetter;
-use Traversable;
+use Symfony\Contracts\Service\ResetInterface;
+use Symfony\Contracts\Service\ShutdownInterface;
 
-use function Symfony\Component\String\u;
-
-final class SymfonyServicesAppStateResetter extends ServicesResetter implements AppStateResetterInterface
+/**
+ * Replaces the "services_resetter" service and delegates to the Symfony services resetter, so the services are reset
+ * the Symfony way on every Symfony version. PersistentCachePoolsCompilerPass keeps the cache pools out of it.
+ */
+final class SymfonyServicesAppStateResetter implements AppStateResetterInterface, SymfonyServicesResetterInterface
 {
     use HasPriorityTrait;
 
-    /**
-     * @param string[] $resetMethods
-     */
     public function __construct(
-        private Traversable $resettableServices,
-        private array $resetMethods,
+        private readonly ?ResetInterface $servicesResetter = null,
         ?int $priority = null,
     ) {
-        parent::__construct($resettableServices, $resetMethods);
-
         $this->doSetPriority($priority);
     }
 
-    public function reset(): void
+    public function reset(bool $shutdown = false): void
     {
-        $this->resetState();
+        // Symfony < 8.2 resetters do not implement ShutdownInterface and do not accept the $shutdown argument
+        if ($shutdown && $this->servicesResetter instanceof ShutdownInterface) {
+            $this->servicesResetter->reset(true);
+
+            return;
+        }
+
+        $this->servicesResetter?->reset();
     }
 
     public function resetState(): void
     {
-        foreach ($this->resettableServices as $id => $service) {
-            foreach ((array)$this->resetMethods[$id] as $resetMethod) {
-                $resetMethod = u($resetMethod);
-
-                if ($resetMethod->startsWith('?')) {
-                    $resetMethod = $resetMethod->trimStart('?');
-
-                    if (\method_exists($service, (string)$resetMethod) === false) {
-                        continue;
-                    }
-                }
-
-                if ($this->shouldReset($id)) {
-                    $service->{(string)$resetMethod}();
-                }
-            }
-        }
-    }
-
-    protected function shouldReset(string $service): bool
-    {
-        return \str_starts_with($service, 'cache.') === false
-            && \str_starts_with($service, 'cache_') === false
-            && \str_ends_with($service, '.cache') === false
-            && \str_ends_with($service, '_cache') === false;
+        $this->reset();
     }
 }

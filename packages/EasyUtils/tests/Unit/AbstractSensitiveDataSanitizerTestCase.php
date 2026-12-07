@@ -44,7 +44,7 @@ abstract class AbstractSensitiveDataSanitizerTestCase extends AbstractUnitTestCa
                     'maskNull' => null,
                     'maskString' => 'will be masked',
                 ],
-                'a sub-object (instance of \stdClass)' => \json_decode((string)\json_encode([
+                'a sub-object (instance of \stdClass)' => \json_decode((string) \json_encode([
                     'ignoreBool' => true,
                     'ignoreDouble' => 1.23,
                     'ignoreInteger' => 1,
@@ -849,6 +849,7 @@ abstract class AbstractSensitiveDataSanitizerTestCase extends AbstractUnitTestCa
                 'auth_ntlm' => 'some-value',
                 'passphrase' => 'some-value',
                 'X-Amz-Security-Token' => 'some-value',
+                'jwt' => 'some-value',
             ],
             'expectedOutput' => [
                 'cookie' => '*REDACTED*',
@@ -864,6 +865,7 @@ abstract class AbstractSensitiveDataSanitizerTestCase extends AbstractUnitTestCa
                 'auth_ntlm' => '*REDACTED*',
                 'passphrase' => '*REDACTED*',
                 'X-Amz-Security-Token' => '*REDACTED*',
+                'jwt' => '*REDACTED*',
             ],
             'maskPattern' => '*REDACTED*',
             'keysToMask' => EasyUtilsBundle::SENSITIVE_DATA_DEFAULT_KEYS_TO_MASK,
@@ -892,6 +894,25 @@ abstract class AbstractSensitiveDataSanitizerTestCase extends AbstractUnitTestCa
                     . '"keep":"value"}',
                 'query' => 'https://example.com?AccessKeyId=*REDACTED*&SecretAccessKey=*REDACTED*'
                     . '&SessionToken=*REDACTED*&keep=value',
+            ],
+            'maskPattern' => '*REDACTED*',
+            'keysToMask' => EasyUtilsBundle::SENSITIVE_DATA_DEFAULT_KEYS_TO_MASK,
+        ];
+        yield 'Mask JWT values whatever the key is' => [
+            'input' => [
+                'code' => 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.c2lnbmF0dXJl',
+                'json' => '{"value":"eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.c2lnbmF0dXJl","keep":"value"}',
+                'message' => 'Invalid token eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.c2lnbmF0dXJl.',
+                'signatureWithCardNumber' => 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.4242424242424242c2ln',
+                'url' => 'https://example.com/callback?code=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.c2lnbmF0dXJl'
+                    . '&state=abc',
+            ],
+            'expectedOutput' => [
+                'code' => '*REDACTED*',
+                'json' => '{"value":"*REDACTED*","keep":"value"}',
+                'message' => 'Invalid token *REDACTED*.',
+                'signatureWithCardNumber' => '*REDACTED*',
+                'url' => 'https://example.com/callback?code=*REDACTED*&state=abc',
             ],
             'maskPattern' => '*REDACTED*',
             'keysToMask' => EasyUtilsBundle::SENSITIVE_DATA_DEFAULT_KEYS_TO_MASK,
@@ -1114,6 +1135,24 @@ abstract class AbstractSensitiveDataSanitizerTestCase extends AbstractUnitTestCa
                 'token',
             ],
         ];
+        yield 'Mask keys after many repeated prefixes' => [
+            'input' => [
+                \str_repeat('REDIRECT_', 1000) . 'HTTP_X_API_KEY' => 'secret',
+                \str_repeat('redirect-', 1000) . 'token' => 'secret',
+                \str_repeat('REDIRECT_', 1000) . 'HTTP_HOST' => 'keep',
+                \str_repeat('REDIRECT_', 1000) => 'keep',
+                'json' => '{"' . \str_repeat('REDIRECT_', 1000) . 'HTTP_AUTHORIZATION":"secret"}',
+            ],
+            'expectedOutput' => [
+                \str_repeat('REDIRECT_', 1000) . 'HTTP_X_API_KEY' => '*REDACTED*',
+                \str_repeat('redirect-', 1000) . 'token' => '*REDACTED*',
+                \str_repeat('REDIRECT_', 1000) . 'HTTP_HOST' => 'keep',
+                \str_repeat('REDIRECT_', 1000) => 'keep',
+                'json' => '{"' . \str_repeat('REDIRECT_', 1000) . 'HTTP_AUTHORIZATION":"*REDACTED*"}',
+            ],
+            'maskPattern' => '*REDACTED*',
+            'keysToMask' => EasyUtilsBundle::SENSITIVE_DATA_DEFAULT_KEYS_TO_MASK,
+        ];
         yield 'Mask header lines' => [
             'input' => [
                 'apiKeyHeader' => 'X-Api-Key: secret',
@@ -1198,6 +1237,12 @@ abstract class AbstractSensitiveDataSanitizerTestCase extends AbstractUnitTestCa
             'message' => 'This is a test message with card number 4242 4242 4242 4242',
             'expectedMessage' => 'This is a test message with card number 424242*REDACTED*4242',
         ];
+        yield 'Mask JWT' => [
+            'keysToMask' => [],
+            'maskPattern' => '*REDACTED*',
+            'message' => 'Invalid token eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.c2lnbmF0dXJl.',
+            'expectedMessage' => 'Invalid token *REDACTED*.',
+        ];
     }
 
     public function testDoNotSanitizeCardLikeValuesThatAreNotLuhnValid(): void
@@ -1241,6 +1286,27 @@ abstract class AbstractSensitiveDataSanitizerTestCase extends AbstractUnitTestCa
         $sanitizedException = $sanitizer->sanitize($exception);
 
         self::assertSame($expectedMessage, $sanitizedException['message']);
+    }
+
+    public function testSanitizeHugeKeyWithRepeatedPrefixesInLinearTime(): void
+    {
+        $sanitizer = $this->getSanitizer('*REDACTED*', ['token']);
+        $repeatedPrefixes = \str_repeat('redirect', 200000);
+        $startTime = \microtime(true);
+
+        $result = $sanitizer->sanitize(\json_encode([
+            $repeatedPrefixes => 'keep',
+            $repeatedPrefixes . 'token' => 'secret',
+        ]));
+
+        self::assertLessThan(10.0, \microtime(true) - $startTime);
+        self::assertSame(
+            \json_encode([
+                $repeatedPrefixes => 'keep',
+                $repeatedPrefixes . 'token' => '*REDACTED*',
+            ]),
+            $result
+        );
     }
 
     public function testSanitizeNumericCardNumbers(): void

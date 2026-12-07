@@ -43,7 +43,7 @@ final class KernelStub extends Kernel implements CompilerPassInterface
      */
     public function getCacheDir(): string
     {
-        return parent::getCacheDir() . '/' . \md5((string)$this->config);
+        return parent::getCacheDir() . '/' . \md5((string) $this->config);
     }
 
     public function process(ContainerBuilder $container): void
