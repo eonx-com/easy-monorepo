@@ -107,28 +107,43 @@ There are 2 ways to encrypt messages in Symfony Messenger:
 - Encrypt the whole message, this will encrypt all the properties of the message. Best to use for third-party messages, where you don't have control over the message class.
 - Encrypt only the required properties of the message. Best to use for your own application messages, where you have control over the message class.
 
-First, you need to override the default the serializer in `config/packages/messenger.php`:
+First, you need to override the default serializer in `config/packages/messenger.php`:
 
 ```php
 // config/packages/messenger.php
+<?php
+declare(strict_types=1);
+
+namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
 use EonX\EasyEncryption\Encryptable\Serializer\EncryptableAwareMessengerSerializer;
+use Symfony\Config\FrameworkConfig;
 
-...
-
-$messengerConfig->serializer()
-    ->defaultSerializer(EncryptableAwareMessengerSerializer::class);
+return static function (FrameworkConfig $frameworkConfig): void {
+    $frameworkConfig->messenger()
+        ->serializer()
+        ->defaultSerializer(EncryptableAwareMessengerSerializer::class);
+};
 ```
 
 Then, you can configure the messages you want to be fully encrypted for the messages in `config/packages/easy_encryption.php`:
 
 ```php
 // config/packages/easy_encryption.php
+<?php
+declare(strict_types=1);
 
-$easyEncryptionConfig->fullyEncryptedMessages([
-    EmailMessage::class,
-    SendEmailMessage::class,
-    SmsMessage::class,
-]);
+namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+use Symfony\Config\EasyEncryptionConfig;
+
+return static function (EasyEncryptionConfig $easyEncryptionConfig): void {
+    $easyEncryptionConfig->fullyEncryptedMessages([
+        EmailMessage::class,
+        SendEmailMessage::class,
+        SmsMessage::class,
+    ]);
+};
 ```
 
 For the messages you want to encrypt only the required properties, you can add the `#[EncryptableField]` attribute to the properties you want to encrypt and implement the `\EonX\EasyEncryption\Encryptable\Encryptable\EncryptableInterface` in the

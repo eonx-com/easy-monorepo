@@ -59,8 +59,16 @@ final readonly class MyService
 
 ```php
 // config/services.php
-$services->set(MyService::class)
-    ->arg('$lockFactory', service('easy_lock.lock_factory'));
+namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+use App\Service\MyService;
+
+return static function (ContainerConfigurator $containerConfigurator): void {
+    $services = $containerConfigurator->services();
+
+    $services->set(MyService::class)
+        ->arg('$lockFactory', service('easy_lock.lock_factory'));
+};
 ```
 
 The same lock factory instance is used by `EonX\EasyLock\Common\Locker\LockerInterface` internally.
