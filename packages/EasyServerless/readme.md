@@ -264,6 +264,8 @@ Rules:
 
 `EonX\EasyServerless\Uid\Hook\RegenerateUuidV6NodeHook` is opt-in. Use it when the application generates a `UuidV6`
 during the initialization: Symfony keeps its random node in memory, so every restored environment would share it.
+Since symfony/uid 8.2, `UuidV1` generates the `UuidV6` and keeps a clock sequence and a node per process ID. A restored
+environment keeps the process ID of the snapshot, so the hook also gives `UuidV1` a new clock sequence and node.
 Register it with `$services->set(RegenerateUuidV6NodeHook::class);` (autoconfigured) in Symfony, or tag it with
 `SnapStartTag::AfterRestoreHook->value` in Laravel.
 

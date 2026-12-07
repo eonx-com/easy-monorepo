@@ -5,6 +5,7 @@ namespace EonX\EasyServerless\Uid\Hook;
 
 use EonX\EasyServerless\SnapStart\Hook\AfterRestoreHookInterface;
 use ReflectionProperty;
+use Symfony\Component\Uid\UuidV1;
 use Symfony\Component\Uid\UuidV6;
 
 /**
@@ -16,6 +17,16 @@ final readonly class RegenerateUuidV6NodeHook implements AfterRestoreHookInterfa
 {
     public function afterRestore(): void
     {
+        // Since symfony/uid 8.2, UuidV1 generates the UuidV6 too, and picks a new clock sequence and node when the
+        // process ID changes. A restored execution environment keeps the process ID of the snapshot, so the process ID
+        // that UuidV1 keeps is reset: its next generation picks a new clock sequence and node, for UuidV1 too
+        if (\property_exists(UuidV1::class, 'pid')) {
+            new ReflectionProperty(UuidV1::class, 'pid')
+                ->setValue(null, 0);
+
+            return;
+        }
+
         $node = new ReflectionProperty(UuidV6::class, 'node');
 
         // UuidV6 picks the node on its first generation
