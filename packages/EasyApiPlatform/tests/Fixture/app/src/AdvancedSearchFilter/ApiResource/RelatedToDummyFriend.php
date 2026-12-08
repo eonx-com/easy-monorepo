@@ -23,7 +23,7 @@ class RelatedToDummyFriend
     #[Assert\NotNull]
     #[Groups(['fakemanytomany', 'friends'])]
     #[ORM\Id]
-    #[ORM\JoinColumn(name: 'dummyfriend_id', referencedColumnName: 'id', nullable: false)]
+    #[ORM\JoinColumn(name: 'dummyfriend_id', referencedColumnName: 'id')]
     #[ORM\ManyToOne(targetEntity: DummyFriend::class)]
     private DummyFriend $dummyFriend;
 
@@ -35,7 +35,7 @@ class RelatedToDummyFriend
 
     #[Assert\NotNull]
     #[ORM\Id]
-    #[ORM\JoinColumn(name: 'relateddummy_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
+    #[ORM\JoinColumn(name: 'relateddummy_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
     #[ORM\ManyToOne(targetEntity: RelatedDummy::class, inversedBy: 'relatedToDummyFriend')]
     private RelatedDummy $relatedDummy;
 

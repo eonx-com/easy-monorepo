@@ -4,7 +4,9 @@ declare(strict_types=1);
 namespace EonX\EasyDoctrine\Tests\Unit;
 
 use Carbon\CarbonImmutable;
+use Composer\InstalledVersions;
 use Doctrine\DBAL\Platforms\AbstractPlatform;
+use Doctrine\DBAL\Schema\Schema;
 use Doctrine\ORM\Tools\SchemaTool;
 use EonX\EasyDoctrine\Tests\Fixture\App\Kernel\ApplicationKernel;
 use EonX\EasyTest\Common\Trait\ContainerServiceTrait;
@@ -43,13 +45,23 @@ abstract class AbstractUnitTestCase extends KernelTestCase
     protected static function initDatabase(): void
     {
         $entityManager = self::getEntityManager();
-        $connection = $entityManager->getConnection();
-        $connection->setNestTransactionsWithSavepoints(true);
+        $configuration = $entityManager->getConfiguration();
+
+        // @todo Remove when Doctrine DBAL 3 support is dropped
+        if (\version_compare((string) InstalledVersions::getVersion('doctrine/dbal'), '4.0.0', '<')) {
+            $entityManager->getConnection()
+                ->setNestTransactionsWithSavepoints(true);
+        }
+
+        // @todo Remove the checks when Doctrine ORM < 3.8 and Doctrine DBAL < 4.5 support is dropped
+        if (\method_exists($configuration, 'setUseSchemaEditorApi') && \method_exists(Schema::class, 'edit')) {
+            $configuration->setUseSchemaEditorApi(true);
+        }
 
         $metaData = $entityManager->getMetadataFactory()
             ->getAllMetadata();
         $schemaTool = new SchemaTool($entityManager);
-        $schemaTool->dropSchema($metaData);
+        $schemaTool->dropDatabase();
         $schemaTool->updateSchema($metaData);
     }
 
