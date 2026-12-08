@@ -5,7 +5,6 @@ namespace EonX\EasyPagination\Tests\Unit\Paginator;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
-use Doctrine\DBAL\Schema\Schema;
 use EonX\EasyPagination\Tests\Stub\Enum\Status;
 use EonX\EasyPagination\Tests\Unit\AbstractUnitTestCase;
 use Symfony\Component\Uid\Uuid;
@@ -38,27 +37,13 @@ abstract class AbstractDoctrineDbalPaginatorTestCase extends AbstractUnitTestCas
      */
     protected static function createChildItemsTable(Connection $connection): void
     {
-        $schema = new Schema();
-
-        $table = $schema->createTable('child_items');
-
-        $table
-            ->addColumn('id', 'integer')
-            ->setAutoincrement(true);
-
-        $table
-            ->addColumn('child_title', 'string', ['length' => 255])
-            ->setNotnull(false);
-
-        $table
-            ->addColumn('item_id', 'integer');
-
-        $table->setPrimaryKey(['id']);
-        $table->addForeignKeyConstraint('items', ['item_id'], ['id']);
-
-        foreach ($schema->toSql($connection->getDatabasePlatform()) as $sql) {
-            $connection->executeStatement($sql);
-        }
+        $connection->executeStatement(
+            'CREATE TABLE child_items ('
+            . 'id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, '
+            . 'child_title VARCHAR(255) DEFAULT NULL, '
+            . 'item_id INTEGER NOT NULL, '
+            . 'FOREIGN KEY (item_id) REFERENCES items (id))'
+        );
     }
 
     /**
@@ -66,26 +51,12 @@ abstract class AbstractDoctrineDbalPaginatorTestCase extends AbstractUnitTestCas
      */
     protected static function createItemsTable(Connection $connection): void
     {
-        $schema = new Schema();
-
-        $table = $schema->createTable('items');
-        $table
-            ->addColumn('id', 'integer')
-            ->setAutoincrement(true);
-
-        $table
-            ->addColumn('title', 'string', ['length' => 255])
-            ->setNotnull(false);
-
-        $table
-            ->addColumn('status', 'string', ['length' => 255])
-            ->setNotnull(false);
-
-        $table->setPrimaryKey(['id']);
-
-        foreach ($schema->toSql($connection->getDatabasePlatform()) as $sql) {
-            $connection->executeStatement($sql);
-        }
+        $connection->executeStatement(
+            'CREATE TABLE items ('
+            . 'id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, '
+            . 'title VARCHAR(255) DEFAULT NULL, '
+            . 'status VARCHAR(255) DEFAULT NULL)'
+        );
     }
 
     /**

@@ -50,9 +50,8 @@ final class AlphanumericHyphenValidatorTest extends AbstractUnitTestCase
             AlphanumericHyphen::INVALID_ALPHANUMERIC_HYPHEN_ERROR
         );
         $context = $this->mockExecutionContextWithBuildViolation($constraint->message, $violationBuilder);
-        $validator->initialize($context);
 
-        $validator->validate($value, $constraint);
+        self::validateWithContext($validator, $value, $constraint, $context);
 
         $this->expectNotToPerformAssertions();
     }
@@ -69,9 +68,8 @@ final class AlphanumericHyphenValidatorTest extends AbstractUnitTestCase
         $validator = new AlphanumericHyphenValidator();
         $constraint = new AlphanumericHyphen();
         $context = $this->mockExecutionContextWithoutCalls();
-        $validator->initialize($context);
 
-        $validator->validate($class, $constraint);
+        self::validateWithContext($validator, $class, $constraint, $context);
 
         $this->expectNotToPerformAssertions();
     }
@@ -82,9 +80,8 @@ final class AlphanumericHyphenValidatorTest extends AbstractUnitTestCase
         $validator = new AlphanumericHyphenValidator();
         $constraint = new AlphanumericHyphen();
         $context = $this->mockExecutionContextWithoutCalls();
-        $validator->initialize($context);
 
-        $validator->validate($value, $constraint);
+        self::validateWithContext($validator, $value, $constraint, $context);
 
         $this->expectNotToPerformAssertions();
     }

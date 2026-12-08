@@ -71,9 +71,8 @@ final class AcnValidatorTest extends AbstractUnitTestCase
         $constraint = new Acn();
         $violationBuilder = $this->mockConstraintViolationBuilder(Abn::INVALID_CHARACTERS_ERROR);
         $context = $this->mockExecutionContextWithBuildViolation($constraint->message, $violationBuilder);
-        $validator->initialize($context);
 
-        $validator->validate($acn, $constraint);
+        self::validateWithContext($validator, $acn, $constraint, $context);
 
         $this->expectNotToPerformAssertions();
     }
@@ -85,9 +84,8 @@ final class AcnValidatorTest extends AbstractUnitTestCase
         $acn = '00349992';
         $violationBuilder = $this->mockConstraintViolationBuilder(Acn::INVALID_LENGTH_ERROR);
         $context = $this->mockExecutionContextWithBuildViolation($constraint->message, $violationBuilder);
-        $validator->initialize($context);
 
-        $validator->validate($acn, $constraint);
+        self::validateWithContext($validator, $acn, $constraint, $context);
 
         $this->expectNotToPerformAssertions();
     }
@@ -98,9 +96,8 @@ final class AcnValidatorTest extends AbstractUnitTestCase
         $validator = new AcnValidator();
         $constraint = new Acn();
         $context = $this->mockExecutionContextWithoutCalls();
-        $validator->initialize($context);
 
-        $validator->validate($acn, $constraint);
+        self::validateWithContext($validator, $acn, $constraint, $context);
 
         $this->expectNotToPerformAssertions();
     }
@@ -112,9 +109,8 @@ final class AcnValidatorTest extends AbstractUnitTestCase
         $constraint = new Acn();
         $violationBuilder = $this->mockConstraintViolationBuilder(Acn::COMPLEMENT_CALCULATION_FAILED_ERROR);
         $context = $this->mockExecutionContextWithBuildViolation($constraint->message, $violationBuilder);
-        $validator->initialize($context);
 
-        $validator->validate($acn, $constraint);
+        self::validateWithContext($validator, $acn, $constraint, $context);
 
         $this->expectNotToPerformAssertions();
     }
@@ -131,9 +127,8 @@ final class AcnValidatorTest extends AbstractUnitTestCase
         $validator = new AcnValidator();
         $constraint = new Acn();
         $context = $this->mockExecutionContextWithoutCalls();
-        $validator->initialize($context);
 
-        $validator->validate($acn, $constraint);
+        self::validateWithContext($validator, $acn, $constraint, $context);
 
         $this->expectNotToPerformAssertions();
     }

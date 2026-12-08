@@ -44,7 +44,7 @@ operate on the webhook.
 
 This middleware formats the body of the webhook HTTP request.
 
-By default, this package uses the `EonX\EasyWebhook\Formatters\JsonFormatter` body formatter, which formats the request
+By default, this package uses the `EonX\EasyWebhook\Common\Formatter\JsonWebhookBodyFormatter` body formatter, which formats the request
 body as a JSON string and sets the `Content-Type` header of the HTTP request to be `application/json`.
 
 You can use your own body formatter by setting the `EonX\EasyWebhook\Common\Formatter\WebhookBodyFormatterInterface` service

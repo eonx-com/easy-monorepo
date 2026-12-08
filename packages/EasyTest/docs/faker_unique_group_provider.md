@@ -1,6 +1,6 @@
 ---eonx_docs---
 title: UniqueGroupProvider for Faker
-weight: 1001
+weight: 1002
 ---eonx_docs---
 
 # UniqueGroupProvider for Faker

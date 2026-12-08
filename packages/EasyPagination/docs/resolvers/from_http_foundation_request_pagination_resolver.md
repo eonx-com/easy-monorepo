@@ -1,9 +1,7 @@
-<div align="center">
-    <h1>EonX - EasyPagination</h1>
-    <p>Provides a generic way to handle pagination data from clients.</p>
-</div>
-
----
+---eonx_docs---
+title: FromHttpFoundationRequestPaginationResolver
+weight: 1
+---eonx_docs---
 
 # FromHttpFoundationRequestPaginationResolver
 
@@ -14,7 +12,7 @@ This resolver will look for pagination data in the request query parameters:
 - `<url>?number=1&size=15`
 - `<url>?offset=0&limit=15`
 
-# Usage
+## Usage
 
 ```php
 use EonX\EasyPagination\Provider\PaginationConfigProvider;
@@ -31,7 +29,7 @@ $data->getStart(); // 2
 $data->getSize(); // 30
 ```
 
-# Invalid and large values
+## Invalid and large values
 
 A `page` or `perPage` that is not an integer of at least 1 (e.g. `0`, `-1`, `abc`, `30abc` or `1.5`) is replaced with the
 configured default.
@@ -44,15 +42,16 @@ reduced to it:
 
 ```php
 // config/packages/easy_pagination.php
+
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-return static function (ContainerConfigurator $containerConfigurator): void {
-    $containerConfigurator->extension('easy_pagination', [
+return App::config([
+    'easy_pagination' => [
         'pagination' => [
             'per_page_max' => 100,
         ],
-    ]);
-};
+    ],
+]);
 ```
 
 In Laravel, set the `PAGINATION_PER_PAGE_MAX` env variable (or `pagination.per_page_max` in `config/easy-pagination.php`).

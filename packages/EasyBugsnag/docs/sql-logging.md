@@ -15,10 +15,7 @@ To add SQL queries details to your Bugsnag reports in Symfony, simply set the `d
 `true`:
 
 ```php
-# config/packages/easy_bugsnag.php
-
-<?php
-declare(strict_types=1);
+// config/packages/easy_bugsnag.php
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
@@ -28,16 +25,12 @@ return App::config([
         'doctrine_dbal' => true,
     ],
 ]);
-
 ```
 
 You can also explicitly define the connections you want to log the queries for:
 
 ```php
-# config/packages/easy_bugsnag.php
-
-<?php
-declare(strict_types=1);
+// config/packages/easy_bugsnag.php
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
@@ -52,7 +45,6 @@ return App::config([
         ],
     ],
 ]);
-
 ```
 
 You are now all set up to start logging SQL queries into your Bugsnag reports.
@@ -63,10 +55,7 @@ By default, the breadcrumbs do not contain the values of the query parameters. T
 `doctrine_dbal.log_query_values` configuration to `true`:
 
 ```php
-# config/packages/easy_bugsnag.php
-
-<?php
-declare(strict_types=1);
+// config/packages/easy_bugsnag.php
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
@@ -78,7 +67,6 @@ return App::config([
         ],
     ],
 ]);
-
 ```
 
 **Warning:** the values are sent to Bugsnag as is. Doctrine ORM uses positional parameters, which have no names, so
