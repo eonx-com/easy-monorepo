@@ -27,32 +27,42 @@ By default, all EasyAsync Messenger middleware are enabled.
 You can disable all middleware at once:
 
 ```php
-use Symfony\Config\EasyAsyncConfig;
+// config/packages/easy_async.php
 
-return static function (EasyAsyncConfig $easyAsyncConfig): void {
-    $easyAsyncConfig
-        ->messenger()
-        ->middleware()
-        ->enabled(false);
-};
+namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+return App::config([
+    'easy_async' => [
+        'messenger' => [
+            'middleware' => [
+                'enabled' => false,
+            ],
+        ],
+    ],
+]);
 ```
 
 Or disable individual middleware while keeping the others enabled:
 
 ```php
-use Symfony\Config\EasyAsyncConfig;
+// config/packages/easy_async.php
 
-return static function (EasyAsyncConfig $easyAsyncConfig): void {
-    $middlewareConfig = $easyAsyncConfig
-        ->messenger()
-        ->middleware();
+namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-    $middlewareConfig->doctrineManagersSanityCheck()
-        ->enabled(false);
-
-    $middlewareConfig->doctrineManagersClear()
-        ->enabled(true);
-};
+return App::config([
+    'easy_async' => [
+        'messenger' => [
+            'middleware' => [
+                'doctrine_managers_sanity_check' => [
+                    'enabled' => false,
+                ],
+                'doctrine_managers_clear' => [
+                    'enabled' => true,
+                ],
+            ],
+        ],
+    ],
+]);
 ```
 
 [1]: https://symfony.com/doc/current/setup/flex.html

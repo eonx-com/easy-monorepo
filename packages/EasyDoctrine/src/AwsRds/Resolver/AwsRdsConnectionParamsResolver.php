@@ -6,7 +6,7 @@ namespace EonX\EasyDoctrine\AwsRds\Resolver;
 use EonX\EasyDoctrine\AwsRds\Enum\AwsRdsOption;
 use EonX\EasyDoctrine\AwsRds\Provider\AwsRdsAuthTokenProviderInterface;
 use EonX\EasyDoctrine\AwsRds\Provider\AwsRdsCertificateAuthorityProvider;
-use PDO;
+use Pdo\Mysql;
 
 final readonly class AwsRdsConnectionParamsResolver
 {
@@ -43,7 +43,7 @@ final readonly class AwsRdsConnectionParamsResolver
             $caPath = $this->certificateAuthorityProvider->getCertificateAuthorityPath();
 
             if ($params['driver'] === 'pdo_mysql') {
-                $params['driverOptions'][PDO::MYSQL_ATTR_SSL_CA] = $caPath;
+                $params['driverOptions'][Mysql::ATTR_SSL_CA] = $caPath;
             }
 
             if ($params['driver'] === 'pdo_pgsql') {

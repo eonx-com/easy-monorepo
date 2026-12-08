@@ -1,4 +1,7 @@
----eonx_docs--- title: Configuration weight: 1001 ---eonx_docs---
+---eonx_docs---
+title: Configuration
+weight: 1001
+---eonx_docs---
 
 # Configuration
 
@@ -65,14 +68,13 @@ Symfony has the following additional configuration options:
 In Symfony, you could have a configuration file called `easy_error_handler.php` that looks like the following:
 
 ```php
-<?php
-declare(strict_types=1);
+// config/packages/easy_error_handler.php
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 use App\Exception\MyCustomException;
 use InvalidArgumentException;
-use Monolog\Logger;
+use Monolog\Level;
 
 return App::config([
     'easy_error_handler' => [
@@ -80,7 +82,7 @@ return App::config([
             'ignored_exceptions' => [
                 InvalidArgumentException::class,
             ],
-            'threshold' => Logger::INFO,
+            'threshold' => Level::Info,
         ],
         'logger' => [
             'exception_log_levels' => [
@@ -90,8 +92,6 @@ return App::config([
                 MyCustomException::class,
             ],
         ],
-        'override_api_platform_listener' => true,
-        'transform_validation_errors' => true,
         'translation_domain' => 'violations',
         'use_default_builders' => true,
         'use_default_reporters' => true,
@@ -116,7 +116,6 @@ return App::config([
         ],
     ],
 ]);
-
 ```
 
 ### Laravel
@@ -124,8 +123,7 @@ return App::config([
 In Laravel, the `easy-error-handler.php` configuration file could look like the following:
 
 ```php
-<?php
-declare(strict_types=1);
+// config/easy-error-handler.php
 
 return [
     'bugsnag' => [

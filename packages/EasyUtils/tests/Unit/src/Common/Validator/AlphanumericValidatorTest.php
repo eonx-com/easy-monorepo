@@ -50,9 +50,8 @@ final class AlphanumericValidatorTest extends AbstractUnitTestCase
             Alphanumeric::INVALID_ALPHANUMERIC_ERROR
         );
         $context = $this->mockExecutionContextWithBuildViolation($constraint->message, $violationBuilder);
-        $validator->initialize($context);
 
-        $validator->validate($value, $constraint);
+        self::validateWithContext($validator, $value, $constraint, $context);
 
         $this->expectNotToPerformAssertions();
     }
@@ -69,9 +68,8 @@ final class AlphanumericValidatorTest extends AbstractUnitTestCase
         $validator = new AlphanumericValidator();
         $constraint = new Alphanumeric();
         $context = $this->mockExecutionContextWithoutCalls();
-        $validator->initialize($context);
 
-        $validator->validate($class, $constraint);
+        self::validateWithContext($validator, $class, $constraint, $context);
 
         $this->expectNotToPerformAssertions();
     }
@@ -82,9 +80,8 @@ final class AlphanumericValidatorTest extends AbstractUnitTestCase
         $validator = new AlphanumericValidator();
         $constraint = new Alphanumeric();
         $context = $this->mockExecutionContextWithoutCalls();
-        $validator->initialize($context);
 
-        $validator->validate($value, $constraint);
+        self::validateWithContext($validator, $value, $constraint, $context);
 
         $this->expectNotToPerformAssertions();
     }
