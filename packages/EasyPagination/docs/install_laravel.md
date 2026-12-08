@@ -1,13 +1,13 @@
-<div align="center">
-    <h1>EonX - EasyPagination</h1>
-    <p>Provides a generic way to handle pagination data from clients.</p>
-</div>
-
----
+---eonx_docs---
+title: Laravel
+weight: 2000
+is_section: true
+section_icon: fab fa-laravel
+---eonx_docs---
 
 This document describes the steps to install this package into a [Laravel][1] application.
 
-# Require package (Composer)
+## Require package (Composer)
 
 Laravel uses [Composer][2] to manage its dependencies. You can require this package as following:
 
@@ -15,7 +15,7 @@ Laravel uses [Composer][2] to manage its dependencies. You can require this pack
 $ composer require eonx-com/easy-pagination
 ```
 
-# Service Providers
+## Service Providers
 
 Based on your application and the way you want to handle pagination data from your clients, you will need to use a
 specific resolver. To make your life easier, for each built-in resolver comes a ready to go Laravel service provider!

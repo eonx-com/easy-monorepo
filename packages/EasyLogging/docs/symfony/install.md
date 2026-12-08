@@ -41,12 +41,11 @@ return [
 There is no required configuration. All options with their default values:
 
 ```php
-# config/packages/easy_logging.php
-
-<?php
-declare(strict_types=1);
+// config/packages/easy_logging.php
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+use Monolog\Level;
 
 return App::config([
     'easy_logging' => [
@@ -55,8 +54,7 @@ return App::config([
         ],
         'bugsnag_handler' => [
             'enabled' => false,
-            // Defaults to WARNING
-            'level' => null,
+            'level' => Level::Warning->value,
             // The main "app" channel only when empty
             'channels' => [],
         ],
@@ -75,10 +73,7 @@ Configuring the monolog handlers is the application's responsibility — without
 `NullHandler` and are silently dropped. A minimal configuration:
 
 ```php
-# config/packages/monolog.php
-
-<?php
-declare(strict_types=1);
+// config/packages/monolog.php
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
@@ -112,10 +107,7 @@ package) and its sensitive data sanitizer not to be disabled; otherwise the cont
 `LogicException`. To opt out, disable it explicitly:
 
 ```php
-# config/packages/easy_logging.php
-
-<?php
-declare(strict_types=1);
+// config/packages/easy_logging.php
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
@@ -136,10 +128,7 @@ symfony/monolog-bundle automatically as a `service` handler named `easy_logging_
 needed on the application side:
 
 ```php
-# config/packages/easy_logging.php
-
-<?php
-declare(strict_types=1);
+// config/packages/easy_logging.php
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
@@ -175,10 +164,7 @@ return App::config([
   on it:
 
   ```php
-  # config/packages/easy_logging_bugsnag.php
-
-  <?php
-  declare(strict_types=1);
+  // config/packages/easy_logging_bugsnag.php
 
   namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 

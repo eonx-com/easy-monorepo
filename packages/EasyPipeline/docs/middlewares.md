@@ -1,18 +1,18 @@
 ---eonx_docs---
 title: Middleware
-weight: 1
+weight: 2
 ---eonx_docs---
 
 This document describes the concept of middleware and how to use them.
 
-# What's a middleware
+## What's a middleware
 
 If you're not familiar with the Pipeline Design Pattern we recommend you to have a look at this [documentation][1].
 In this package the "tasks or stages" are the middleware and are defined by the `EonX\EasyPipeline\Middleware\MiddlewareInterface`.
 
 <br>
 
-# How to create a middleware
+## How to create a middleware
 
 A middleware is a simple PHP object implementing the `EonX\EasyPipeline\Middleware\MiddlewareInterface`, this
 interface defines only one method `handle($input, callable $next)` where `$input` is the pipeline input data, potentially
@@ -42,7 +42,7 @@ final class MyMiddleware implements MiddlewareInterface
 
 <br>
 
-# Log each step of your pipeline
+## Log each step of your pipeline
 
 This package comes with all the tools to allow your middleware to log information for each step of your pipeline, this
 can be really handy for debugging purposes. In order to allow your middleware to log information, it must implement
