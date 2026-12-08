@@ -1,6 +1,6 @@
 ---eonx_docs---
 title: Simplify your security expressions
-weight: 1001
+weight: 1002
 ---eonx_docs---
 
 The [Security Component][1] offers the ability to define complex security strategies by using the [expressions][2] based
@@ -47,10 +47,7 @@ In the config, define your permissions locations by providing a list of the clas
 are defined:
 
 ```php
-# config/packages/easy_security.php
-
-<?php
-declare(strict_types=1);
+// config/packages/easy_security.php
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
@@ -67,7 +64,6 @@ return App::config([
         ],
     ],
 ]);
-
 ```
 
 The package will now know where to look for your permissions.
@@ -91,6 +87,14 @@ public function index()
     // ...
 }
 ```
+
+### Your own expression functions
+
+From Symfony 8.2, the prod `cache:warmup` compiles the security expressions. If you register your own functions on
+`security.expression_language`, their compiler must return PHP code or throw an `Exception`, for example
+`LogicException`. When the compiler throws, the compiled expression calls the function through its evaluator. A compiler
+that returns nothing stops `cache:warmup` with a `TypeError`. A compiler that returns `'null'` compiles to `null`, so
+for example `is_granted(my_function())` becomes `is_granted(null)`.
 
 [1]: https://symfony.com/doc/current/components/security.html
 

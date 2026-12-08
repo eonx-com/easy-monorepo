@@ -10,7 +10,7 @@ plain PHP app.
 
 ::: tip
 The only configuration required for the package is to set the Bugsnag Integration API Key for your project. See
-[Configuration](config.md) for more information.
+[Configuration](docs/config.md) for more information.
 :::
 
 ## Usage overview
@@ -51,33 +51,33 @@ final class ExceptionHandler
 
 The core functionality of the EasyBugsnag package is to create a Bugsnag client instance and make it available to your
 application, so you can focus on notifying your errors/exceptions instead of the boilerplate Bugsnag setup. It uses a
-**client factory** to do this. For more information, see [Client factory](client-factory.md).
+**client factory** to do this. For more information, see [Client factory](docs/client-factory.md).
 
 ### Configurators
 
 The client factory allows you to set a collection of **client configurators**. Once the client has been instantiated,
 the client factory will loop through the configurators, providing them the client instance to be configured. See
-[Client configurators](configurators.md) for more information.
+[Client configurators](docs/configurators.md) for more information.
 
 ### Session tracking
 
 Bugsnag can track the number of **sessions** that happen in your application, which enables Bugsnag to provide stability
 scores for comparison across releases of your application. You can enable and configure session tracking for
-EasyBugsnag. See [Session tracking](session-tracking.md) for more information.
+EasyBugsnag. See [Session tracking](docs/session-tracking.md) for more information.
 
 ### Worker information
 
 For Symfony applications, you can include information about the worker as metadata in Bugsnag reports. See
-[Worker information](worker-info.md) for more information.
+[Worker information](docs/worker-info.md) for more information.
 
 ### AWS information
 
 You can include information about the AWS ECS Fargate task as metadata in Bugsnag reports. See
-[AWS information](aws.md) for more information.
+[AWS information](docs/aws.md) for more information.
 
 ### SQL query logging
 
-The EasyBugsnag package provides support for logging of SQL queries for Bugsnag. See [SQL query logging](sql-logging.md)
+The EasyBugsnag package provides support for logging of SQL queries for Bugsnag. See [SQL query logging](docs/sql-logging.md)
 for more information.
 
 [1]: https://docs.bugsnag.com/platforms/php/other/

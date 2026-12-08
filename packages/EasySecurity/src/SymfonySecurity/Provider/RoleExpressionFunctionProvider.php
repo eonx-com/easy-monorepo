@@ -5,6 +5,7 @@ namespace EonX\EasySecurity\SymfonySecurity\Provider;
 
 use BackedEnum;
 use EonX\EasySecurity\SymfonySecurity\Exception\RoleConstantNotFoundException;
+use LogicException;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Symfony\Component\ExpressionLanguage\ExpressionFunction;
@@ -34,7 +35,9 @@ final class RoleExpressionFunctionProvider implements ExpressionFunctionProvider
         return [
             new ExpressionFunction(
                 'role',
-                static function (): void {},
+                static function (): never {
+                    throw new LogicException('The "role" expression function cannot be compiled.');
+                },
                 function ($params, string $role): string {
                     if (isset($this->cached[$role])) {
                         return $this->cached[$role];

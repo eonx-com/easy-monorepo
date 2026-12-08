@@ -25,17 +25,28 @@ parameters:
         - message: '#Access to property \$fieldName on an unknown class Doctrine\\ORM\\Mapping\\AssociationMapping#'
           path: %currentWorkingDirectory%/packages/EasyDoctrine/src/EntityEvent/Listener/EntityEventListener.php
 
-        - message: '#Call to function method_exists\(\) with Doctrine\\ORM\\Configuration and .* will always evaluate to false#'
+        - message: '#Call to function method_exists\(\) with (Doctrine\\(DBAL|ORM)\\Configuration|''Doctrine\\\\DBAL\\\\Schema\\\\Schema'') and .* will always evaluate to false#'
           path: %currentWorkingDirectory%/packages/EasyPagination/tests/Unit/src/Paginator/AbstractDoctrineOrmPaginatorTestCase.php
 
         # @todo Remove when Symfony < 8.2 support is dropped.
         - message: '#Parameter \#2 \$loader of class Symfony\\Component\\Routing\\Loader\\AttributeDirectoryLoader constructor expects Symfony\\Component\\Routing\\Loader\\AttributeClassLoader, .* given#'
           path: %currentWorkingDirectory%/packages/EasySecurity/tests/Unit/bundle/EasySecurityBundleTest.php
 
+        # @todo Remove when Symfony < 8.2 support is dropped
+        - message: '#Symfony\\Component\\ExpressionLanguage\\CompiledExpressionLanguage#'
+          identifier: class.notFound
+          paths:
+            - %currentWorkingDirectory%/packages/EasySecurity/tests/Unit/src/SymfonySecurity/Provider/PermissionExpressionFunctionProviderTest.php
+            - %currentWorkingDirectory%/packages/EasySecurity/tests/Unit/src/SymfonySecurity/Provider/RoleExpressionFunctionProviderTest.php
+
         - message: '#Call to function property_exists\(\) with EasyCorp\\Bundle\\EasyAdminBundle\\EventListener\\AdminRouterSubscriber and .* will always evaluate to true#'
           path: %currentWorkingDirectory%/packages/EasyServerless/src/EasyAdmin/Subscriber/ResetEasyAdminStateSubscriber.php
 
         - message: '#Method Symfony\\Component\\Messenger\\Transport\\InMemory\\InMemoryTransport\:\:get\(\) invoked with 1 parameter, 0 required#'
+          path: %currentWorkingDirectory%/packages/EasyTest/src/Common/Trait/MessengerAssertionsTrait.php
+
+        # @todo Remove when Symfony 7.4-8.1 support is dropped.
+        - message: '#Method .*\:\:createWorkerEventDispatcher\(\) should return Symfony\\Component\\EventDispatcher\\EventDispatcherInterface but returns Symfony\\Component\\EventDispatcher\\ScopedEventDispatcher#'
           path: %currentWorkingDirectory%/packages/EasyTest/src/Common/Trait/MessengerAssertionsTrait.php
 
         - message: '#Method Symfony\\Component\\Messenger\\Transport\\InMemory\\InMemoryTransport\:\:get\(\) invoked with 1 parameter, 0 required#'

@@ -23,10 +23,7 @@ not familiar with this concept make sure to have a look at the [documentation](h
 ### Configuration
 
 ```php
-// config/easy_random.php
-
-<?php
-declare(strict_types=1);
+// config/easy-random.php
 
 return [
     // Version of UUID to generate
