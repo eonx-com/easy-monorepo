@@ -77,9 +77,8 @@ final class DecimalValidatorTest extends AbstractUnitTestCase
             $maxPrecision
         );
         $context = $this->mockExecutionContextWithBuildViolation($constraint->message, $violationBuilder);
-        $validator->initialize($context);
 
-        $validator->validate($value, $constraint);
+        self::validateWithContext($validator, $value, $constraint, $context);
 
         $this->expectNotToPerformAssertions();
     }
@@ -98,9 +97,8 @@ final class DecimalValidatorTest extends AbstractUnitTestCase
             'maxPrecision' => 3,
         ]);
         $context = $this->mockExecutionContextWithoutCalls();
-        $validator->initialize($context);
 
-        $validator->validate($class, $constraint);
+        self::validateWithContext($validator, $class, $constraint, $context);
 
         $this->expectNotToPerformAssertions();
     }
@@ -111,9 +109,8 @@ final class DecimalValidatorTest extends AbstractUnitTestCase
         $validator = new DecimalValidator();
         $constraint = new Decimal(\compact('minPrecision', 'maxPrecision'));
         $context = $this->mockExecutionContextWithoutCalls();
-        $validator->initialize($context);
 
-        $validator->validate($value, $constraint);
+        self::validateWithContext($validator, $value, $constraint, $context);
 
         $this->expectNotToPerformAssertions();
     }
