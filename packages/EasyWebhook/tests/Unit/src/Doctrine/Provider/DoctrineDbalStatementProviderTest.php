@@ -128,7 +128,7 @@ final class DoctrineDbalStatementProviderTest extends AbstractUnitTestCase
      */
     private static function addStringColumn(Table $table, string $name): Table
     {
-        // @todo Remove this compatibility layer when Doctrine DBAL 3 and DBAL 4.4 support is dropped
+        // @todo Remove this compatibility layer when Doctrine DBAL < 4.5 support is dropped
         if (\class_exists('Doctrine\\DBAL\\Schema\\SchemaEditor') === false) {
             $table->addColumn($name, Types::STRING, [
                 'length' => 20,

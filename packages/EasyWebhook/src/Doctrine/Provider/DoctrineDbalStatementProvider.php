@@ -170,7 +170,7 @@ final class DoctrineDbalStatementProvider
      */
     public function migrateStatements(): array
     {
-        // @todo Remove this compatibility layer when Doctrine DBAL 3 and DBAL 4.4 support is dropped
+        // @todo Remove this compatibility layer when Doctrine DBAL < 4.5 support is dropped
         $isSchemaEditorSupported = \class_exists('Doctrine\\DBAL\\Schema\\SchemaEditor');
 
         $webhooksTable = $this->extendTable(
@@ -272,7 +272,7 @@ final class DoctrineDbalStatementProvider
      * @param list<array{name: non-empty-string, type: string, length?: int, notNull?: bool, default?: int}> $columns
      * @param array<non-empty-string, non-empty-list<non-empty-string>> $indexes
      *
-     * @todo Remove when Doctrine DBAL 3 and DBAL 4.4 support is dropped
+     * @todo Remove when Doctrine DBAL < 4.5 support is dropped
      */
     private function createTableWithLegacyApi(string $name, array $columns, array $indexes = []): Table
     {

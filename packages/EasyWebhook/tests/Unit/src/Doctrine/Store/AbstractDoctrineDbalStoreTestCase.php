@@ -27,7 +27,7 @@ abstract class AbstractDoctrineDbalStoreTestCase extends AbstractUnitTestCase
 
         $stmtsProvider = $this->getStmtsProvider();
         $stmtsProvider->extendWebhooksTable(static function (Table $table): Table {
-            // @todo Remove this compatibility layer when Doctrine DBAL 3 and DBAL 4.4 support is dropped
+            // @todo Remove this compatibility layer when Doctrine DBAL < 4.5 support is dropped
             if (\class_exists('Doctrine\\DBAL\\Schema\\SchemaEditor') === false) {
                 $table->addColumn('extra_column', Types::STRING, [
                     'notNull' => false,
