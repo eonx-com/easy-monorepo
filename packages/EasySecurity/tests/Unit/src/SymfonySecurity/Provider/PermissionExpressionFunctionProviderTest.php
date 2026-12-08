@@ -6,10 +6,36 @@ namespace EonX\EasySecurity\Tests\Unit\SymfonySecurity\Provider;
 use EonX\EasySecurity\SymfonySecurity\Exception\PermissionConstantNotFoundException;
 use EonX\EasySecurity\SymfonySecurity\Provider\PermissionExpressionFunctionProvider;
 use EonX\EasySecurity\Tests\Unit\AbstractUnitTestCase;
+use PHPUnit\Framework\Attributes\RequiresMethod;
+use Symfony\Component\ExpressionLanguage\CompiledExpressionLanguage;
+use Symfony\Component\ExpressionLanguage\ExpressionLanguage;
 
 final class PermissionExpressionFunctionProviderTest extends AbstractUnitTestCase
 {
     public const string PERMISSION_VALID = 'permission';
+
+    #[RequiresMethod(CompiledExpressionLanguage::class, 'dumpCompiled')]
+    public function testPermissionExpressionFunctionEvaluatedWithCompiledExpressionLanguage(): void
+    {
+        $expression = 'permission("PERMISSION_VALID")';
+        $expressionLanguage = new ExpressionLanguage(null, [new PermissionExpressionFunctionProvider([self::class])]);
+        $file = \tempnam(\sys_get_temp_dir(), 'easy_security_compiled_expressions_');
+        self::assertIsString($file);
+
+        try {
+            $dumper = new CompiledExpressionLanguage($expressionLanguage);
+            $compiledCode = $dumper->dumpCompiled([$expression]);
+            \file_put_contents($file, $compiledCode);
+            $compiledExpressionLanguage = new CompiledExpressionLanguage($expressionLanguage, $file);
+
+            $result = $compiledExpressionLanguage->evaluate($expression);
+        } finally {
+            \unlink($file);
+        }
+
+        self::assertStringContainsString("['evaluator']", $compiledCode);
+        self::assertSame('permission', $result);
+    }
 
     public function testPermissionExpressionFunctionFoundWithConstant(): void
     {

@@ -88,6 +88,14 @@ public function index()
 }
 ```
 
+### Your own expression functions
+
+From Symfony 8.2, the prod `cache:warmup` compiles the security expressions. If you register your own functions on
+`security.expression_language`, their compiler must return PHP code or throw an `Exception`, for example
+`LogicException`. When the compiler throws, the compiled expression calls the function through its evaluator. A compiler
+that returns nothing stops `cache:warmup` with a `TypeError`. A compiler that returns `'null'` compiles to `null`, so
+for example `is_granted(my_function())` becomes `is_granted(null)`.
+
 [1]: https://symfony.com/doc/current/components/security.html
 
 [2]: https://symfony.com/doc/current/security/expressions.html
