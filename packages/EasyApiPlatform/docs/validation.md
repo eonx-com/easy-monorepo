@@ -1,6 +1,6 @@
 ---eonx_docs---
-title: Configuration
-weight: 1001
+title: Validation errors
+weight: 1002
 ---eonx_docs---
 
 # Integrating with EasyErrorHandler and EasyBugsnag
@@ -16,8 +16,7 @@ If you are using the EasyBugsnag package in your application you could send the 
 In Symfony, you could have a configuration file called `easy_api_platform.php` that looks like the following:
 
 ```php
-<?php
-declare(strict_types=1);
+// config/packages/easy_api_platform.php
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
@@ -41,6 +40,4 @@ return static function (EasyApiPlatformConfig $easyApiPlatformConfig): void {
     $easyErrorHandlerConfig = $easyApiPlatformConfig->easyErrorHandler();
     $easyErrorHandlerConfig->reportExceptionsToBugsnag(true);
 };
-
-
 ```

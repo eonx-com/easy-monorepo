@@ -8,16 +8,14 @@ weight: 1001
 In your security configuration file, define a firewall that uses the `easy_security_login_form` authenticator:
 
 ```php
-src/config/packages/security.php
-<?php
-declare(strict_types=1);
+// config/packages/security.php
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 use Symfony\Config\SecurityConfig;
 
-return static function (SecurityConfig $security) : void {
-    $someFirewall = $security->firewall('some_firewall_name');
+return static function (SecurityConfig $securityConfig): void {
+    $someFirewall = $securityConfig->firewall('some_firewall_name');
     // Make sure you include `easy-security` in the pattern to protect your login form
     $someFirewall->pattern('^/(docs|easy-security)')
         ->security(true)
@@ -35,9 +33,9 @@ return static function (SecurityConfig $security) : void {
 To protect your login form against CSRF attacks, you need to enable CSRF protection in your security configuration file.
 
 ```php
-# src/config/packages/csrf.php
-<?php
-declare(strict_types=1);
+// config/packages/csrf.php
+
+namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 use Symfony\Config\FrameworkConfig;
 
@@ -61,9 +59,7 @@ return static function (FrameworkConfig $frameworkConfig): void {
 The package provides routes for the login form. You need to import them in your routing configuration file.
 
 ```php
-# src/config/routes/easy_security.php
-<?php
-declare(strict_types=1);
+// config/routes/easy_security.php
 
 use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
 
@@ -77,9 +73,7 @@ return static function (RoutingConfigurator $routingConfigurator): void {
 You need to enable Login Form authentication in the package configuration file.
 
 ```php
-# src/config/packages/easy_security.php
-<?php
-declare(strict_types=1);
+// config/packages/easy_security.php
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
@@ -89,5 +83,4 @@ return static function (EasySecurityConfig $easySecurityConfig): void {
     $easySecurityConfig->loginForm()
         ->firewallName('some_firewall_name');
 };
-
 ```

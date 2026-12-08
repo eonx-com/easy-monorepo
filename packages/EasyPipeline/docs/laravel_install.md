@@ -5,17 +5,17 @@ weight: 1
 
 This document describes the steps to install this package into a [Laravel][1] and/or [Lumen][2] application.
 
-# Require package (Composer)
+## Require package (Composer)
 
 Laravel uses [Composer][3] to manage its dependencies. You can require this package as following:
 
 ```bash
-$ composer require eonx/easy-pipeline
+$ composer require eonx-com/easy-pipeline
 ```
 
 <br>
 
-# Service Provider
+## Service Provider
 
 Once the package required, you must tell your application to use it. Laravel uses service providers to do so, if you are
 not familiar with this concept make sure to have a look at the [documentation][4].
@@ -35,7 +35,7 @@ automatically. Make sure to register it:
 
 <br>
 
-# Config
+## Config
 
 To allow this package to work with your own pipelines you must let it know about your pipelines and
 middleware providers structure. To do so you will use the configuration file
@@ -43,6 +43,8 @@ middleware providers structure. To do so you will use the configuration file
 update it with your own pipelines list.
 
 ```php
+// config/easy-pipeline.php
+
 return [
     'pipelines' => [
         'pipeline-1' => \App\Pipelines\Pipeline1MiddlewareProvider::class,
@@ -56,13 +58,13 @@ and the values the class of your middleware provider for each pipeline.
 
 <br>
 
-# Lumen Actions Required
+## Lumen Actions Required
 
 To install this package in a Lumen application the procedures are a bit different.
 
 <br>
 
-## Register Service Provider
+### Register Service Provider
 
 In a Lumen application you must explicitly tell the application to register the package's service provider as following:
 
@@ -78,7 +80,7 @@ $app->register(\EonX\EasyPipeline\Laravel\EasyPipelineServiceProvider::class);
 
 <br>
 
-## Add Config
+### Add Config
 
 In a Lumen application you must explicitly tell the application to add the package's config as following:
 
@@ -94,7 +96,7 @@ $app->configure('easy-pipeline');
 
 <br>
 
-# Usage
+## Usage
 
 Prior to be able to use the pipelines in your application you will need create your middleware providers for each
 of your pipeline, for more information please have a look at the [documentation](middleware_providers.md).

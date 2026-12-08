@@ -1,4 +1,7 @@
----eonx_docs--- title: Configuration weight: 1001 ---eonx_docs---
+---eonx_docs---
+title: Configuration
+weight: 1001
+---eonx_docs---
 
 # Configuration
 
@@ -65,14 +68,13 @@ Symfony has the following additional configuration options:
 In Symfony, you could have a configuration file called `easy_error_handler.php` that looks like the following:
 
 ```php
-<?php
-declare(strict_types=1);
+// config/packages/easy_error_handler.php
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 use App\Exception\MyCustomException;
 use InvalidArgumentException;
-use Monolog\Logger;
+use Monolog\Level;
 use Symfony\Config\EasyErrorHandlerConfig;
 
 return static function (EasyErrorHandlerConfig $easyErrorHandlerConfig): void {
@@ -81,17 +83,15 @@ return static function (EasyErrorHandlerConfig $easyErrorHandlerConfig): void {
         ->ignoredExceptions([
             InvalidArgumentException::class,
         ])
-        ->threshold(Logger::INFO);
+        ->threshold(Level::Info);
+
+    $easyErrorHandlerConfig->logger()
+        ->exceptionLogLevels(InvalidArgumentException::class, 300)
+        ->ignoredExceptions([
+            MyCustomException::class,
+        ]);
 
     $easyErrorHandlerConfig
-        ->loggerExceptionLogLevels([
-            InvalidArgumentException::class => 300,
-        ])
-        ->loggerIgnoredExceptions([
-            MyCustomException::class,
-        ])
-        ->overrideApiPlatformListener(true)
-        ->transformValidationErrors(true)
         ->translationDomain('violations')
         ->useDefaultBuilders(true)
         ->useDefaultReporters(true)
@@ -118,7 +118,6 @@ return static function (EasyErrorHandlerConfig $easyErrorHandlerConfig): void {
         ->enabled(true)
         ->locale('en');
 };
-
 ```
 
 ### Laravel
@@ -126,8 +125,7 @@ return static function (EasyErrorHandlerConfig $easyErrorHandlerConfig): void {
 In Laravel, the `easy-error-handler.php` configuration file could look like the following:
 
 ```php
-<?php
-declare(strict_types=1);
+// config/easy-error-handler.php
 
 return [
     'bugsnag' => [

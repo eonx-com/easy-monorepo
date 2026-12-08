@@ -31,6 +31,8 @@ Such a request gets `default_challenge`, so keep `Bearer` as the default when th
 ```php
 // config/packages/easy_security.php
 
+namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
 use Symfony\Config\EasySecurityConfig;
 
 return static function (EasySecurityConfig $easySecurityConfig): void {

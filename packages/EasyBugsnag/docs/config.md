@@ -80,8 +80,7 @@ For HTTP requests the report contains:
 In Symfony, you could have a configuration file called `easy_bugsnag.php` that looks like the following:
 
 ```php
-<?php
-declare(strict_types=1);
+// config/packages/easy_bugsnag.php
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
@@ -125,16 +124,14 @@ return static function (EasyBugsnagConfig $easyBugsnagConfig): void {
 
     $easyBugsnagConfig->useDefaultConfigurators(true);
 };
-
 ```
 
 ### Laravel
 
 In Laravel, the `easy-bugsnag.php` configuration file could look like the following:
 
-``` php
-<?php
-declare(strict_types=1);
+```php
+// config/easy-bugsnag.php
 
 return [
     'enabled' => true,

@@ -27,10 +27,7 @@ return [
 The only required configuration is the API URL of the EonX Notification service your application is working with.
 
 ```php
-# config/packages/easy_notification.php
-
-<?php
-declare(strict_types=1);
+// config/packages/easy_notification.php
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
@@ -41,7 +38,6 @@ return static function (EasyNotificationConfig $easyNotificationConfig): void {
         ->apiUrl(env('EONX_NOTIFICATION_API_URL'))
         ->configExpiresAfter(500); // Number of seconds
 };
-
 ```
 
 [1]: https://symfony.com/doc/current/setup/flex.html

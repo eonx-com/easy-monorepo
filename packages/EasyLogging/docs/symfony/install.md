@@ -27,10 +27,7 @@ return [
 There is no required configuration, but if you want to specify a custom default channel you can do it.
 
 ```php
-# config/packages/easy_logging.php
-
-<?php
-declare(strict_types=1);
+// config/packages/easy_logging.php
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
@@ -39,7 +36,6 @@ use Symfony\Config\EasyLoggingConfig;
 return static function (EasyLoggingConfig $easyLoggingConfig): void {
     $easyLoggingConfig->defaultChannel('my-channel');
 };
-
 ```
 
 <br>
@@ -55,10 +51,7 @@ To do so, install `symfony/monolog-bundle` (`^3.11.1`), register `Symfony\Bundle
 the `use_symfony_monolog_bundle` option:
 
 ```php
-# config/packages/easy_logging.php
-
-<?php
-declare(strict_types=1);
+// config/packages/easy_logging.php
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
@@ -85,10 +78,7 @@ Configuring the monolog handlers becomes the application's responsibility — wi
 `NullHandler` and are silently dropped. A minimal configuration:
 
 ```php
-# config/packages/monolog.php
-
-<?php
-declare(strict_types=1);
+// config/packages/monolog.php
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
@@ -115,10 +105,7 @@ When both `use_symfony_monolog_bundle` and `bugsnag_handler` are enabled, the bu
 handler named `easy_logging_bugsnag`, so no handler declaration is needed on the application side:
 
 ```php
-# config/packages/easy_logging.php
-
-<?php
-declare(strict_types=1);
+// config/packages/easy_logging.php
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
@@ -151,10 +138,7 @@ return static function (EasyLoggingConfig $easyLoggingConfig): void {
   over the bundle ones) and call `setFormatter()` on it:
 
   ```php
-  # config/packages/easy_logging_bugsnag.php
-
-  <?php
-  declare(strict_types=1);
+  // config/packages/easy_logging_bugsnag.php
 
   namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 

@@ -29,7 +29,7 @@ The common configuration options for Laravel and Symfony are as follows:
 | `method`                 | `POST`                | Method to use when sending webhook HTTP requests                                                       |
 | `signature.enabled`      | `false`               | Whether the SignatureHeaderMiddleware is enabled to send a Signature header with webhook HTTP requests |
 | `signature.header`       | `X-Webhook-Signature` | Name of the Signature header                                                                           |
-| `signature.signer`       | `Rs256Signer:class`   | Class to use for signing the webhook HTTP request body                                                 |
+| `signature.signer`       | `Rs256WebhookSigner::class` | Class to use for signing the webhook HTTP request body                                                 |
 | `signature.secret`       | N/A                   | Secret to use when signing the webhook HTTP request body                                               |
 | `ssrf_protection.enabled`        | `true`        | Whether outgoing webhook requests are blocked from reaching private/reserved IP ranges (SSRF protection) |
 | `ssrf_protection.extra_blocked_ranges` | `[]`    | Additional CIDR ranges to reject **on top of** the standard private + reserved defaults (incl. link-local `169.254.0.0/16`) |
@@ -134,17 +134,15 @@ the webhook's own HTTP client options. Entries are trimmed and empty ones droppe
 come straight from an environment variable:
 
 ```php
-<?php
-declare(strict_types=1);
+// config/packages/easy_webhook.php
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-return static function (ContainerConfigurator $containerConfigurator): void {
-    $containerConfigurator->extension('easy_webhook', [
-        'ssrf_protection' => [
-            'allowed_hosts' => env('csv:OUTGOING_WEBHOOK_SSRF_ALLOWED_HOSTS'),
-        ],
-    ]);
+use Symfony\Config\EasyWebhookConfig;
+
+return static function (EasyWebhookConfig $easyWebhookConfig): void {
+    $easyWebhookConfig->ssrfProtection()
+        ->allowedHosts(env('OUTGOING_WEBHOOK_SSRF_ALLOWED_HOSTS')->csv());
 };
 ```
 
@@ -166,12 +164,11 @@ and a single `stream()` call can then only take responses of one kind.
 In Symfony, you could have a configuration file called `easy_webhook.php` that looks like the following:
 
 ```php
-<?php
-declare(strict_types=1);
+// config/packages/easy_webhook.php
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-use EonX\EasyWebhook\Signers\Rs256Signer;
+use EonX\EasyWebhook\Common\Signer\Rs256WebhookSigner;
 use Symfony\Config\EasyWebhookConfig;
 
 return static function (EasyWebhookConfig $easyWebhookConfig): void {
@@ -194,19 +191,19 @@ return static function (EasyWebhookConfig $easyWebhookConfig): void {
     $easyWebhookConfig->signature()
         ->enabled(true)
         ->header('My-Signature-Header')
-        ->signer(Rs256Signer::class)
+        ->signer(Rs256WebhookSigner::class)
         ->secret(env('APP_SECRET'));
 };
-
 ```
 
 ### Laravel
 
 In Laravel, the `easy-webhook.php` configuration file could look like the following:
 
-``` php
-<?php
-declare(strict_types=1);
+```php
+// config/easy-webhook.php
+
+use EonX\EasyWebhook\Common\Signer\Rs256WebhookSigner;
 
 return [
     'event' => [
@@ -225,7 +222,7 @@ return [
 
     'signature' => [
         'enabled' => true,
-        'signer' => Rs256Signer::class,
+        'signer' => Rs256WebhookSigner::class,
         'header' => 'My-Signature-Header',
         'secret' => 'my-secret',
     ],

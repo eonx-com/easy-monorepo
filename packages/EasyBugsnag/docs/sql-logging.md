@@ -15,10 +15,7 @@ To add SQL queries details to your Bugsnag reports in Symfony, simply set the `d
 `true`:
 
 ```php
-# config/packages/easy_bugsnag.php
-
-<?php
-declare(strict_types=1);
+// config/packages/easy_bugsnag.php
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
@@ -32,16 +29,12 @@ return static function (EasyBugsnagConfig $easyBugsnagConfig): void {
     $doctrineDbal
         ->enabled(true);
 };
-
 ```
 
 You can also explicitly define the connections you want to log the queries for:
 
 ```php
-# config/packages/easy_bugsnag.php
-
-<?php
-declare(strict_types=1);
+// config/packages/easy_bugsnag.php
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
@@ -59,7 +52,6 @@ return static function (EasyBugsnagConfig $easyBugsnagConfig): void {
             'secure',
         ]);
 };
-
 ```
 
 You are now all set up to start logging SQL queries into your Bugsnag reports.
