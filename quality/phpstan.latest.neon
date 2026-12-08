@@ -31,6 +31,7 @@ parameters:
         # @todo Remove when Doctrine ORM < 3.8 and Doctrine DBAL < 4.5 support is dropped.
         - message: '#Call to function method_exists\(\) with (Doctrine\\ORM\\Configuration|''Doctrine\\\\DBAL\\\\Schema\\\\Schema'') and .* will always evaluate to true#'
           paths:
+              - %currentWorkingDirectory%/packages/EasyActivity/tests/Unit/AbstractUnitTestCase.php
               - %currentWorkingDirectory%/packages/EasyApiPlatform/tests/Application/AbstractApplicationTestCase.php
               - %currentWorkingDirectory%/packages/EasyBugsnag/tests/Unit/AbstractUnitTestCase.php
               - %currentWorkingDirectory%/packages/EasyDoctrine/tests/Unit/AbstractUnitTestCase.php
