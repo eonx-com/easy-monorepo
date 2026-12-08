@@ -7,7 +7,7 @@ Provides an easy way to implement the Repository Design Pattern in your applicat
 
 <br>
 
-# Require package (Composer)
+## Require package (Composer)
 
 Laravel uses [Composer][1] to manage its dependencies. You can require this package as following:
 

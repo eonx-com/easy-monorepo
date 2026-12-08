@@ -31,15 +31,18 @@ Such a request gets `default_challenge`, so keep `Bearer` as the default when th
 ```php
 // config/packages/easy_security.php
 
-use Symfony\Config\EasySecurityConfig;
+namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-return static function (EasySecurityConfig $easySecurityConfig): void {
-    $easySecurityConfig->wwwAuthenticateHeader()
-        // Enabled by default; set to false to turn the header off.
-        ->enabled(true)
-        // The challenge sent when the request has no token the decoder can read. Default: 'Bearer'.
-        ->defaultChallenge('Bearer');
-};
+return App::config([
+    'easy_security' => [
+        'www_authenticate_header' => [
+            // Enabled by default; set to false to turn the header off.
+            'enabled' => true,
+            // The challenge sent when the request has no token the decoder can read. Default: 'Bearer'.
+            'default_challenge' => 'Bearer',
+        ],
+    ],
+]);
 ```
 
 [1]: https://www.rfc-editor.org/rfc/rfc9110#section-15.5.2
