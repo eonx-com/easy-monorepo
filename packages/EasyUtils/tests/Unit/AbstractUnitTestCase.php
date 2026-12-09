@@ -24,6 +24,8 @@ abstract class AbstractUnitTestCase extends TestCase
             $filesystem->remove($var);
         }
 
+        Mockery::close();
+
         parent::tearDown();
     }
 

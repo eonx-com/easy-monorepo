@@ -115,11 +115,6 @@ final class AlphanumericHyphenValidatorTest extends AbstractUnitTestCase
         return $this->mock(
             ConstraintViolationBuilderInterface::class,
             static function (MockInterface $mock) use ($code): void {
-                $mock->shouldReceive('setParameter')
-                    ->once()
-                    ->withNoArgs()
-                    ->andReturnSelf();
-
                 $mock->shouldReceive('setCode')
                     ->once()
                     ->with($code)

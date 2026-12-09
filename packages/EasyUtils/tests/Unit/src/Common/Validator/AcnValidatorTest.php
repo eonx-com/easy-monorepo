@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace EonX\EasyUtils\Tests\Unit\Common\Validator;
 
-use EonX\EasyUtils\Common\Constraint\Abn;
 use EonX\EasyUtils\Common\Constraint\Acn;
 use EonX\EasyUtils\Common\Validator\AcnValidator;
 use EonX\EasyUtils\Tests\Unit\AbstractUnitTestCase;
@@ -34,9 +33,8 @@ final class AcnValidatorTest extends AbstractUnitTestCase
     {
         yield 'Invalid Acn #1' => ['100431455'];
         yield 'Invalid Acn #2' => ['530040856'];
-        yield 'Invalid Acn #3' => ['530040856'];
-        yield 'Invalid Acn #4' => ['100000000'];
-        yield 'Invalid Acn #5' => ['000000000'];
+        yield 'Invalid Acn #3' => ['100000000'];
+        yield 'Invalid Acn #4' => ['000000000'];
     }
 
     /**
@@ -69,7 +67,7 @@ final class AcnValidatorTest extends AbstractUnitTestCase
     {
         $validator = new AcnValidator();
         $constraint = new Acn();
-        $violationBuilder = $this->mockConstraintViolationBuilder(Abn::INVALID_CHARACTERS_ERROR);
+        $violationBuilder = $this->mockConstraintViolationBuilder(Acn::INVALID_CHARACTERS_ERROR);
         $context = $this->mockExecutionContextWithBuildViolation($constraint->message, $violationBuilder);
 
         self::validateWithContext($validator, $acn, $constraint, $context);
@@ -162,11 +160,6 @@ final class AcnValidatorTest extends AbstractUnitTestCase
         return $this->mock(
             ConstraintViolationBuilderInterface::class,
             static function (MockInterface $mock) use ($code): void {
-                $mock->shouldReceive('setParameter')
-                    ->once()
-                    ->withNoArgs()
-                    ->andReturnSelf();
-
                 $mock->shouldReceive('setCode')
                     ->once()
                     ->with($code)
