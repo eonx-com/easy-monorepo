@@ -13,7 +13,7 @@
 
     <coverage/>
 
-    <source>
+    <source ignoreSuppressionOfDeprecations="true">
         <include>
             <directory>src</directory>
         </include>
@@ -21,5 +21,6 @@
 
     <php>
         <env name="APP_ENV" value="test"/>
+        <env name="DOCTRINE_DEPRECATIONS" value="trigger"/>
     </php>
 </phpunit>
