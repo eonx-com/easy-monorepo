@@ -6,8 +6,8 @@
     "require": {
         "php": "^8.4",
         "ext-mbstring": "*",
-        "eonx-com/easy-request-id": "^7.1",
-        "eonx-com/easy-utils": "^7.1",
+        "eonx-com/easy-request-id": "^7.2",
+        "eonx-com/easy-utils": "^7.2",
         "psr/log": "^3.0",
         "symfony/config": "^7.4 || ^8.0",
         "symfony/dependency-injection": "^7.4 || ^8.0",
@@ -16,8 +16,8 @@
         "symfony/http-kernel": "^7.4 || ^8.0"
     },
     "require-dev": {
-        "eonx-com/easy-logging": "^7.1",
-        "eonx-com/easy-test": "^7.1",
+        "eonx-com/easy-logging": "^7.2",
+        "eonx-com/easy-test": "^7.2",
         "laravel/framework": "^13.0",
         "phpunit/phpunit": "^12.5|^13.0",
         "symfony/framework-bundle": "^7.4 || ^8.0",
@@ -46,7 +46,7 @@
     },
     "extra": {
         "branch-alias": {
-            "dev-master": "7.1-dev"
+            "dev-master": "7.2-dev"
         }
     }
 }
