@@ -59,12 +59,22 @@ final readonly class MathHelper implements MathHelperInterface
 
     public function add(string $augend, string $addend, ?int $precision = null, ?int $mode = null): string
     {
-        return $this->round(\bcadd($augend, $addend, $this->scale), $precision, $mode);
+        $sum = \bcadd(
+            NumericStringHelper::normalize($augend),
+            NumericStringHelper::normalize($addend),
+            $this->scale
+        );
+
+        return $this->round($sum, $precision, $mode);
     }
 
     public function comp(string $leftOperand, string $rightOperand): int
     {
-        return \bccomp($leftOperand, $rightOperand, $this->scale);
+        return \bccomp(
+            NumericStringHelper::normalize($leftOperand),
+            NumericStringHelper::normalize($rightOperand),
+            $this->scale
+        );
     }
 
     public function compareThat(string $leftOperand): MathComparisonHelperInterface
@@ -75,7 +85,11 @@ final readonly class MathHelper implements MathHelperInterface
     public function divide(string $dividend, string $divisor, ?int $precision = null, ?int $mode = null): string
     {
         try {
-            $value = \bcdiv($dividend, $divisor, $this->scale);
+            $value = \bcdiv(
+                NumericStringHelper::normalize($dividend),
+                NumericStringHelper::normalize($divisor),
+                $this->scale
+            );
         } catch (DivisionByZeroError $exception) {
             throw new InvalidDivisionByZeroException('Division by 0 is invalid', 0, $exception);
         }
@@ -89,7 +103,13 @@ final readonly class MathHelper implements MathHelperInterface
         ?int $precision = null,
         ?int $mode = null,
     ): string {
-        return $this->round(\bcmul($multiplicand, $multiplier, $this->scale), $precision, $mode);
+        $product = \bcmul(
+            NumericStringHelper::normalize($multiplicand),
+            NumericStringHelper::normalize($multiplier),
+            $this->scale
+        );
+
+        return $this->round($product, $precision, $mode);
     }
 
     public function round(string $value, ?int $precision = null, ?int $mode = null): string
@@ -108,6 +128,12 @@ final readonly class MathHelper implements MathHelperInterface
 
     public function sub(string $minuend, string $subtrahend, ?int $precision = null, ?int $mode = null): string
     {
-        return $this->round(\bcsub($minuend, $subtrahend, $this->scale), $precision, $mode);
+        $difference = \bcsub(
+            NumericStringHelper::normalize($minuend),
+            NumericStringHelper::normalize($subtrahend),
+            $this->scale
+        );
+
+        return $this->round($difference, $precision, $mode);
     }
 }

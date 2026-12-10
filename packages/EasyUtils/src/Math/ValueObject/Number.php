@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace EonX\EasyUtils\Math\ValueObject;
 
+use EonX\EasyUtils\Math\Helper\NumericStringHelper;
 use Stringable;
 use UnexpectedValueException;
 
@@ -30,7 +31,7 @@ final readonly class Number implements Stringable
 
     public function __toString(): string
     {
-        return $this->round($this->value);
+        return $this->round($this->getNormalizedValue());
     }
 
     public static function max(?self ...$values): ?self
@@ -74,8 +75,10 @@ final readonly class Number implements Stringable
 
     public function add(int|string|float|self $addition): self
     {
-        $additionValue = $addition instanceof self ? $addition->value : (string) $addition;
-        $sum = $this->round(\bcadd($this->value, $additionValue, self::SCALE));
+        $additionValue = $addition instanceof self
+            ? $addition->getNormalizedValue()
+            : NumericStringHelper::normalize((string) $addition);
+        $sum = $this->round(\bcadd($this->getNormalizedValue(), $additionValue, self::SCALE));
 
         return new self($sum, $this->precision);
     }
@@ -85,14 +88,18 @@ final readonly class Number implements Stringable
      */
     public function compare(int|string|float|self $operand): int
     {
-        $operandValue = $operand instanceof self ? $operand->value : (string) $operand;
+        $operandValue = $operand instanceof self
+            ? $operand->getNormalizedValue()
+            : NumericStringHelper::normalize((string) $operand);
 
-        return \bccomp($this->value, $operandValue, self::SCALE);
+        return \bccomp($this->getNormalizedValue(), $operandValue, self::SCALE);
     }
 
     public function divide(int|string|float|self $divisor): self
     {
-        $quotient = $this->round(\bcdiv($this->value, (string) $divisor, self::SCALE));
+        $quotient = $this->round(
+            \bcdiv($this->getNormalizedValue(), NumericStringHelper::normalize((string) $divisor), self::SCALE)
+        );
 
         return new self($quotient, $this->precision);
     }
@@ -154,14 +161,18 @@ final readonly class Number implements Stringable
 
     public function multiply(int|string|float|self $multiplier): self
     {
-        $product = $this->round(\bcmul($this->value, (string) $multiplier, self::SCALE));
+        $product = $this->round(
+            \bcmul($this->getNormalizedValue(), NumericStringHelper::normalize((string) $multiplier), self::SCALE)
+        );
 
         return new self($product, $this->precision);
     }
 
     public function subtract(int|string|float|self $subtrahend): self
     {
-        $difference = $this->round(\bcsub($this->value, (string) $subtrahend, self::SCALE));
+        $difference = $this->round(
+            \bcsub($this->getNormalizedValue(), NumericStringHelper::normalize((string) $subtrahend), self::SCALE)
+        );
 
         return new self($difference, $this->precision);
     }
@@ -176,6 +187,11 @@ final readonly class Number implements Stringable
         }
 
         return $value;
+    }
+
+    private function getNormalizedValue(): string
+    {
+        return NumericStringHelper::normalize($this->value);
     }
 
     /**

@@ -12,6 +12,104 @@ use UnexpectedValueException;
 final class NumberTest extends TestCase
 {
     /**
+     * @see testMathOperationSucceedsWithExponentNotation
+     */
+    public static function provideExponentNotationData(): iterable
+    {
+        yield 'Add to value in exponent notation' => [
+            'function' => 'add',
+            'value' => '1.5e3',
+            'operand' => '1',
+            'precision' => 0,
+            'expectedResult' => '1501',
+        ];
+        yield 'Subtract from value in exponent notation' => [
+            'function' => 'subtract',
+            'value' => '1.5e3',
+            'operand' => '1',
+            'precision' => 0,
+            'expectedResult' => '1499',
+        ];
+        yield 'Multiply value in exponent notation' => [
+            'function' => 'multiply',
+            'value' => '1.5e3',
+            'operand' => '2',
+            'precision' => 0,
+            'expectedResult' => '3000',
+        ];
+        yield 'Divide value in exponent notation' => [
+            'function' => 'divide',
+            'value' => '1.5e3',
+            'operand' => '3',
+            'precision' => 0,
+            'expectedResult' => '500',
+        ];
+        yield 'Compare value in exponent notation' => [
+            'function' => 'compare',
+            'value' => '1.5e3',
+            'operand' => '1500',
+            'precision' => 0,
+            'expectedResult' => '0',
+        ];
+        yield 'Add Number operand in exponent notation' => [
+            'function' => 'add',
+            'value' => '1',
+            'operand' => new Number('1.0E-6'),
+            'precision' => 6,
+            'expectedResult' => '1.000001',
+        ];
+        yield 'Compare with Number operand in exponent notation' => [
+            'function' => 'compare',
+            'value' => '1500',
+            'operand' => new Number('1.5e3'),
+            'precision' => 0,
+            'expectedResult' => '0',
+        ];
+        yield 'Multiply by float that casts to exponent notation' => [
+            'function' => 'multiply',
+            'value' => '100000',
+            'operand' => 0.005 / 100,
+            'precision' => 0,
+            'expectedResult' => '5',
+        ];
+        yield 'Multiply by string in exponent notation' => [
+            'function' => 'multiply',
+            'value' => '100000',
+            'operand' => '5.0E-5',
+            'precision' => 2,
+            'expectedResult' => '5.00',
+        ];
+        yield 'Add string in exponent notation' => [
+            'function' => 'add',
+            'value' => '1',
+            'operand' => '1.0E-6',
+            'precision' => 6,
+            'expectedResult' => '1.000001',
+        ];
+        yield 'Subtract string in exponent notation' => [
+            'function' => 'subtract',
+            'value' => '1',
+            'operand' => '-2.5E-3',
+            'precision' => 4,
+            'expectedResult' => '1.0025',
+        ];
+        yield 'Divide by string in exponent notation' => [
+            'function' => 'divide',
+            'value' => '3000',
+            'operand' => '1.5e3',
+            'precision' => 0,
+            'expectedResult' => '2',
+        ];
+        yield 'Compare with float that casts to exponent notation' => [
+            'function' => 'compare',
+            'value' => '1000000000000000',
+            'operand' => 1.0E+15,
+            'precision' => 0,
+            'expectedResult' => '0',
+        ];
+    }
+
+    /**
      * @see testMathOperationSucceeds
      */
     public static function provideFunctionData(): iterable
@@ -452,6 +550,26 @@ final class NumberTest extends TestCase
             'precision' => 5,
             'expectedResult' => '0.35000',
         ];
+        yield 'Exponent notation with negative exponent' => [
+            'value' => '5.0E-5',
+            'precision' => 5,
+            'expectedResult' => '0.00005',
+        ];
+        yield 'Negative value in exponent notation' => [
+            'value' => '-2.5E-3',
+            'precision' => 4,
+            'expectedResult' => '-0.0025',
+        ];
+        yield 'Exponent notation with positive exponent' => [
+            'value' => '1.0E+15',
+            'precision' => 0,
+            'expectedResult' => '1000000000000000',
+        ];
+        yield 'Exponent notation with lowercase exponent' => [
+            'value' => '1.5e3',
+            'precision' => 0,
+            'expectedResult' => '1500',
+        ];
     }
 
     /**
@@ -494,6 +612,16 @@ final class NumberTest extends TestCase
         self::assertInstanceOf(UnexpectedValueException::class, $exception);
     }
 
+    public function testGetRawValueReturnsValueInExponentNotationUnchanged(): void
+    {
+        $number = new Number('1e3');
+
+        $result = $number->getRawValue();
+
+        self::assertSame('1e3', $result);
+        self::assertSame('1000', (string) $number);
+    }
+
     #[DataProvider('provideFunctionData')]
     public function testMathOperationSucceeds(string $function, int $input, array $args, int|bool $expectedResult): void
     {
@@ -515,6 +643,21 @@ final class NumberTest extends TestCase
 
         self::assertSame((string) $expectedResult, (string) $result);
         self::assertSame($objectValue, (string) $object);
+    }
+
+    #[DataProvider('provideExponentNotationData')]
+    public function testMathOperationSucceedsWithExponentNotation(
+        string $function,
+        string $value,
+        string|float|Number $operand,
+        int $precision,
+        string $expectedResult,
+    ): void {
+        $number = new Number($value, $precision);
+
+        $result = $number->{$function}($operand);
+
+        self::assertSame($expectedResult, (string) $result);
     }
 
     /**
