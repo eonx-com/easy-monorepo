@@ -158,7 +158,54 @@ Disable it with `datadog.enabled: false` in the Symfony bundle config, or `easy-
 `false` in Laravel. In Laravel, requests are covered by a global middleware registered first, so
 unmatched routes and requests short-circuited by other global middleware (e.g. maintenance mode) are enriched as well.
 
+<br>
+
+### Lock TTL in AWS Lambda
+
+When the Lambda function times out or the runtime stops (for example, out of memory), a lock acquired with
+`processWithLock()` is not released. It stays until its TTL ends. If SQS delivers the message again before that,
+`ProcessWithLockMiddleware` of [EasyLock][5] finds the old lock. With `retry: false`, the message is removed from the
+queue without being handled, and it does not go to the DLQ.
+
+When `EasyLockBundle` is enabled, this bundle decorates `EonX\EasyLock\Common\Locker\LockerInterface` with
+`EonX\EasyServerless\EasyLock\Locker\LambdaDeadlineLocker`. In a Lambda invocation, the TTL of a lock acquired with
+`processWithLock()` is never longer than the remaining time of the invocation plus a margin. The limit applies to all
+invocations: SQS messages, HTTP requests and console commands. Outside Lambda, the TTL does not change.
+
+This changes the behaviour after the upgrade: locks in Lambda get a shorter TTL. A handler cannot run longer than its
+invocation, so the lock does not expire while its handler runs.
+
+```yaml
+easy_serverless:
+    easy_lock:
+        # Set to false to keep the TTL of the lock data
+        enabled: true
+        # Seconds added to the remaining time of the invocation
+        ttl_margin_seconds: 5
+```
+
+Conditions:
+
+- The SQS visibility timeout must be longer than the function timeout plus `ttl_margin_seconds`. Otherwise, SQS can
+  deliver the message again before the lock expires.
+- The minimum TTL is 1 second.
+- `createLock()` is not limited. A lock that the application creates directly keeps its TTL.
+- The limit is for the Symfony bundle only. Laravel applications keep the TTL of the lock data.
+- EasyLock must be version 6.28 or later for the `SqsHandler` log record: earlier versions do not add
+  `LockNotAcquiredStamp`.
+- When the lock is already acquired, the TTL in the log record of `ProcessWithLockMiddleware` (`ttl`) and of
+  `SqsHandler` (`requested_ttl`) is the TTL requested by the message. It is not the TTL of the lock that is held.
+
+When the lock of a message is already acquired, `SqsHandler` does not log "was handled successfully". It logs an
+`info` record with the `resource` and `requested_ttl` of the lock instead. It still dispatches
+`WorkerMessageHandledEvent`.
+
+For critical messages, use `retry: true` in the lock data: the message is retried and then goes to the DLQ. Enable
+partial batch failure too: the `$partialBatchFailure: true` argument of the `SqsHandler` service, and
+`ReportBatchItemFailures` on the event source mapping. Without it, each retry fails the full batch.
+
 [1]: https://getcomposer.org/
 [2]: https://packagist.org/packages/bref/bref
 [3]: https://packagist.org/packages/bref/symfony-bridge
 [4]: https://docs.datadoghq.com/tracing/trace_collection/automatic_instrumentation/dd_libraries/php/
+[5]: https://packagist.org/packages/eonx-com/easy-lock

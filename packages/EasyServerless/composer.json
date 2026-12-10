@@ -42,6 +42,7 @@
         }
     },
     "suggest": {
+        "eonx-com/easy-lock": "To limit the lock TTL to the remaining time of the Lambda invocation",
         "ext-ddtrace": "To add PHP runtime information to the Datadog root span",
         "monolog/monolog": "^3.0 to send app metrics through a dedicated logger, independent of the application logging configuration"
     },

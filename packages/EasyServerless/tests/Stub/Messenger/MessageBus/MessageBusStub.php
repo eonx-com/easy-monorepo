@@ -14,8 +14,12 @@ final class MessageBusStub implements MessageBusInterface
      */
     private array $dispatchedEnvelopes = [];
 
+    /**
+     * @param \Symfony\Component\Messenger\Stamp\StampInterface[] $returnedStamps
+     */
     public function __construct(
         private readonly ?Throwable $throwable = null,
+        private readonly array $returnedStamps = [],
     ) {}
 
     /**
@@ -30,7 +34,7 @@ final class MessageBusStub implements MessageBusInterface
             throw $this->throwable;
         }
 
-        return $envelope;
+        return $envelope->with(...$this->returnedStamps);
     }
 
     /**

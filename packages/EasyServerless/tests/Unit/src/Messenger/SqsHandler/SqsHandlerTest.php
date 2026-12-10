@@ -8,6 +8,7 @@ use AsyncAws\Sqs\SqsClient;
 use Bref\Context\Context;
 use DDTrace\RootSpanData;
 use EonX\EasyErrorHandler\Common\ErrorHandler\ErrorHandlerInterface;
+use EonX\EasyLock\Messenger\Stamp\LockNotAcquiredStamp;
 use EonX\EasyServerless\Datadog\Tracer\EnvelopeTracer;
 use EonX\EasyServerless\Event\ServerlessWorkerMessageFailedEvent;
 use EonX\EasyServerless\Messenger\Event\EnvelopeDispatchedEvent;
@@ -477,6 +478,64 @@ final class SqsHandlerTest extends AbstractUnitTestCase
         }
     }
 
+    public function testHandleLogsMessageHandledSuccessfully(): void
+    {
+        $handledEvents = [];
+        $logHandler = new TestHandler();
+        $sut = $this->createSqsHandlerWithHandledEvents(new MessageBusStub(), $logHandler, $handledEvents);
+
+        $result = $sut->handle($this->createSqsEvent(1), $this->createContext());
+
+        self::assertNull($result);
+        self::assertCount(1, $handledEvents);
+        self::assertSame(
+            [
+                [
+                    'message' => '{class} was handled successfully.',
+                    'context' => [
+                        'class' => stdClass::class,
+                        'message_id' => self::MESSAGE_ID,
+                        'transport' => self::TRANSPORT_NAME,
+                    ],
+                ],
+            ],
+            $this->getInfoRecords($logHandler)
+        );
+    }
+
+    public function testHandleLogsMessageNotHandledWhenLockIsNotAcquired(): void
+    {
+        $failedEvents = [];
+        $handledEvents = [];
+        $logHandler = new TestHandler();
+        $bus = new MessageBusStub(returnedStamps: [new LockNotAcquiredStamp('resource', 7200.0)]);
+        $sut = $this->createSqsHandlerWithHandledEvents($bus, $logHandler, $handledEvents, $failedEvents);
+
+        $result = $sut->handle($this->createSqsEvent(1), $this->createContext());
+
+        self::assertNull($result);
+        self::assertSame([], $failedEvents);
+        self::assertCount(1, $handledEvents);
+        self::assertNotNull($handledEvents[0]->getEnvelope()->last(LockNotAcquiredStamp::class));
+        self::assertFalse($logHandler->hasInfoThatContains('was handled successfully'));
+        self::assertSame(
+            [
+                [
+                    'message' => '{class} was not handled because its lock "{resource}" is already acquired,'
+                        . ' it is removed from the queue.',
+                    'context' => [
+                        'class' => stdClass::class,
+                        'message_id' => self::MESSAGE_ID,
+                        'transport' => self::TRANSPORT_NAME,
+                        'requested_ttl' => 7200.0,
+                        'resource' => 'resource',
+                    ],
+                ],
+            ],
+            $this->getInfoRecords($logHandler)
+        );
+    }
+
     public function testHandleMessageStoppedByRetryStrategyIsAcknowledgedWithoutPartialBatchFailure(): void
     {
         $bus = new MessageBusStub(new RuntimeException('Failure'));
@@ -726,6 +785,59 @@ final class SqsHandlerTest extends AbstractUnitTestCase
         }
 
         return new SqsHandler(...$arguments);
+    }
+
+    /**
+     * @param \Symfony\Component\Messenger\Event\WorkerMessageHandledEvent[] $handledEvents
+     * @param \EonX\EasyServerless\Event\ServerlessWorkerMessageFailedEvent[] $failedEvents
+     */
+    private function createSqsHandlerWithHandledEvents(
+        MessageBusStub $bus,
+        TestHandler $logHandler,
+        array &$handledEvents,
+        array &$failedEvents = [],
+    ): SqsHandler {
+        $symfonyEventDispatcher = new EventDispatcher();
+        $symfonyEventDispatcher->addListener(
+            WorkerMessageHandledEvent::class,
+            static function (WorkerMessageHandledEvent $event) use (&$handledEvents): void {
+                $handledEvents[] = $event;
+            }
+        );
+        $symfonyEventDispatcher->addListener(
+            ServerlessWorkerMessageFailedEvent::class,
+            static function (ServerlessWorkerMessageFailedEvent $event) use (&$failedEvents): void {
+                $failedEvents[] = $event;
+            }
+        );
+
+        return new SqsHandler(
+            bus: $bus,
+            serializer: new PhpSerializer(),
+            retryStrategyLocator: new ServiceLocator([]),
+            sqsClient: new SqsClient(['region' => 'ap-southeast-2']),
+            logger: new Logger('test', [$logHandler]),
+            transportName: self::TRANSPORT_NAME,
+            partialBatchFailure: true,
+            symfonyEventDispatcher: $symfonyEventDispatcher
+        );
+    }
+
+    /**
+     * @return array<array{message: string, context: array}>
+     */
+    private function getInfoRecords(TestHandler $logHandler): array
+    {
+        return \array_values(\array_map(
+            static fn(LogRecord $record): array => [
+                'message' => $record->message,
+                'context' => $record->context,
+            ],
+            \array_filter(
+                $logHandler->getRecords(),
+                static fn(LogRecord $record): bool => $record->level === Level::Info
+            )
+        ));
     }
 
     /**

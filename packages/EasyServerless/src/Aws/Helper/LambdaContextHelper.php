@@ -15,6 +15,13 @@ final class LambdaContextHelper
         );
     }
 
+    public static function getDeadlineInMilliseconds(): ?int
+    {
+        $deadline = (int) (self::getInvocationContext()['deadlineMs'] ?? 0);
+
+        return $deadline > 0 ? $deadline : null;
+    }
+
     public static function getHandler(): ?string
     {
         $handler = \getenv('_HANDLER');
@@ -32,7 +39,7 @@ final class LambdaContextHelper
 
     public static function getRemainingTimeInMilliseconds(): int
     {
-        return (self::getInvocationContext()['deadlineMs'] ?? 0) - (int) (\microtime(true) * 1000);
+        return (self::getDeadlineInMilliseconds() ?? 0) - (int) (\microtime(true) * 1000);
     }
 
     public static function getRequestContext(): array
