@@ -7,7 +7,7 @@ final class NumericStringHelper
 {
     private const int EXPONENT_LIMIT = 1000;
 
-    private const string EXPONENT_NOTATION_PATTERN = '/^([+-]?)(\d*)(?:\.(\d*))?[eE]([+-]?\d+)\z/';
+    private const string EXPONENT_NOTATION_PATTERN = '/^([+-]?(?:\d+\.?\d*|\.\d+))[eE]([+-]?\d+)\z/';
 
     /**
      * @return ($value is numeric-string ? numeric-string : string)
@@ -22,32 +22,19 @@ final class NumericStringHelper
             return $value;
         }
 
-        $sign = $matches[1];
-        $integerDigits = $matches[2];
-        $fractionDigits = $matches[3];
-        $exponent = $matches[4];
-        $digits = $integerDigits . $fractionDigits;
+        $mantissa = $matches[1];
+        $exponent = (int) $matches[2];
 
-        if ($digits === '' || \abs((int) $exponent) > self::EXPONENT_LIMIT) {
+        if (\is_numeric($mantissa) === false || \abs($exponent) > self::EXPONENT_LIMIT) {
             return $value;
         }
 
-        $pointPosition = \strlen($integerDigits) + (int) $exponent;
+        $decimalPointPosition = \strpos($mantissa, '.');
+        $fractionLength = $decimalPointPosition === false ? 0 : \strlen($mantissa) - $decimalPointPosition - 1;
+        $scale = \max(0, $fractionLength - $exponent);
 
-        if ($pointPosition <= 0) {
-            $digits = \str_repeat('0', -$pointPosition) . $digits;
-            $pointPosition = 0;
-        }
-
-        if ($pointPosition > \strlen($digits)) {
-            $digits .= \str_repeat('0', $pointPosition - \strlen($digits));
-        }
-
-        $integerPart = \ltrim(\substr($digits, 0, $pointPosition), '0');
-        $fractionPart = \rtrim(\substr($digits, $pointPosition), '0');
-
-        $result = ($integerPart === '' ? '0' : $integerPart) . ($fractionPart === '' ? '' : '.' . $fractionPart);
-
-        return $sign === '-' && $result !== '0' ? '-' . $result : $result;
+        return $exponent >= 0
+            ? \bcmul($mantissa, \bcpow('10', (string) $exponent), $scale)
+            : \bcdiv($mantissa, \bcpow('10', (string) -$exponent), $scale);
     }
 }

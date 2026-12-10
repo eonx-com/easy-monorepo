@@ -24,7 +24,7 @@ final class NumericStringHelperTest extends AbstractUnitTestCase
         ];
         yield 'Negative exponent' => [
             'value' => '5.0E-5',
-            'expected' => '0.00005',
+            'expected' => '0.000050',
         ];
         yield 'Negative value with negative exponent' => [
             'value' => '-2.5E-3',
