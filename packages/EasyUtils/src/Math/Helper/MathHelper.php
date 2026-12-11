@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace EonX\EasyUtils\Math\Helper;
 
+use BcMath\Number;
 use DivisionByZeroError;
 use EonX\EasyUtils\Math\Exception\InvalidDivisionByZeroException;
 
@@ -52,7 +53,9 @@ final readonly class MathHelper implements MathHelperInterface
 
     public function abs(string $value, ?int $precision = null, ?int $mode = null): string
     {
-        return $this->round(\ltrim(NumericStringHelper::normalize($value), '-'), $precision, $mode);
+        $number = new Number(NumericStringHelper::normalize($value));
+
+        return $this->round(\ltrim((string) $number, '-'), $precision, $mode);
     }
 
     public function add(string $augend, string $addend, ?int $precision = null, ?int $mode = null): string
