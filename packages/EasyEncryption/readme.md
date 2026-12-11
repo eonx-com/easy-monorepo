@@ -8,7 +8,7 @@ weight: 0
 - **AwsCloudHsm**: encrypts and hashes data with AWS CloudHSM.
 - **Common/Encryptor**: `Encryptor` encrypts and decrypts strings with a named key.
 - **Common/Resolver**: resolves the encryption keys.
-- **Encryptable**: encrypts the entity fields that have the `#[EncryptableField]` attribute. It also stores hashes of the values for search.
+- **Encryptable**: encrypts the fields marked with `#[EncryptableField]` on entities that implement `EncryptableInterface`. It also stores hashes of the values for search.
 
 <br>
 

@@ -73,6 +73,6 @@ make test-package package=<PackageName>
 - Link to another package with its `https://github.com/eonx-com/easy-*` URL. Do not use a relative path out of the package.
 - Never edit the root `readme.md` between `<!-- monorepo-packages -->` and `<!-- end-monorepo-packages -->`. The release generates that list from the `description` of each package `composer.json`.
 - The [packages.eonx.com](https://github.com/eonx-com/packages.eonx.com) project builds the docs site `packages.eonx.com` from the `readme.md` file and the `docs/` folder of each package. The site shows released versions only.
-- The site renders raw HTML only for these tags: `br`, `p`, `div`, `h1`, `details` and `summary`. It keeps only the `align` and `style` attributes.
+- The site renders raw HTML only for these tags: `br`, `p`, `div`, `h1`, `details` and `summary`. It keeps only the `align` and `style` attributes. `align` accepts `left`, `center`, `right` and `justify`. `style` accepts only the `display` and `text-align` properties with values containing lowercase letters and hyphens.
 - The site does not run Vue `{{ }}` expressions. File includes are off.
 - The site loads images only from `https:` URLs.
