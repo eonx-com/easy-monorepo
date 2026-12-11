@@ -77,6 +77,7 @@ interface MathHelperInterface
     ): string;
 
     /**
+     * @param numeric-string $value
      * @param int|null $mode [optional] <p>
      * One of PHP_ROUND_HALF_UP,
      * PHP_ROUND_HALF_DOWN,

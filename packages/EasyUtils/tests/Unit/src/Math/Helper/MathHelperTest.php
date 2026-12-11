@@ -6,9 +6,84 @@ namespace EonX\EasyUtils\Tests\Unit\Math\Helper;
 use EonX\EasyUtils\Math\Helper\MathHelper;
 use EonX\EasyUtils\Math\Helper\MathHelperInterface;
 use EonX\EasyUtils\Tests\Unit\AbstractMathHelperTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 final class MathHelperTest extends AbstractMathHelperTestCase
 {
+    /**
+     * @see testRoundWithSeparatorsSucceeds
+     */
+    public static function provideRoundWithSeparatorsData(): iterable
+    {
+        yield 'Thousands separator' => [
+            'value' => '1234567.891',
+            'precision' => 2,
+            'decimalSeparator' => '.',
+            'thousandsSeparator' => ',',
+            'expected' => '1,234,567.89',
+        ];
+        yield 'Swapped separators' => [
+            'value' => '1234567.891',
+            'precision' => 2,
+            'decimalSeparator' => ',',
+            'thousandsSeparator' => '.',
+            'expected' => '1.234.567,89',
+        ];
+        yield 'Negative with thousands separator' => [
+            'value' => '-1234567',
+            'precision' => 0,
+            'decimalSeparator' => '.',
+            'thousandsSeparator' => ',',
+            'expected' => '-1,234,567',
+        ];
+        yield 'Integer part shorter than a group' => [
+            'value' => '-12.5',
+            'precision' => 1,
+            'decimalSeparator' => '.',
+            'thousandsSeparator' => ',',
+            'expected' => '-12.5',
+        ];
+        yield 'Integer part of whole groups' => [
+            'value' => '123456',
+            'precision' => 0,
+            'decimalSeparator' => '.',
+            'thousandsSeparator' => ',',
+            'expected' => '123,456',
+        ];
+        yield 'Multi-character separators' => [
+            'value' => '1234.5',
+            'precision' => 2,
+            'decimalSeparator' => ' dec ',
+            'thousandsSeparator' => ' th ',
+            'expected' => '1 th 234 dec 50',
+        ];
+        yield 'Value above float range' => [
+            'value' => '1' . \str_repeat('0', 309),
+            'precision' => 0,
+            'decimalSeparator' => '.',
+            'thousandsSeparator' => ',',
+            'expected' => '1' . \str_repeat(',000', 103),
+        ];
+    }
+
+    /**
+     * @param numeric-string $value
+     */
+    #[DataProvider('provideRoundWithSeparatorsData')]
+    public function testRoundWithSeparatorsSucceeds(
+        string $value,
+        int $precision,
+        string $decimalSeparator,
+        string $thousandsSeparator,
+        string $expected,
+    ): void {
+        $math = new MathHelper(decimalSeparator: $decimalSeparator, thousandsSeparator: $thousandsSeparator);
+
+        $actual = $math->round($value, $precision);
+
+        self::assertSame($expected, $actual);
+    }
+
     protected function getMath(): MathHelperInterface
     {
         return new MathHelper();
