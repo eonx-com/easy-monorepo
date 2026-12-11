@@ -1,0 +1,106 @@
+<?php
+declare(strict_types=1);
+
+namespace EonX\EasyUtils\Tests\Unit\Math\Helper;
+
+use EonX\EasyUtils\Math\Helper\NumericStringHelper;
+use EonX\EasyUtils\Tests\Unit\AbstractUnitTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
+
+final class NumericStringHelperTest extends AbstractUnitTestCase
+{
+    /**
+     * @see testNormalizeSucceeds
+     */
+    public static function provideNormalizeData(): iterable
+    {
+        yield 'Plain integer is not changed' => [
+            'value' => '-12',
+            'expected' => '-12',
+        ];
+        yield 'Plain decimal is not changed' => [
+            'value' => '1.2300',
+            'expected' => '1.2300',
+        ];
+        yield 'Negative exponent' => [
+            'value' => '5.0E-5',
+            'expected' => '0.000050',
+        ];
+        yield 'Negative value with negative exponent' => [
+            'value' => '-2.5E-3',
+            'expected' => '-0.0025',
+        ];
+        yield 'Positive exponent with plus sign' => [
+            'value' => '1.0E+15',
+            'expected' => '1000000000000000',
+        ];
+        yield 'Lowercase exponent' => [
+            'value' => '1.5e3',
+            'expected' => '1500',
+        ];
+        yield 'Decimal point moves inside the digits' => [
+            'value' => '12.3456e2',
+            'expected' => '1234.56',
+        ];
+        yield 'Zero exponent' => [
+            'value' => '1e0',
+            'expected' => '1',
+        ];
+        yield 'Plus sign' => [
+            'value' => '+1e2',
+            'expected' => '100',
+        ];
+        yield 'Mantissa without integer digits' => [
+            'value' => '.5e1',
+            'expected' => '5',
+        ];
+        yield 'Mantissa without fraction digits' => [
+            'value' => '5.e-1',
+            'expected' => '0.5',
+        ];
+        yield 'Negative zero' => [
+            'value' => '-0.0e5',
+            'expected' => '0',
+        ];
+        yield 'Exponent at the limit' => [
+            'value' => '1e-1000',
+            'expected' => '0.' . \str_repeat('0', 999) . '1',
+        ];
+        yield 'Positive exponent above the limit is not changed' => [
+            'value' => '1e1001',
+            'expected' => '1e1001',
+        ];
+        yield 'Negative exponent above the limit is not changed' => [
+            'value' => '1.5E-999999999',
+            'expected' => '1.5E-999999999',
+        ];
+        yield 'Exponent above the integer range is not changed' => [
+            'value' => '1e99999999999999999999',
+            'expected' => '1e99999999999999999999',
+        ];
+        yield 'Value with spaces is not changed' => [
+            'value' => ' 1e1 ',
+            'expected' => ' 1e1 ',
+        ];
+        yield 'Value with trailing new line is not changed' => [
+            'value' => "1e5\n",
+            'expected' => "1e5\n",
+        ];
+        yield 'Mantissa without digits is not changed' => [
+            'value' => 'e5',
+            'expected' => 'e5',
+        ];
+        yield 'Exponent without digits is not changed' => [
+            'value' => '1e',
+            'expected' => '1e',
+        ];
+    }
+
+    #[DataProvider('provideNormalizeData')]
+    public function testNormalizeSucceeds(string $value, string $expected): void
+    {
+        $actual = NumericStringHelper::normalize($value);
+
+        self::assertSame($expected, $actual);
+    }
+}
