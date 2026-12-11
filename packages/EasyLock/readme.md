@@ -7,6 +7,14 @@ The purpose of this package isn't to be used within a project by the application
 another level of abstraction in that case BUT only to allow eonx-com packages to dispatch events without
 having to think about the event dispatcher used by each of our projects.
 
+### Features
+
+- **Common/Locker**: `Locker` and `ProcessWithLockTrait` run code inside a lock.
+- **Doctrine**: adds the lock table to the Doctrine schema.
+- **Messenger**: `ProcessWithLockMiddleware` handles a message inside a lock.
+
+<br>
+
 ### Require package (Composer)
 
 The recommended way to install this package is to use [Composer][1]:

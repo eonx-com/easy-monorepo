@@ -14,6 +14,16 @@ You are wondering if this package could be useful to you, right? Here are some p
 This package provides you with out-the-box tools to implement a generic, centralised and consistent pagination data
 handling system to keep you away from any troubles :)
 
+### Features
+
+- **Listener**: resolves the pagination from the request.
+- **Pagination**: `Pagination` holds the page and the items per page. It also gives the URL of a page.
+- **Paginator**: paginators for Doctrine DBAL, Doctrine ORM and Eloquent, with or without the total count.
+- **Provider**: `PaginationProvider` gives the current pagination.
+- **Resolver**: resolves the pagination from an HttpFoundation request. See [Resolver](docs/resolvers/from_http_foundation_request_pagination_resolver.md).
+
+<br>
+
 ## Documentation
 
 ### Installation

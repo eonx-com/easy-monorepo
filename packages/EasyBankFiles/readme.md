@@ -7,6 +7,13 @@ This package is dedicated to bank files parsing and generating.
 
 <br>
 
+### Features
+
+- **Generation**: generates ABA and BPAY files.
+- **Parsing**: parses ACH, acknowledgement (ABA and BPB), BPAY batch, BRF, Direct Entry batch and NAI files.
+
+<br>
+
 ### Require package (Composer)
 
 The recommended way to install this package is to use [Composer][1]:

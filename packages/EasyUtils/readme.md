@@ -7,6 +7,21 @@ weight: 0
 
 This package provides helper classes.
 
+### Features
+
+- **Common/Constraint**: validation constraints for ABN, ACN, alphanumeric values, date intervals, decimals and integers.
+- **Common/EnvVarProcessor**: env var processors for build-time values and nullable enums.
+- **Common/Helper**: array, collector, env var, error details, string mask and URL helpers.
+- **Common/Normalizer**: normalizers for `CarbonImmutable` and trimmed strings.
+- **Common/Trimmer**: `RecursiveStringTrimmer` trims strings, also inside arrays. It can skip some keys.
+- **Common/Validator**: the validators of the constraints in `Common/Constraint`.
+- **CreditCard**: `CreditCardNumberValidator` validates credit card numbers.
+- **Csv**: `CsvWithHeadersParser` parses CSV files with headers.
+- **Math**: `MathHelper` does math operations on numbers as strings. It also has number constraints and a normalizer.
+- **SensitiveData**: `SensitiveDataSanitizer` removes sensitive data from strings, arrays and objects.
+
+<br>
+
 ## Require package (Composer)
 
 The recommended way to install this package is to use [Composer][1]:

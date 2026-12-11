@@ -13,6 +13,15 @@ All the randomness you need!
 
 <br>
 
+### Features
+
+- **Constraint**: `CallbackRandomStringConstraint` adds a custom check to random strings.
+- **Enum**: `Alphabet`.
+- **Generator**: generates random integers, random strings and UUIDs.
+- **ValueObject**: `RandomStringConfig` sets the alphabets, the prefix, the suffix and the constraints of a random string.
+
+<br>
+
 ### Require package (Composer)
 
 The recommended way to install this package is to use [Composer](https://getcomposer.org/):

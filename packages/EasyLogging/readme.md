@@ -13,6 +13,21 @@ This package provides reusable building blocks for [Monolog Loggers][2]:
 
 <br>
 
+### Features
+
+- **Config**: config objects for handlers and processors.
+- **Configurator**: `LoggerConfiguratorInterface` changes a logger after the factory creates it.
+- **Enum**: `BugsnagSeverity`.
+- **Factory**: `LoggerFactory` creates a Monolog logger for each channel.
+- **Formatter**: `JsonFormatter` formats log records as JSON.
+- **Logger**: `LazyLogger` creates the logger on first use.
+- **MonologHandler**: `BugsnagMonologHandler` sends log records to Bugsnag.
+- **Processor**: removes sensitive data from log records, and wraps a callable as a processor.
+- **Provider**: handler config providers for streams and arrays.
+- **Resolver**: resolves the Bugsnag severity of a log record.
+
+<br>
+
 ### Require package (Composer)
 
 The recommended way to install this package is to use [Composer][1]:

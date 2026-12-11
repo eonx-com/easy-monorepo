@@ -6,6 +6,20 @@ weight: 0
 This package is made to ease dispatching notifications within EonX Notification service, and works with this service
 ONLY.
 
+### Features
+
+- **Client**: `NotificationClient` sends messages.
+- **Configurator**: configures a queue message before the client sends it: headers, body, signature and queue URL.
+- **Enum**: message headers, statuses and types.
+- **Factory**: creates the SQS queue transport.
+- **Helper**: `StringHelper` makes sure a string ends with a suffix.
+- **Message**: push, real-time and Slack messages. See [Messages](docs/messages.md) and [Slack](docs/slack.md).
+- **Provider**: gets the config (with an optional cache) and the subscribe info. See [Subscribe info](docs/subscribe_info.md).
+- **Transport**: sends messages to SQS.
+- **ValueObject**: `Config` and `SubscribeInfo`.
+
+<br>
+
 ### Require package (Composer)
 
 The recommended way to install this package is to use [Composer][1]:

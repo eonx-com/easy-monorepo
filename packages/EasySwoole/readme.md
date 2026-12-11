@@ -7,6 +7,24 @@ weight: 0
 
 The **EasySwoole** package helps running your app with [Open Swoole][1].
 
+### Features
+
+- **Caching**: a cache adapter that uses a Swoole table, and an app cache warm-up.
+- **Common/Checker**: checks the app state after a request. `RequestLimitsChecker` sets a request limit for each worker.
+- **Common/Initializer**: initialises the app state.
+- **Common/Resetter**: resets the app state between requests.
+- **Common/Runtime**: `EasySwooleRuntime` runs your app with Swoole through the Symfony Runtime.
+- **Doctrine**: a coroutine PDO connection pool, checks and resets of the Doctrine managers, and a database session handler.
+- **EasyAdmin**: adds the EasyAdmin context to the Twig globals.
+- **EasyBatch**: resets the batch processor.
+- **EasyBugsnag**: adds the Swoole worker ID to Bugsnag reports.
+- **EasyEncryption**: initialises the AWS CloudHSM encryptor when a worker starts.
+- **EasyLogging**: adds the Swoole worker ID to log records.
+- **EasySchedule**: runs EasySchedule with Swoole.
+- **Logging**: a Monolog logger factory, an access log formatter and a `dump()` function.
+
+<br>
+
 ## Require package (Composer)
 
 The recommended way to install this package is to use [Composer][2]:

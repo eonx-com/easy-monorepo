@@ -3,6 +3,23 @@ title: Introduction
 weight: 0
 ---eonx_docs---
 
+### Features
+
+- **Common/Clock**: `CarbonClock` is a clock that uses Carbon.
+- **Common/Trait**: assertion traits for arrays, exceptions, Messenger, database entities and private properties. See [Messenger assertions](docs/messenger_assertions.md).
+- **Coverage**: `CheckCoverageCommand` checks the code coverage of a report.
+- **EasyErrorHandler**: an error handler stub and error handler assertions.
+- **EasyEventDispatcher**: an event dispatcher stub.
+- **Faker**: Faker providers for unique groups and ABNs. See [Faker unique group provider](docs/faker_unique_group_provider.md).
+- **HttpClient**: test responses and traits for HTTP client tests. See [Arrange HTTP client](docs/arrange_http_client.md).
+- **InvalidData**: makes invalid data for validation tests.
+- **Mailer**: assertions for queued emails.
+- **Messenger**: an in-memory persistent Messenger transport.
+- **Monolog**: collects log records for assertions. See [Assert logs](docs/assert_logs.md).
+- **PhpUnit**: a PHPUnit extension with test subscribers.
+
+<br>
+
 ### Require package (Composer)
 
 We recommend to use [Composer][1] to manage your dependencies. You can require this package as follows:

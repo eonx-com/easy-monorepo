@@ -1,0 +1,74 @@
+# AGENTS.md
+
+Instructions for AI coding agents in the EonX easy-monorepo. This file lists only the facts that the code does not show.
+
+## Repository
+
+- This is a monorepo of PHP packages. Each package is in `packages/<PackageName>/` (for example `packages/EasyUtils/`).
+- The release splits each package into its own repository (`https://github.com/eonx-com/easy-*`).
+- Package layout: `src/` (code), `bundle/` (Symfony integration), `laravel/` (Laravel integration), `tests/`, `docs/` and `readme.md`. Not all packages have all folders.
+- The architecture rules for packages, folders and class names are in [.github/CONTRIBUTING.md](.github/CONTRIBUTING.md). Read them before you add or move a class.
+
+## Setup
+
+Run `composer install` in two places before you run any check or test:
+
+```bash
+composer install
+composer install --working-dir=quality
+```
+
+- `check-ecs`, `check-phpstan-latest`, `check-phpstan-lowest`, `check-rector`, `check-packages-architecture`, `fix-ecs` and `fix-rector` use the tools in `quality/vendor/bin`.
+- `check-composer` (`composer validate --strict`) and `check-security` (`composer audit`) use Composer in the root.
+- `check-monorepo` uses `vendor/bin/monorepo-builder` in the root.
+- `test` and `test-package` use `vendor/bin/phpunit` in the root.
+- Run all commands on the host from the repository root. The repository has no Docker setup.
+
+## Make targets
+
+| Command | What it does |
+|---------|--------------|
+| `make check-all` | Runs `check-composer`, `check-ecs`, `check-monorepo`, `check-phpstan-latest`, `check-rector`, `check-packages-architecture` and `check-security`. |
+| `make check-ecs` | Checks the coding standard with ECS (`quality/ecs.php`). |
+| `make check-phpstan-latest` | Runs PHPStan with `quality/phpstan.latest.neon`. |
+| `make check-phpstan-lowest` | Runs PHPStan with `quality/phpstan.lowest.neon`. |
+| `make check-rector` | Runs Rector in dry-run mode (`quality/rector.php`). |
+| `make check-packages-architecture` | Runs the `Architecture` test suite of `quality/phpunit.xml`. |
+| `make check-composer` | Validates `composer.json`. |
+| `make check-monorepo` | Validates the monorepo with monorepo-builder. |
+| `make fix-ecs` | Fixes the ECS issues. |
+| `make fix-rector` | Applies the Rector changes. |
+| `make test` | Runs `bin/run_tests.sh`. The script runs `vendor/bin/phpunit` once for each package that has a `tests` folder. |
+| `make test-package package=<PackageName>` | Runs `vendor/bin/phpunit packages/<PackageName>/tests`. |
+
+## Rules for code
+
+- Write configuration in PHP files only. Never use YAML.
+- Do not use `\assert()`.
+- Write tests in the Arrange-Act-Assert pattern. Put one blank line between the sections. Do not add comments to mark the sections.
+- Do not change the coverage exclusions in `phpunit.xml`.
+- Remove unused code.
+- If you add data to a database while you debug, remove it when you finish.
+- Suppress a warning only when you give the reason in the suppression. Never weaken the quality configs in `quality/`.
+
+## Before you finish
+
+For PHP changes, run these commands. Both must pass. Do not spend more than 10 minutes on these checks.
+
+```bash
+make check-all
+make test-package package=<PackageName>
+```
+
+## Pull requests
+
+- PR title: `[<PackageName>] <Title>`. Use `[Monorepo]` for changes in the root.
+- Make one PR for each package.
+- The PR must pass the checks before the merge.
+
+## Rules for docs
+
+- Each `readme.md` and `docs/*.md` file starts with a `---eonx_docs---` front matter block. Keep it.
+- In a package, links to files of the same package stay relative to the package root, because the release splits each package into its own repository.
+- Link to another package with its `https://github.com/eonx-com/easy-*` URL. Do not use a relative path out of the package.
+- Never edit the root `readme.md` between `<!-- monorepo-packages -->` and `<!-- end-monorepo-packages -->`. The release generates that list from the `description` of each package `composer.json`.

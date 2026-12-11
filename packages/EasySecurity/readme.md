@@ -20,6 +20,18 @@ This package has dependencies on the following packages, please see their docume
 
 <br>
 
+### Features
+
+- **Authorization**: the authorization matrix of roles and permissions.
+- **Common/Command**: lists the security context configurators.
+- **Common/Configurator**: configures the security context from API tokens, JWTs, headers and API keys.
+- **Common/Context**: `SecurityContext` holds the user, the provider, the token, the roles and the permissions.
+- **Common/Resolver**: `SecurityContextResolver` gives the security context of the request.
+- **EasyBugsnag**: adds the security context to Bugsnag reports.
+- **SymfonySecurity**: Symfony Security integration: an authenticator, voters for roles, permissions and providers, a login form and the `WWW-Authenticate` header. See [Login form](docs/symfony/login_form.md) and [WWW-Authenticate header](docs/symfony/www_authenticate_header.md).
+
+<br>
+
 ### Require package (Composer)
 
 The recommended way to install this package is to use [Composer][3]:

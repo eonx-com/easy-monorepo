@@ -7,6 +7,12 @@ The purpose of this package isn't to be used within a project by the application
 another level of abstraction in that case BUT only to allow eonx-com packages to dispatch events without
 having to think about the event dispatcher used by each of our projects.
 
+### Features
+
+- **Dispatcher**: `EventDispatcher` dispatches events through the framework event dispatcher.
+
+<br>
+
 ### Require package (Composer)
 
 The recommended way to install this package is to use [Composer][1]:
