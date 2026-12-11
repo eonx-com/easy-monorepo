@@ -107,6 +107,27 @@ final class NumberTest extends TestCase
             'precision' => 0,
             'expectedResult' => '0',
         ];
+        yield 'Multiply by Number with lower precision in exponent notation' => [
+            'function' => 'multiply',
+            'value' => '100000',
+            'operand' => new Number('5.0E-5'),
+            'precision' => 0,
+            'expectedResult' => '5',
+        ];
+        yield 'Divide by Number with lower precision' => [
+            'function' => 'divide',
+            'value' => '10',
+            'operand' => new Number('0.4'),
+            'precision' => 0,
+            'expectedResult' => '25',
+        ];
+        yield 'Subtract Number with lower precision' => [
+            'function' => 'subtract',
+            'value' => '1',
+            'operand' => new Number('0.4'),
+            'precision' => 1,
+            'expectedResult' => '0.6',
+        ];
     }
 
     /**
@@ -570,6 +591,36 @@ final class NumberTest extends TestCase
             'precision' => 0,
             'expectedResult' => '1500',
         ];
+        yield 'Half to even with exponent notation without fraction' => [
+            'value' => '5e-1',
+            'precision' => 0,
+            'expectedResult' => '0',
+        ];
+        yield 'Half to even with exponent notation with fraction' => [
+            'value' => '5.0e-1',
+            'precision' => 0,
+            'expectedResult' => '0',
+        ];
+        yield 'Half to even with trailing zero' => [
+            'value' => '0.50',
+            'precision' => 0,
+            'expectedResult' => '0',
+        ];
+        yield 'Above half with more digits than precision plus one' => [
+            'value' => '1.25',
+            'precision' => 0,
+            'expectedResult' => '1',
+        ];
+        yield 'Half to even at precision 1' => [
+            'value' => '1.25',
+            'precision' => 1,
+            'expectedResult' => '1.2',
+        ];
+        yield 'Negative half to even' => [
+            'value' => '-2.5',
+            'precision' => 0,
+            'expectedResult' => '-2',
+        ];
     }
 
     /**
@@ -597,6 +648,20 @@ final class NumberTest extends TestCase
             'expectedResult' => '1.23',
             'trimTrailingZero' => true,
         ];
+        yield 'Value above integer range' => [
+            'value' => '1e21',
+            'expectedResult' => '10000000000000000000',
+            'trimTrailingZero' => true,
+        ];
+    }
+
+    public function testConstructorCopiesRoundedValueOfNumber(): void
+    {
+        $source = new Number('1.5e3', 3);
+
+        $result = new Number($source);
+
+        self::assertSame('1500.000', $result->getRawValue());
     }
 
     #[DataProvider('provideInvalidData')]

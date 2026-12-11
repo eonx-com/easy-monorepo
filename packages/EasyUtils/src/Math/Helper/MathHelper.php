@@ -52,9 +52,7 @@ final readonly class MathHelper implements MathHelperInterface
 
     public function abs(string $value, ?int $precision = null, ?int $mode = null): string
     {
-        return $this->comp($value, '0') === -1
-            ? $this->multiply($value, '-1', $precision, $mode)
-            : $this->round($value, $precision, $mode);
+        return $this->round(\ltrim(NumericStringHelper::normalize($value), '-'), $precision, $mode);
     }
 
     public function add(string $augend, string $addend, ?int $precision = null, ?int $mode = null): string
