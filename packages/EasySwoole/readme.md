@@ -23,7 +23,7 @@ The **EasySwoole** package helps running your app with [Open Swoole][1].
 - **EasyEncryption**: initialises the AWS CloudHSM encryptor when a worker starts.
 - **EasyLogging**: adds the Swoole worker ID to log records.
 - **EasySchedule**: runs EasySchedule with Swoole.
-- **Logging**: a Monolog logger factory, an access log formatter and a `dump()` function.
+- **Logging**: a Monolog logger factory, an access log formatter and the `swoole_dump()` and `swoole_dd()` debug functions.
 
 <br>
 

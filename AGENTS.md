@@ -5,7 +5,7 @@ Instructions for AI coding agents in the EonX easy-monorepo. This file lists onl
 ## Repository
 
 - This is a monorepo of PHP packages. Each package is in `packages/<PackageName>/` (for example `packages/EasyUtils/`).
-- The release splits each package into its own repository (`https://github.com/eonx-com/easy-*`).
+- Every push to `master` or `7.x` splits each package into its own repository (`https://github.com/eonx-com/easy-*`).
 - Package layout: `src/` (code), `bundle/` (Symfony integration), `laravel/` (Laravel integration), `tests/`, `docs/` and `readme.md`. Not all packages have all folders.
 - The architecture rules for packages, folders and class names are in [.github/CONTRIBUTING.md](.github/CONTRIBUTING.md). Read them before you add or move a class.
 
