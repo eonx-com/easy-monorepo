@@ -3,7 +3,7 @@ title: Introduction
 weight: 0
 ---eonx_docs---
 
-### Features
+## Features
 
 - **Factory**: creates pipelines by name.
 - **Logger**: lets middleware write log entries.

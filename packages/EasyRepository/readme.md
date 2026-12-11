@@ -7,7 +7,7 @@ Provides an easy way to implement the Repository Design Pattern in your applicat
 
 <br>
 
-### Features
+## Features
 
 - **Repository**: base repositories for Doctrine ORM and Eloquent, with optional pagination.
 

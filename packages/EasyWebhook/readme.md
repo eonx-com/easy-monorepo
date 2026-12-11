@@ -18,7 +18,7 @@ Using the EasyWebhook package, you can:
 - Persist webhooks and results into a store of your choice
 - Dispatch events upon success or failure of webhooks
 
-### Features
+## Features
 
 - **Common/Client**: `WebhookClient` sends webhooks. See [Webhook client](docs/webhook-client.md).
 - **Common/Command**: `SendDueWebhooksCommand` sends the webhooks that are due. See [Console](docs/console.md).

@@ -14,7 +14,7 @@ You are wondering if this package could be useful to you, right? Here are some p
 This package provides you with out-the-box tools to implement a generic, centralised and consistent pagination data
 handling system to keep you away from any troubles :)
 
-### Features
+## Features
 
 - **Listener**: resolves the pagination from the request.
 - **Pagination**: `Pagination` holds the page and the items per page. It also gives the URL of a page.

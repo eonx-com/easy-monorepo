@@ -8,7 +8,7 @@ weight: 0
 The **EasyTemplatingBlock** package allows you to define areas in your templates where content can be added
 based on dynamic logic.
 
-### Features
+## Features
 
 - **Common/Provider**: gives the blocks for a templating event.
 - **Common/Renderer**: renders the blocks of a templating event. `TextBlockRenderer` renders text blocks.

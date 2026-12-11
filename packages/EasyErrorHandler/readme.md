@@ -15,7 +15,7 @@ Using the EasyErrorHandler package, you can:
 - Report exceptions to the main logging channel of your application (by default) or to custom destinations
 - Automatically notify Bugsnag based on the log level of the exception (by default, if used with [easy-bugsnag][1])
 
-### Features
+## Features
 
 - **Bugsnag**: reports errors to Bugsnag. See [Reporters](docs/reporters.md).
 - **Common/Builder**: builds the parts of an error response. See [Response builders](docs/response-builders.md).
