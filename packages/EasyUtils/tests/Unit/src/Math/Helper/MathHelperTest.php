@@ -66,6 +66,15 @@ final class MathHelperTest extends AbstractMathHelperTestCase
         ];
     }
 
+    public function testAbsSucceedsWithValueBelowScale(): void
+    {
+        $math = new MathHelper(scale: 2);
+
+        $result = $math->abs('-1e-3', 3);
+
+        self::assertSame('0.001', $result);
+    }
+
     /**
      * @param numeric-string $value
      */

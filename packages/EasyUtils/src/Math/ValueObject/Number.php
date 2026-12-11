@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace EonX\EasyUtils\Math\ValueObject;
 
+use EonX\EasyUtils\Math\Helper\NumericStringHelper;
+use RoundingMode;
 use Stringable;
 use UnexpectedValueException;
 
@@ -30,7 +32,7 @@ final readonly class Number implements Stringable
 
     public function __toString(): string
     {
-        return $this->round($this->value);
+        return $this->round($this->getNormalizedValue());
     }
 
     public static function max(?self ...$values): ?self
@@ -74,8 +76,7 @@ final readonly class Number implements Stringable
 
     public function add(int|string|float|self $addition): self
     {
-        $additionValue = $addition instanceof self ? $addition->value : (string) $addition;
-        $sum = $this->round(\bcadd($this->value, $additionValue, self::SCALE));
+        $sum = $this->round(\bcadd($this->getNormalizedValue(), self::toOperand($addition), self::SCALE));
 
         return new self($sum, $this->precision);
     }
@@ -85,14 +86,12 @@ final readonly class Number implements Stringable
      */
     public function compare(int|string|float|self $operand): int
     {
-        $operandValue = $operand instanceof self ? $operand->value : (string) $operand;
-
-        return \bccomp($this->value, $operandValue, self::SCALE);
+        return \bccomp($this->getNormalizedValue(), self::toOperand($operand), self::SCALE);
     }
 
     public function divide(int|string|float|self $divisor): self
     {
-        $quotient = $this->round(\bcdiv($this->value, (string) $divisor, self::SCALE));
+        $quotient = $this->round(\bcdiv($this->getNormalizedValue(), self::toOperand($divisor), self::SCALE));
 
         return new self($quotient, $this->precision);
     }
@@ -154,14 +153,16 @@ final readonly class Number implements Stringable
 
     public function multiply(int|string|float|self $multiplier): self
     {
-        $product = $this->round(\bcmul($this->value, (string) $multiplier, self::SCALE));
+        $product = $this->round(\bcmul($this->getNormalizedValue(), self::toOperand($multiplier), self::SCALE));
 
         return new self($product, $this->precision);
     }
 
     public function subtract(int|string|float|self $subtrahend): self
     {
-        $difference = $this->round(\bcsub($this->value, (string) $subtrahend, self::SCALE));
+        $difference = $this->round(
+            \bcsub($this->getNormalizedValue(), self::toOperand($subtrahend), self::SCALE)
+        );
 
         return new self($difference, $this->precision);
     }
@@ -172,41 +173,26 @@ final readonly class Number implements Stringable
             ->divide(100);
 
         if ($truncateZeroCents === true && \str_ends_with($value, '.00')) {
-            return (string) (int) $value;
+            return \substr($value, 0, -3);
         }
 
         return $value;
     }
 
-    /**
-     * @see https://stackoverflow.com/a/1653826/430062
-     */
+    private static function toOperand(int|string|float|self $operand): string
+    {
+        return $operand instanceof self
+            ? $operand->getNormalizedValue()
+            : NumericStringHelper::normalize((string) $operand);
+    }
+
+    private function getNormalizedValue(): string
+    {
+        return NumericStringHelper::normalize($this->value);
+    }
+
     private function round(string $value): string
     {
-        if (\str_contains($value, '.') === false) {
-            return \bcadd($value, '0', $this->precision);
-        }
-
-        $floatPartLength = \strlen($value) - \strpos($value, '.') - 1;
-        if ($floatPartLength <= $this->precision) {
-            return $value . \str_repeat('0', $this->precision - $floatPartLength);
-        }
-
-        $delta = '0.' . \str_repeat('0', $this->precision) . '5';
-
-        $lastDigit = (int) $value[\strlen($value) - 1];
-        if ($lastDigit === 5) {
-            $previousDigit = $value[\strlen($value) - 2] === '.'
-                ? $value[\strlen($value) - 3]
-                : $value[\strlen($value) - 2];
-            $isEven = ((int) $previousDigit % 2 === 0);
-            $delta = $isEven ? '-' . $delta : $delta;
-        }
-
-        if ($value[0] !== '-') {
-            return \bcadd($value, $delta, $this->precision);
-        }
-
-        return \bcsub($value, $delta, $this->precision);
+        return \bcround($value, $this->precision, RoundingMode::HalfEven);
     }
 }
