@@ -21,6 +21,8 @@ final readonly class MathHelper implements MathHelperInterface
 
     private const int SCALE = 99;
 
+    private const string WHITESPACE_CHARACTERS = " \t\n\r\v\f";
+
     private string $decimalSeparator;
 
     private int $roundMode;
@@ -35,8 +37,9 @@ final readonly class MathHelper implements MathHelperInterface
      * @param int|null $roundMode [optional] <p>
      * One of PHP_ROUND_HALF_UP,
      * PHP_ROUND_HALF_DOWN,
-     * PHP_ROUND_HALF_EVEN, or
-     * PHP_ROUND_HALF_ODD.
+     * PHP_ROUND_HALF_EVEN,
+     * PHP_ROUND_HALF_ODD, or
+     * 5 (ceiling), 6 (floor), 7 (towards zero), 8 (away from zero).
      * </p>
      */
     public function __construct(
@@ -120,7 +123,7 @@ final readonly class MathHelper implements MathHelperInterface
         $precision ??= $this->roundPrecision;
 
         $rounded = \bcround(
-            NumericStringHelper::normalize($value),
+            NumericStringHelper::normalize(\trim($value, self::WHITESPACE_CHARACTERS)),
             $precision,
             $this->resolveRoundingMode($mode ?? $this->roundMode)
         );
@@ -164,11 +167,11 @@ final readonly class MathHelper implements MathHelperInterface
             \PHP_ROUND_HALF_DOWN => RoundingMode::HalfTowardsZero,
             \PHP_ROUND_HALF_EVEN => RoundingMode::HalfEven,
             \PHP_ROUND_HALF_ODD => RoundingMode::HalfOdd,
-            default => throw new ValueError(\sprintf(
-                'Round mode must be one of PHP_ROUND_HALF_UP, PHP_ROUND_HALF_DOWN, PHP_ROUND_HALF_EVEN or'
-                . ' PHP_ROUND_HALF_ODD, %d given.',
-                $mode
-            )),
+            5 => RoundingMode::PositiveInfinity,
+            6 => RoundingMode::NegativeInfinity,
+            7 => RoundingMode::TowardsZero,
+            8 => RoundingMode::AwayFromZero,
+            default => throw new ValueError(\sprintf('Round mode must be between 1 and 8, %d given.', $mode)),
         };
     }
 }

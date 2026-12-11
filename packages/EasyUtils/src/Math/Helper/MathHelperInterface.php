@@ -10,8 +10,9 @@ interface MathHelperInterface
      * @param int|null $mode [optional] <p>
      * One of PHP_ROUND_HALF_UP,
      * PHP_ROUND_HALF_DOWN,
-     * PHP_ROUND_HALF_EVEN, or
-     * PHP_ROUND_HALF_ODD.
+     * PHP_ROUND_HALF_EVEN,
+     * PHP_ROUND_HALF_ODD, or
+     * 5 (ceiling), 6 (floor), 7 (towards zero), 8 (away from zero).
      * </p>
      *
      * @return numeric-string
@@ -24,8 +25,9 @@ interface MathHelperInterface
      * @param int|null $mode [optional] <p>
      * One of PHP_ROUND_HALF_UP,
      * PHP_ROUND_HALF_DOWN,
-     * PHP_ROUND_HALF_EVEN, or
-     * PHP_ROUND_HALF_ODD.
+     * PHP_ROUND_HALF_EVEN,
+     * PHP_ROUND_HALF_ODD, or
+     * 5 (ceiling), 6 (floor), 7 (towards zero), 8 (away from zero).
      * </p>
      *
      * @return numeric-string
@@ -49,8 +51,9 @@ interface MathHelperInterface
      * @param int|null $mode [optional] <p>
      * One of PHP_ROUND_HALF_UP,
      * PHP_ROUND_HALF_DOWN,
-     * PHP_ROUND_HALF_EVEN, or
-     * PHP_ROUND_HALF_ODD.
+     * PHP_ROUND_HALF_EVEN,
+     * PHP_ROUND_HALF_ODD, or
+     * 5 (ceiling), 6 (floor), 7 (towards zero), 8 (away from zero).
      * </p>
      *
      * @return numeric-string
@@ -63,8 +66,9 @@ interface MathHelperInterface
      * @param int|null $mode [optional] <p>
      * One of PHP_ROUND_HALF_UP,
      * PHP_ROUND_HALF_DOWN,
-     * PHP_ROUND_HALF_EVEN, or
-     * PHP_ROUND_HALF_ODD.
+     * PHP_ROUND_HALF_EVEN,
+     * PHP_ROUND_HALF_ODD, or
+     * 5 (ceiling), 6 (floor), 7 (towards zero), 8 (away from zero).
      * </p>
      *
      * @return numeric-string
@@ -81,8 +85,9 @@ interface MathHelperInterface
      * @param int|null $mode [optional] <p>
      * One of PHP_ROUND_HALF_UP,
      * PHP_ROUND_HALF_DOWN,
-     * PHP_ROUND_HALF_EVEN, or
-     * PHP_ROUND_HALF_ODD.
+     * PHP_ROUND_HALF_EVEN,
+     * PHP_ROUND_HALF_ODD, or
+     * 5 (ceiling), 6 (floor), 7 (towards zero), 8 (away from zero).
      * </p>
      *
      * @return numeric-string
@@ -95,8 +100,9 @@ interface MathHelperInterface
      * @param int|null $mode [optional] <p>
      * One of PHP_ROUND_HALF_UP,
      * PHP_ROUND_HALF_DOWN,
-     * PHP_ROUND_HALF_EVEN, or
-     * PHP_ROUND_HALF_ODD.
+     * PHP_ROUND_HALF_EVEN,
+     * PHP_ROUND_HALF_ODD, or
+     * 5 (ceiling), 6 (floor), 7 (towards zero), 8 (away from zero).
      * </p>
      *
      * @return numeric-string

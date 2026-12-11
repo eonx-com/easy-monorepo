@@ -25,6 +25,19 @@ final class MathHelperTest extends AbstractMathHelperTestCase
     }
 
     /**
+     * @see testRoundThrowsExceptionWithInvalidValue
+     */
+    public static function provideInvalidRoundValueData(): iterable
+    {
+        yield 'Letters' => [
+            'value' => 'abc',
+        ];
+        yield 'Whitespace inside the number' => [
+            'value' => '1 2',
+        ];
+    }
+
+    /**
      * @see testRoundWithSeparatorsSucceeds
      */
     public static function provideRoundWithSeparatorsData(): iterable
@@ -100,6 +113,17 @@ final class MathHelperTest extends AbstractMathHelperTestCase
         $this->expectException(ValueError::class);
 
         $math->abs($value);
+    }
+
+    #[DataProvider('provideInvalidRoundValueData')]
+    public function testRoundThrowsExceptionWithInvalidValue(string $value): void
+    {
+        $math = new MathHelper();
+
+        $this->expectException(ValueError::class);
+
+        /** @phpstan-ignore argument.type */
+        $math->round($value);
     }
 
     /**

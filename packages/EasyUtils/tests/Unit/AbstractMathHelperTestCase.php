@@ -420,12 +420,18 @@ abstract class AbstractMathHelperTestCase extends AbstractUnitTestCase
                 'HALF_EVEN' => '10000000000000000',
                 'HALF_ODD' => '10000000000000001',
             ],
+            '1.4' => ['CEILING' => '2', 'FLOOR' => '1', 'TOWARDS_ZERO' => '1', 'AWAY_FROM_ZERO' => '2'],
+            '-1.4' => ['CEILING' => '-1', 'FLOOR' => '-2', 'TOWARDS_ZERO' => '-1', 'AWAY_FROM_ZERO' => '-2'],
         ];
         $modes = [
             'HALF_UP' => \PHP_ROUND_HALF_UP,
             'HALF_DOWN' => \PHP_ROUND_HALF_DOWN,
             'HALF_EVEN' => \PHP_ROUND_HALF_EVEN,
             'HALF_ODD' => \PHP_ROUND_HALF_ODD,
+            'CEILING' => 5,
+            'FLOOR' => 6,
+            'TOWARDS_ZERO' => 7,
+            'AWAY_FROM_ZERO' => 8,
         ];
 
         foreach ($cases as $value => $expectedByMode) {
@@ -486,6 +492,24 @@ abstract class AbstractMathHelperTestCase extends AbstractUnitTestCase
             'precision' => 3,
             'mode' => \PHP_ROUND_HALF_EVEN,
             'expected' => '-0.002',
+        ];
+        yield 'Value with trailing whitespace' => [
+            'value' => '12 ',
+            'precision' => 2,
+            'mode' => null,
+            'expected' => '12.00',
+        ];
+        yield 'Value with every whitespace character around it' => [
+            'value' => " \t\n12\r\v\f",
+            'precision' => 0,
+            'mode' => null,
+            'expected' => '12',
+        ];
+        yield 'Value in exponent notation with sign and surrounding whitespace' => [
+            'value' => ' +12e1 ',
+            'precision' => 0,
+            'mode' => null,
+            'expected' => '120',
         ];
     }
 
@@ -624,15 +648,12 @@ abstract class AbstractMathHelperTestCase extends AbstractUnitTestCase
         self::assertSame($expected, $actual);
     }
 
-    public function testRoundThrowsExceptionOnInvalidMode(): void
+    public function testRoundThrowsExceptionWithInvalidMode(): void
     {
         $math = $this->getMath();
 
         $this->expectException(ValueError::class);
-        $this->expectExceptionMessage(
-            'Round mode must be one of PHP_ROUND_HALF_UP, PHP_ROUND_HALF_DOWN, PHP_ROUND_HALF_EVEN or'
-            . ' PHP_ROUND_HALF_ODD, 999 given.'
-        );
+        $this->expectExceptionMessage('Round mode must be between 1 and 8, 999 given.');
 
         $math->round('10.5', 0, 999);
     }
