@@ -54,7 +54,7 @@ final readonly class MathHelper implements MathHelperInterface
 
     public function abs(string $value, ?int $precision = null, ?int $mode = null): string
     {
-        return $this->round(\ltrim(NumericStringHelper::normalize($value), '-'), $precision, $mode);
+        return $this->round(\ltrim($value, '-'), $precision, $mode);
     }
 
     public function add(string $augend, string $addend, ?int $precision = null, ?int $mode = null): string
@@ -116,7 +116,11 @@ final readonly class MathHelper implements MathHelperInterface
     {
         $precision ??= $this->roundPrecision;
 
-        $rounded = \bcround($value, $precision, $this->resolveRoundingMode($mode ?? $this->roundMode));
+        $rounded = \bcround(
+            NumericStringHelper::normalize($value),
+            $precision,
+            $this->resolveRoundingMode($mode ?? $this->roundMode)
+        );
 
         /** @var numeric-string $formatted */
         $formatted = $this->format($rounded);

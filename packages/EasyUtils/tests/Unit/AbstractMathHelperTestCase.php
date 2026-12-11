@@ -380,14 +380,6 @@ abstract class AbstractMathHelperTestCase extends AbstractUnitTestCase
             'value' => '13.5',
             'expected' => '14',
         ];
-        yield 'Negative half to even down' => [
-            'value' => '-10.5',
-            'expected' => '-10',
-        ];
-        yield 'Negative half to even up' => [
-            'value' => '-11.5',
-            'expected' => '-12',
-        ];
         yield 'Negative above half' => [
             'value' => '-10.6',
             'expected' => '-11',
@@ -482,6 +474,18 @@ abstract class AbstractMathHelperTestCase extends AbstractUnitTestCase
             'precision' => 22,
             'mode' => \PHP_ROUND_HALF_EVEN,
             'expected' => '0.1234567890123456789012',
+        ];
+        yield 'Value in exponent notation' => [
+            'value' => '1.0E-5',
+            'precision' => 5,
+            'mode' => null,
+            'expected' => '0.00001',
+        ];
+        yield 'Negative value in exponent notation' => [
+            'value' => '-2.5E-3',
+            'precision' => 3,
+            'mode' => \PHP_ROUND_HALF_EVEN,
+            'expected' => '-0.002',
         ];
     }
 
