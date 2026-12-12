@@ -3,15 +3,14 @@ title: Introduction
 weight: 0
 ---eonx_docs---
 
-The purpose of this package isn't to be used within a project by the application as there is no point in creating
-another level of abstraction in that case BUT only to allow eonx-com packages to dispatch events without
-having to think about the event dispatcher used by each of our projects.
+This package runs code inside a lock. It is built on the Symfony Lock component and works with Symfony and Laravel.
 
 ### Features
 
 - **Common/Locker**: `Locker` and `ProcessWithLockTrait` run code inside a lock.
 - **Doctrine**: adds the lock table to the Doctrine schema.
 - **Messenger**: `ProcessWithLockMiddleware` handles a message inside a lock.
+- **Laravel**: `EasyLockServiceProvider` registers the package services in Laravel. See [Install in Laravel](docs/laravel/install.md).
 
 <br>
 

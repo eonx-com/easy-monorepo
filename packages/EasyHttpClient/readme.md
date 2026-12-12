@@ -10,6 +10,7 @@ weight: 0
 - **EasyBugsnag**: adds the sent requests to Bugsnag breadcrumbs.
 - **Messenger**: an Amazon SQS transport factory that uses your HTTP client.
 - **PsrLogger**: logs the sent requests with a PSR logger.
+- **Laravel**: `EasyHttpClientServiceProvider` registers the package services in Laravel. See [Install in Laravel](docs/laravel/install.md).
 
 <br>
 

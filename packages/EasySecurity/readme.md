@@ -29,6 +29,7 @@ This package has dependencies on the following packages, please see their docume
 - **Common/Resolver**: `SecurityContextResolver` gives the security context of the request.
 - **EasyBugsnag**: adds the security context to Bugsnag reports.
 - **SymfonySecurity**: Symfony Security integration: an authenticator, voters for roles, permissions and providers, a login form and the `WWW-Authenticate` header. See [Login form](docs/symfony/login_form.md) and [WWW-Authenticate header](docs/symfony/www_authenticate_header.md).
+- **Laravel**: `EasySecurityServiceProvider` registers the package services in Laravel. See [Install in Laravel](docs/laravel/install.md).
 
 <br>
 

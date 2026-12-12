@@ -16,6 +16,7 @@ weight: 0
 - **Middleware**: `ResetDecisionMiddleware` resets the decision factory before a worker handles a message.
 - **Provider**: gives the rules, the decision config mapping and the value expression functions.
 - **Rule**: rule interfaces and `ExpressionLanguageRule`.
+- **Laravel**: `EasyDecisionServiceProvider` registers the package services in Laravel. See [Install in Laravel](docs/laravel/install.md).
 
 <br>
 

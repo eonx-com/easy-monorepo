@@ -19,6 +19,7 @@ All the randomness you need!
 - **Enum**: `Alphabet`.
 - **Generator**: generates random integers, random strings and UUIDs.
 - **ValueObject**: `RandomStringConfig` sets the alphabets, the prefix, the suffix and the constraints of a random string.
+- **Laravel**: `EasyRandomServiceProvider` registers the package services in Laravel. See [Install in Laravel](docs/laravel/install.md).
 
 <br>
 

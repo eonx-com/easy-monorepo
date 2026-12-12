@@ -15,6 +15,7 @@ weight: 0
 - **EntityEvent**: dispatches entity created, updated and deleted events after a flush. See [EntityManager Decorator](docs/doctrine/entity_manager_decorator.md).
 - **Migration**: a migration factory, and migrations that know the environment or the expected connection.
 - **SessionHandler**: `OrmSessionHandler` stores sessions with Doctrine ORM.
+- **Laravel**: `EasyDoctrineServiceProvider` registers the package services in Laravel. See [Install in Laravel](docs/laravel/install.md).
 
 <br>
 

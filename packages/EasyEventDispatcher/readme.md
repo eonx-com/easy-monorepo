@@ -10,6 +10,7 @@ having to think about the event dispatcher used by each of our projects.
 ### Features
 
 - **Dispatcher**: `EventDispatcher` dispatches events through the framework event dispatcher.
+- **Laravel**: `EasyEventDispatcherServiceProvider` registers the package services in Laravel. See [Install in Laravel](docs/laravel/install.md).
 
 <br>
 

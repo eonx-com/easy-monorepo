@@ -21,6 +21,7 @@ handling system to keep you away from any troubles :)
 - **Paginator**: paginators for Doctrine DBAL, Doctrine ORM, Eloquent and iterables, with or without the total count.
 - **Provider**: `PaginationProvider` gives the current pagination.
 - **Resolver**: resolves the pagination from an HttpFoundation request. See [Resolver](docs/resolvers/from_http_foundation_request_pagination_resolver.md).
+- **Laravel**: `EasyPaginationServiceProvider` registers the package services in Laravel.
 
 <br>
 

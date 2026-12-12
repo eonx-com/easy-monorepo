@@ -7,6 +7,7 @@ weight: 0
 
 - **Doctrine**: checks the Doctrine managers, clears them and closes the database connections.
 - **Messenger**: Symfony Messenger middleware, worker subscribers and a message serializer. The middleware clears and checks the Doctrine managers. The subscribers stop the worker on a time limit or a message limit. The serializer reads queue messages that Messenger did not create.
+- **Laravel**: `EasyAsyncServiceProvider` registers the package services in Laravel. See [Install in Laravel](docs/laravel/install.md).
 
 <br>
 

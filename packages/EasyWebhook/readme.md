@@ -31,6 +31,7 @@ Using the EasyWebhook package, you can:
 - **Doctrine**: stores webhooks and results with Doctrine DBAL. See [Doctrine DBAL migration](docs/doctrine_dbal_migration.md).
 - **DynamoDb**: stores webhooks and results in DynamoDB.
 - **Messenger**: sends webhooks asynchronously with Symfony Messenger.
+- **Laravel**: `EasyWebhookServiceProvider` registers the package services in Laravel.
 
 <br>
 

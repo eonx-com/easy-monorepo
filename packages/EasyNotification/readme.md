@@ -17,6 +17,7 @@ ONLY.
 - **Provider**: gets the config (with an optional cache) and the subscribe info. See [Subscribe info](docs/subscribe_info.md).
 - **Transport**: sends messages to SQS.
 - **ValueObject**: `Config` and `SubscribeInfo`.
+- **Laravel**: `EasyNotificationServiceProvider` registers the package services in Laravel. See [Install in Laravel](docs/laravel/install.md).
 
 <br>
 
@@ -36,7 +37,7 @@ In order to send notifications using the EonX Notification service, you need to 
 Once the Provider created, set the API URL the Provider is registered against and keep the Provider API key and external
 ID handy as they will be required to send messages.
 
-See the configuration section for your framework of choice. (coming soon...)
+To configure the package in Laravel, see [Install in Laravel](docs/laravel/install.md).
 
 <br>
 

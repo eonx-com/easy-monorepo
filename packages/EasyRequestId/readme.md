@@ -40,6 +40,7 @@ This package has dependencies on the following packages, please see their docume
 - **EasyWebhook**: adds the IDs to webhooks.
 - **Messenger**: adds the IDs to sent messages and reads them in the worker.
 - **Twig**: a Twig extension that gives the IDs.
+- **Laravel**: `EasyRequestIdServiceProvider` registers the package services in Laravel.
 
 <br>
 

@@ -22,18 +22,4 @@ The recommended way to install this package is to use [Composer][1]:
 $ composer require eonx-com/easy-bank-files
 ```
 
-<br>
-
-It supports parsing file formats as following:
-
-* BPAY BRF
-* BAI
-* NAI
-* ACK
-
-It supports generating file formats as following:
-
-* ABA
-* BPAY Batch
-
 [1]: https://getcomposer.org/
