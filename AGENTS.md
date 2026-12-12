@@ -18,6 +18,7 @@ composer install
 composer install --working-dir=quality
 ```
 
+- Install the PHP extensions that CI uses: `pdo_sqlite`, `openswoole` and `pkcs11`. Without them, `check-phpstan-latest` and `check-phpstan-lowest` fail.
 - `check-ecs`, `check-phpstan-latest`, `check-phpstan-lowest`, `check-rector`, `check-packages-architecture`, `fix-ecs` and `fix-rector` use the tools in `quality/vendor/bin`.
 - `check-composer` (`composer validate --strict`) and `check-security` (`composer audit`) use Composer in the root.
 - `check-monorepo` uses `vendor/bin/monorepo-builder` in the root.
@@ -63,13 +64,13 @@ make test-package package=<PackageName>
 ## Pull requests
 
 - PR title: `[<PackageName>] <Title>`. Use `[Monorepo]` for changes in the root.
-- Make one PR for each package.
+- Make one PR for each package. A change that is the same in many packages (for example a docs or dependency update) can be one PR with the `[Monorepo]` title.
 - The PR must pass the checks before the merge.
 
 ## Rules for docs
 
 - Each `readme.md` and `docs/*.md` file starts with a `---eonx_docs---` front matter block. Keep it.
-- In a package, links to files of the same package stay relative to the package root, because the release splits each package into its own repository.
+- In a package, write links to files of the same package relative to the file that holds the link, and never link out of the package folder. The release splits each package into its own repository.
 - Link to another package with its `https://github.com/eonx-com/easy-*` URL. Do not use a relative path out of the package.
 - Never edit the root `readme.md` between `<!-- monorepo-packages -->` and `<!-- end-monorepo-packages -->`. The release generates that list from the `description` of each package `composer.json`.
 - The [packages.eonx.com](https://github.com/eonx-com/packages.eonx.com) project builds the docs site `packages.eonx.com` from the `readme.md` file and the `docs/` folder of each package. The site shows released versions only.
