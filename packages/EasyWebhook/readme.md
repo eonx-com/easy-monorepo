@@ -18,6 +18,23 @@ Using the EasyWebhook package, you can:
 - Persist webhooks and results into a store of your choice
 - Dispatch events upon success or failure of webhooks
 
+## Features
+
+- **Common/Client**: `WebhookClient` sends webhooks. See [Webhook client](docs/webhook-client.md).
+- **Common/Command**: `SendDueWebhooksCommand` sends the webhooks that are due. See [Console](docs/console.md).
+- **Common/Entity**: `Webhook` and `WebhookResult`. See [Webhook](docs/webhook.md) and [Webhook result](docs/webhook-result.md).
+- **Common/Event**: events for successful, failed and final failed webhooks. See [Events](docs/events.md).
+- **Common/Middleware**: the middleware stack that sends a webhook. See [Middleware](docs/middleware.md).
+- **Common/Signer**: `Rs256WebhookSigner` signs webhooks.
+- **Common/Store**: stores webhooks and their results. See [Stores](docs/stores.md).
+- **Common/Strategy**: `MultiplierWebhookRetryStrategy` decides if the client can retry a webhook and how long to wait before the retry. See [Retry strategies](docs/retry-strategies.md).
+- **Doctrine**: stores webhooks and results with Doctrine DBAL. See [Doctrine DBAL migration](docs/doctrine_dbal_migration.md).
+- **DynamoDb**: stores webhooks and results in DynamoDB.
+- **Messenger**: sends webhooks asynchronously with Symfony Messenger.
+- **Laravel**: `EasyWebhookServiceProvider` registers the package services in Laravel.
+
+<br>
+
 ## Require package (Composer)
 
 The recommended way to install this package is to use [Composer][1]:

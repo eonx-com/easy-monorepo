@@ -15,6 +15,21 @@ Using the EasyErrorHandler package, you can:
 - Report exceptions to the main logging channel of your application (by default) or to custom destinations
 - Automatically notify Bugsnag based on the log level of the exception (by default, if used with [easy-bugsnag][1])
 
+## Features
+
+- **Bugsnag**: reports errors to Bugsnag. See [Reporters](docs/reporters.md).
+- **Common/Builder**: builds the parts of an error response. See [Response builders](docs/response-builders.md).
+- **Common/ErrorHandler**: `ErrorHandler` renders and reports exceptions. See [Error handler](docs/error-handler.md).
+- **Common/Exception**: base exceptions to extend in your app. See [Exceptions](docs/exceptions.md).
+- **Common/Reporter**: `LoggerErrorReporter` reports errors to a logger. See [Reporters](docs/reporters.md).
+- **Common/Translator**: translates the error messages. See [Translations](docs/translations.md).
+- **EasyWebhook**: reports webhooks that failed for the last time.
+- **ErrorCodes**: analyses the error codes of an enum or an interface. See [Error codes analyzing](docs/error-codes-analyzing.md).
+- **Messenger**: reports failed Messenger worker messages.
+- **Laravel**: `EasyErrorHandlerServiceProvider` registers the package services in Laravel. See [Install](docs/install.md).
+
+<br>
+
 ## Usage overview
 
 The package will work with any PHP exception, but it provides several tailored **[Exceptions](docs/exceptions.md)** for

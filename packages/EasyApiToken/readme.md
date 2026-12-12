@@ -26,6 +26,20 @@ strategy used.
 
 <br>
 
+### Features
+
+- **Auth0**: JWT driver for Auth0 tokens.
+- **AwsCognito**: JWT driver for AWS Cognito tokens. It gets the JWKs of the user pool.
+- **Common/Decoder**: decodes the API token of a request. Decoders exist for API keys, basic auth, bearer tokens and a chain of decoders. See [Decoders](docs/decoders.md).
+- **Common/Driver**: `HashedApiKeyDriver` encodes an API key ID, secret and version as URL-safe base64 JSON, and decodes it. The token holds the secret in clear.
+- **Common/Factory**: `ApiTokenDecoderFactory` creates decoders from the registered decoder providers.
+- **Common/Provider**: implement `DecoderProviderInterface` to register decoders. `AbstractFirewallAwareDecoderProvider` gives the decoders of the current Symfony firewall.
+- **Common/Generator**: `TokenGenerator` generates a JWT with scopes, roles, a subject and a lifetime.
+- **Firebase**: JWT driver for Firebase tokens.
+- **Laravel**: `EasyApiTokenServiceProvider` registers the package services in Laravel. See [Install in Laravel](docs/laravel/install.md).
+
+<br>
+
 ### Require package (Composer)
 
 The recommended way to install this package is to use [Composer][1]:

@@ -6,6 +6,26 @@ weight: 0
 The purpose of this package is to ease running PHP applications within a serverless context by taking care of low level
 and repetitive functionalities so things should "just work".
 
+### Features
+
+- **AppMetric**: sends app metrics.
+- **Asset**: `PrefixedUrlPackage` adds a URL prefix to asset paths.
+- **Aws**: runs Symfony apps on AWS Lambda: runtime, HTTP handler, console application and secrets helper.
+- **Cache**: `DynamoDbAdapter` stores cache items in DynamoDB.
+- **Datadog**: links the trace of an SQS message to the trace that sent it, and adds PHP runtime data.
+- **Doctrine**: `ManagersChecker` checks the Doctrine managers after a request.
+- **EasyAdmin**: resets the EasyAdmin state after each request.
+- **EasyBugsnag**: adds AWS Lambda data to Bugsnag reports.
+- **Event**: `ServerlessWorkerMessageFailedEvent` occurs when the SQS handler fails to handle a message.
+- **Health**: a health check route with health checkers.
+- **Messenger**: an SQS handler for Lambda. It resets the services after each message.
+- **Monolog**: `PhpSourceProcessor` adds `source: php` to the extra data of log records.
+- **SecurityHeader**: adds security headers to responses.
+- **State**: runs the state checkers after each request in Lambda.
+- **Laravel**: `EasyServerlessServiceProvider` registers the package services in Laravel.
+
+<br>
+
 ### Require package (Composer)
 
 The recommended way to install this package is to use [Composer][1]:

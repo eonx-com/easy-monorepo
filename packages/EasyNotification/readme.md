@@ -6,6 +6,21 @@ weight: 0
 This package is made to ease dispatching notifications within EonX Notification service, and works with this service
 ONLY.
 
+### Features
+
+- **Client**: `NotificationClient` sends messages.
+- **Configurator**: configures a queue message before the client sends it: headers, body, signature and queue URL.
+- **Enum**: message headers, statuses and types.
+- **Factory**: creates the SQS queue transport.
+- **Helper**: `StringHelper` makes sure a string ends with a suffix.
+- **Message**: push, real-time and Slack messages. See [Messages](docs/messages.md) and [Slack](docs/slack.md).
+- **Provider**: gets the config (with an optional cache) and the subscribe info. See [Subscribe info](docs/subscribe_info.md).
+- **Transport**: sends messages to SQS.
+- **ValueObject**: `Config` and `SubscribeInfo`.
+- **Laravel**: `EasyNotificationServiceProvider` registers the package services in Laravel. See [Install in Laravel](docs/laravel/install.md).
+
+<br>
+
 ### Require package (Composer)
 
 The recommended way to install this package is to use [Composer][1]:
@@ -22,7 +37,7 @@ In order to send notifications using the EonX Notification service, you need to 
 Once the Provider created, set the API URL the Provider is registered against and keep the Provider API key and external
 ID handy as they will be required to send messages.
 
-See the configuration section for your framework of choice. (coming soon...)
+To configure the package, see [Install in Symfony](docs/symfony/install.md) or [Install in Laravel](docs/laravel/install.md).
 
 <br>
 

@@ -7,6 +7,13 @@ Provides an easy way to implement the Repository Design Pattern in your applicat
 
 <br>
 
+## Features
+
+- **Repository**: base repositories for Doctrine ORM and Eloquent, with optional pagination.
+- **Laravel**: `EasyRepositoryServiceProvider` registers the package services in Laravel. See [Install in Laravel](docs/laravel_install.md).
+
+<br>
+
 ## Require package (Composer)
 
 Laravel uses [Composer][1] to manage its dependencies. You can require this package as following:
