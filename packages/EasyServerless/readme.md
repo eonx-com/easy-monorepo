@@ -22,6 +22,7 @@ and repetitive functionalities so things should "just work".
 - **Monolog**: `PhpSourceProcessor` adds `source: php` to the extra data of log records.
 - **SecurityHeader**: adds security headers to responses.
 - **State**: runs the state checkers after each request in Lambda.
+- **Laravel**: `EasyServerlessServiceProvider` registers the package services in Laravel.
 
 <br>
 

@@ -19,6 +19,7 @@ This package provides helper classes.
 - **Csv**: `CsvWithHeadersParser` parses CSV files with headers.
 - **Math**: `MathHelper` does math operations on numbers as strings. It also has number constraints and a normalizer.
 - **SensitiveData**: `SensitiveDataSanitizer` removes sensitive data from strings, arrays and objects.
+- **Laravel**: `EasyUtilsServiceProvider` registers the package services in Laravel.
 
 <br>
 

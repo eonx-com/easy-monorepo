@@ -10,6 +10,7 @@ weight: 0
 - **Middleware**: `MiddlewareInterface` for pipeline middleware. See [Middlewares](docs/middlewares.md).
 - **Pipeline**: `IlluminatePipeline` sends an input through the middleware.
 - **Provider**: gives the middleware of a pipeline. See [Middleware providers](docs/middleware_providers.md).
+- **Laravel**: `EasyPipelineServiceProvider` registers the package services in Laravel. See [Install in Laravel](docs/laravel_install.md).
 
 <br>
 

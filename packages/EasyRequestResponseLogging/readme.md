@@ -15,6 +15,7 @@ serverless (Bref).
 
 - **Common/Logger**: `RequestResponseLogger` logs a request and its response.
 - **Common/Subscriber**: `RequestResponseLoggingSubscriber` logs the requests and responses of your app.
+- **Laravel**: `EasyRequestResponseLoggingServiceProvider` registers the package services in Laravel. See [Install in Laravel](docs/laravel/install.md).
 
 <br>
 
