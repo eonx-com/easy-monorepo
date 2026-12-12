@@ -26,7 +26,7 @@ Using the EasyErrorHandler package, you can:
 - **EasyWebhook**: reports webhooks that failed for the last time.
 - **ErrorCodes**: analyses the error codes of an enum or an interface. See [Error codes analyzing](docs/error-codes-analyzing.md).
 - **Messenger**: reports failed Messenger worker messages.
-- **Laravel**: `EasyErrorHandlerServiceProvider` registers the package services in Laravel.
+- **Laravel**: `EasyErrorHandlerServiceProvider` registers the package services in Laravel. See [Install](docs/install.md).
 
 <br>
 

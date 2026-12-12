@@ -21,7 +21,7 @@ The only configuration required for the package is to set the Bugsnag Integratio
 - **Common/Strategy**: `ShutdownStrategy` sends the queued reports to Bugsnag and clears the breadcrumbs when the app stops.
 - **Common/Tracker**: `SessionTracker` sends sessions to Bugsnag. See [Session tracking](docs/session-tracking.md).
 - **Doctrine**: adds the SQL queries to Bugsnag breadcrumbs. See [SQL logging](docs/sql-logging.md).
-- **Laravel**: `EasyBugsnagServiceProvider` registers the package services in Laravel.
+- **Laravel**: `EasyBugsnagServiceProvider` registers the package services in Laravel. See [Install](docs/install.md).
 
 <br>
 

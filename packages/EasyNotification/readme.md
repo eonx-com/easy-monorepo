@@ -37,7 +37,7 @@ In order to send notifications using the EonX Notification service, you need to 
 Once the Provider created, set the API URL the Provider is registered against and keep the Provider API key and external
 ID handy as they will be required to send messages.
 
-To configure the package in Laravel, see [Install in Laravel](docs/laravel/install.md).
+To configure the package, see [Install in Symfony](docs/symfony/install.md) or [Install in Laravel](docs/laravel/install.md).
 
 <br>
 
