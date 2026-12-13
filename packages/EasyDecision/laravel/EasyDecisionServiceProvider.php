@@ -50,7 +50,7 @@ final class EasyDecisionServiceProvider extends ServiceProvider
 
         $defaultConfigurators = [AddRulesDecisionConfigurator::class];
 
-        if (\config('easy-decision.use_expression_language', false)) {
+        if (\config('easy-decision.use_expression_language', true)) {
             $this->app->bind(
                 SetExpressionLanguageDecisionConfigurator::class,
                 static fn(
