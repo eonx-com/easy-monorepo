@@ -4,8 +4,8 @@ declare(strict_types=1);
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 use Bugsnag\Client;
-use EonX\EasyLogging\Tests\Stub\Bugsnag\BugsnagClientFactoryStub;
-use EonX\EasyLogging\Tests\Stub\Bugsnag\LoggerDependentClientConfiguratorStub;
+use EonX\EasyLogging\Tests\Stub\Factory\BugsnagClientFactoryStub;
+use EonX\EasyLogging\Tests\Stub\Configurator\LoggerDependentClientConfiguratorStub;
 
 return static function (ContainerConfigurator $containerConfigurator): void {
     // Loaded on top of bugsnag_client.php: the client is built like EasyBugsnag builds it, by a static factory that

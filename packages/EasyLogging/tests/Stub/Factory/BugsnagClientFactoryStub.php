@@ -1,21 +1,18 @@
 <?php
 declare(strict_types=1);
 
-namespace EonX\EasyLogging\Tests\Stub\Bugsnag;
+namespace EonX\EasyLogging\Tests\Stub\Factory;
 
 use Bugsnag\Client;
 use Bugsnag\Configuration;
 use Bugsnag\Shutdown\ShutdownStrategyInterface;
 
-/**
- * Static factory consuming the client configurators inside create(), like the EasyBugsnag client factory does.
- */
 final class BugsnagClientFactoryStub
 {
     private static int $createdClientsCount = 0;
 
     /**
-     * @param iterable<\EonX\EasyLogging\Tests\Stub\Bugsnag\LoggerDependentClientConfiguratorStub> $configurators
+     * @param iterable<\EonX\EasyLogging\Tests\Stub\Configurator\LoggerDependentClientConfiguratorStub> $configurators
      */
     public static function create(iterable $configurators): Client
     {
@@ -29,6 +26,7 @@ final class BugsnagClientFactoryStub
             }
         );
 
+        // Here, as in EasyBugsnag: with a setter the container avoids the second client and the test cannot catch it
         foreach ($configurators as $configurator) {
             $configurator->configure($client);
         }

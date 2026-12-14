@@ -13,7 +13,7 @@ use EonX\EasyLogging\MonologHandler\BugsnagMonologHandler;
 use EonX\EasyLogging\Processor\SensitiveDataSanitizerProcessor;
 use EonX\EasyLogging\Provider\HandlerConfigProviderInterface;
 use EonX\EasyLogging\Provider\ProcessorConfigProviderInterface;
-use EonX\EasyLogging\Tests\Stub\Bugsnag\BugsnagClientFactoryStub;
+use EonX\EasyLogging\Tests\Stub\Factory\BugsnagClientFactoryStub;
 use EonX\EasyLogging\Tests\Stub\Kernel\KernelStub;
 use EonX\EasyLogging\Tests\Stub\Processor\SelfConfigProvidingProcessorStub;
 use EonX\EasyLogging\Tests\Unit\AbstractUnitTestCase;

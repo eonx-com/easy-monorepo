@@ -1,15 +1,12 @@
 <?php
 declare(strict_types=1);
 
-namespace EonX\EasyLogging\Tests\Stub\Bugsnag;
+namespace EonX\EasyLogging\Tests\Stub\Configurator;
 
 use Bugsnag\Client;
 use Bugsnag\Report;
 use Psr\Log\LoggerInterface;
 
-/**
- * Needs a logger, like the EasyErrorHandler client configurator does through its error details resolver.
- */
 final readonly class LoggerDependentClientConfiguratorStub
 {
     public function __construct(

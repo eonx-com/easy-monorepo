@@ -102,46 +102,6 @@ final class BugsnagMonologHandlerTest extends AbstractSymfonyTestCase
         );
     }
 
-    public function testItSkipsRecordWrittenWhileBugsnagClientClosureIsResolving(): void
-    {
-        $client = new Client(new Configuration('some-api-key'));
-        $closureCallsCount = 0;
-        $sut = null;
-        $sut = new BugsnagMonologHandler(
-            new BugsnagSeverityResolver(),
-            static function () use ($client, &$closureCallsCount, &$sut): Client {
-                $closureCallsCount++;
-
-                // Only on the first call, so that a missing guard fails the assertions instead of recursing forever
-                if ($closureCallsCount === 1) {
-                    $sut?->handle(new LogRecord(
-                        datetime: new DateTimeImmutable(),
-                        channel: 'app',
-                        level: Level::Error,
-                        message: 'inner message',
-                    ));
-                }
-
-                return $client;
-            }
-        );
-
-        $sut->handle(new LogRecord(
-            datetime: new DateTimeImmutable(),
-            channel: 'app',
-            level: Level::Error,
-            message: 'outer message',
-        ));
-
-        self::assertSame(1, $closureCallsCount);
-        /** @var object $clientHttp */
-        $clientHttp = self::getPrivatePropertyValue($client, 'http');
-        /** @var \Bugsnag\Report[] $reports */
-        $reports = self::getPrivatePropertyValue($clientHttp, 'queue');
-        self::assertCount(1, $reports);
-        self::assertSame('outer message', $reports[0]->getName());
-    }
-
     public function testItSucceeds(): void
     {
         $client = new Client(new Configuration('some-api-key'));

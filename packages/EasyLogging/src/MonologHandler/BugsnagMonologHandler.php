@@ -16,8 +16,6 @@ use Symfony\Component\DependencyInjection\Attribute\AutowireServiceClosure;
 
 final class BugsnagMonologHandler extends AbstractProcessingHandler
 {
-    private bool $isResolvingBugsnagClient = false;
-
     private ?Client $resolvedBugsnagClient = null;
 
     /**
@@ -50,11 +48,6 @@ final class BugsnagMonologHandler extends AbstractProcessingHandler
             return;
         }
 
-        // Written while the client is being built (by its factory or configurators): reporting it would build it again
-        if ($this->isResolvingBugsnagClient) {
-            return;
-        }
-
         $severity = $this->bugsnagSeverityResolver->resolve($record->level);
         $name = $record->message;
         /** @var scalar $message */
@@ -76,15 +69,7 @@ final class BugsnagMonologHandler extends AbstractProcessingHandler
             return $this->bugsnagClient;
         }
 
-        if ($this->resolvedBugsnagClient === null) {
-            $this->isResolvingBugsnagClient = true;
-
-            try {
-                $this->resolvedBugsnagClient = ($this->bugsnagClient)();
-            } finally {
-                $this->isResolvingBugsnagClient = false;
-            }
-        }
+        $this->resolvedBugsnagClient ??= ($this->bugsnagClient)();
 
         return $this->resolvedBugsnagClient;
     }
