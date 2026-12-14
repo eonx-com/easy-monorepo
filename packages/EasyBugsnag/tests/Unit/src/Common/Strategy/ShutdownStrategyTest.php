@@ -18,6 +18,7 @@ use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Http\Message\RequestInterface;
 use Symfony\Component\Process\PhpProcess;
+use TypeError;
 use WeakReference;
 
 final class ShutdownStrategyTest extends AbstractUnitTestCase
@@ -61,6 +62,40 @@ final class ShutdownStrategyTest extends AbstractUnitTestCase
 
         self::assertSame(['flush', 'clear'], $calls['first']);
         self::assertSame(['flush', 'clear'], $calls['second']);
+    }
+
+    public function testItFlushesRemainingClientsBeforeRethrowingTheFirstFailure(): void
+    {
+        $strategy = new ShutdownStrategy();
+        $firstFailure = new TypeError('flush');
+        $failures = ['flush' => $firstFailure, 'clearBreadcrumbs' => new LogicException('cleanup')];
+        $attempts = ['flush' => 0, 'clearBreadcrumbs' => 0];
+        foreach ($failures as $method => $failure) {
+            $client = $this->createStub(Client::class);
+            $client->method($method)
+                ->willReturnCallback(static function () use (&$attempts, $method, $failure): void {
+                    if (++$attempts[$method] === 1) {
+                        throw $failure;
+                    }
+                });
+            $strategy->registerShutdownStrategy($client);
+        }
+        unset($client);
+        $this->createClient($strategy)
+            ->notifyError('Error', 'healthy');
+
+        try {
+            $strategy->shutdown();
+            self::fail('Expected the first client failure.');
+        } catch (TypeError $error) {
+            self::assertSame($firstFailure, $error);
+        }
+
+        $this->assertMessages('healthy');
+        \gc_collect_cycles();
+        $strategy->shutdown();
+        self::assertSame(['flush' => 2, 'clearBreadcrumbs' => 2], $attempts);
+        $this->assertMessages('healthy');
     }
 
     #[DataProvider('provideRegistrationOrder')]

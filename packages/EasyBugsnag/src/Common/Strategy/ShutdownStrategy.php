@@ -6,6 +6,7 @@ namespace EonX\EasyBugsnag\Common\Strategy;
 use Bugsnag\Client;
 use Bugsnag\Report;
 use Bugsnag\Shutdown\ShutdownStrategyInterface;
+use Throwable;
 use WeakMap;
 use WeakReference;
 
@@ -59,11 +60,18 @@ final class ShutdownStrategy implements ShutdownStrategyInterface
         }
 
         $this->isShuttingDown = true;
+        $firstFailure = null;
 
         try {
             foreach ($this->clients as $client => $generation) {
-                $client->flush();
-                $client->clearBreadcrumbs();
+                try {
+                    $client->flush();
+                    $client->clearBreadcrumbs();
+                } catch (Throwable $throwable) {
+                    $firstFailure ??= $throwable;
+
+                    continue;
+                }
 
                 // A new report during cleanup needs the client until the next shutdown
                 if ($this->clients[$client] === $generation) {
@@ -72,6 +80,10 @@ final class ShutdownStrategy implements ShutdownStrategyInterface
             }
         } finally {
             $this->isShuttingDown = false;
+        }
+
+        if ($firstFailure !== null) {
+            throw $firstFailure;
         }
     }
 }
