@@ -217,6 +217,10 @@ final class ResultsContext
         $data = [];
         $attributes = [...$required, ...$optional];
 
+        if ($this->isBai && isset($lineArray[3]) === true && $fundsType === '') {
+            $required = \array_diff($required, ['fundsType']);
+        }
+
         foreach ($attributes as $index => $attribute) {
             $value = $lineArray[$index] ?? '';
             $endsWithSlash = \str_ends_with($value, '/');
