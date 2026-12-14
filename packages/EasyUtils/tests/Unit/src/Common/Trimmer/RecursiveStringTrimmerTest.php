@@ -23,6 +23,31 @@ final class RecursiveStringTrimmerTest extends AbstractUnitTestCase
             'exceptKeys' => [],
             'expectedResult' => '123',
         ];
+        yield 'data is a string with ASCII and Unicode whitespace' => [
+            'data' => " \u{00A0}\t\f\u{2003}123\u{0085}\n\u{3000} ",
+            'exceptKeys' => [],
+            'expectedResult' => '123',
+        ];
+        yield 'data is a string of Unicode whitespace only' => [
+            'data' => "\u{00A0}\u{2003}\u{3000}",
+            'exceptKeys' => [],
+            'expectedResult' => '',
+        ];
+        yield 'data is a string with Unicode whitespace inside' => [
+            'data' => "\u{2003}1\u{00A0}2\u{2003}",
+            'exceptKeys' => [],
+            'expectedResult' => "1\u{00A0}2",
+        ];
+        yield 'data is a string with multibyte characters next to Unicode whitespace' => [
+            'data' => "\u{00A0}\u{20AC}1\u{00E0}\u{00A0}",
+            'exceptKeys' => [],
+            'expectedResult' => "\u{20AC}1\u{00E0}",
+        ];
+        yield 'data is a string with invalid UTF-8 (only ASCII whitespace is trimmed)' => [
+            'data' => " \u{00A0}abc\xFF ",
+            'exceptKeys' => [],
+            'expectedResult' => "\u{00A0}abc\xFF",
+        ];
         yield 'data is an integer' => [
             'data' => 123,
             'exceptKeys' => [],
@@ -77,6 +102,17 @@ final class RecursiveStringTrimmerTest extends AbstractUnitTestCase
             'exceptKeys' => ['key1'],
             'expectedResult' => [
                 'key1' => '  123  ',
+                'key2' => 'abc',
+            ],
+        ];
+        yield 'data is an assoc array with Unicode whitespace (exceptKeys key1)' => [
+            'data' => [
+                'key1' => "\u{00A0}123\u{00A0}",
+                'key2' => "\u{00A0}abc\u{00A0}",
+            ],
+            'exceptKeys' => ['key1'],
+            'expectedResult' => [
+                'key1' => "\u{00A0}123\u{00A0}",
                 'key2' => 'abc',
             ],
         ];
