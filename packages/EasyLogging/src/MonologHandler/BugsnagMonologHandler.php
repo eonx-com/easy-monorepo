@@ -5,21 +5,31 @@ namespace EonX\EasyLogging\MonologHandler;
 
 use Bugsnag\Client;
 use Bugsnag\Report;
+use Closure;
 use EonX\EasyLogging\Resolver\BugsnagSeverityResolverInterface;
 use Monolog\Formatter\FormatterInterface;
 use Monolog\Formatter\LineFormatter;
 use Monolog\Handler\AbstractProcessingHandler;
 use Monolog\Level;
 use Monolog\LogRecord;
+use Symfony\Component\DependencyInjection\Attribute\AutowireServiceClosure;
 
 final class BugsnagMonologHandler extends AbstractProcessingHandler
 {
+    private bool $isResolvingBugsnagClient = false;
+
+    private ?Client $resolvedBugsnagClient = null;
+
     /**
+     * @param (\Closure(): \Bugsnag\Client)|\Bugsnag\Client $bugsnagClient
+     *
      * @inheritdoc
      */
     public function __construct(
         private readonly BugsnagSeverityResolverInterface $bugsnagSeverityResolver,
-        private readonly Client $bugsnagClient,
+        // A closure, so that a client dependency that needs a logger does not build a second client
+        #[AutowireServiceClosure(Client::class)]
+        private readonly Closure|Client $bugsnagClient,
         int|string|Level|null $level = null,
         ?bool $bubble = null,
     ) {
@@ -40,11 +50,16 @@ final class BugsnagMonologHandler extends AbstractProcessingHandler
             return;
         }
 
+        // Written while the client is being built (by its factory or configurators): reporting it would build it again
+        if ($this->isResolvingBugsnagClient) {
+            return;
+        }
+
         $severity = $this->bugsnagSeverityResolver->resolve($record->level);
         $name = $record->message;
         /** @var scalar $message */
         $message = $record->formatted;
-        $this->bugsnagClient
+        $this->getBugsnagClient()
             ->notifyError(
                 $name,
                 (string) $message,
@@ -53,5 +68,24 @@ final class BugsnagMonologHandler extends AbstractProcessingHandler
                     $report->setMetaData(['context' => $record->context, 'extra' => $record->extra]);
                 }
             );
+    }
+
+    private function getBugsnagClient(): Client
+    {
+        if ($this->bugsnagClient instanceof Client) {
+            return $this->bugsnagClient;
+        }
+
+        if ($this->resolvedBugsnagClient === null) {
+            $this->isResolvingBugsnagClient = true;
+
+            try {
+                $this->resolvedBugsnagClient = ($this->bugsnagClient)();
+            } finally {
+                $this->isResolvingBugsnagClient = false;
+            }
+        }
+
+        return $this->resolvedBugsnagClient;
     }
 }

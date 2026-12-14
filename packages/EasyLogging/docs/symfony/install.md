@@ -183,6 +183,10 @@ return App::config([
   };
   ```
 
+  Keep the `$bugsnagClient` argument autowired: passing it explicitly (`service(Client::class)`) builds the Bugsnag
+  client eagerly together with the loggers, which can bring back a dependency cycle (a client configurator that needs a
+  logger) and make the container build a second client, so that the queued reports are never sent.
+
 The severity sent to Bugsnag is resolved by `\EonX\EasyLogging\Resolver\BugsnagSeverityResolverInterface`, whose
 default implementation is registered together with the handler and maps Monolog levels as follows:
 
