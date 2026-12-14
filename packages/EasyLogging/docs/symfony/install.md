@@ -157,9 +157,10 @@ return static function (EasyLoggingConfig $easyLoggingConfig): void {
   };
   ```
 
-  Keep the `$bugsnagClient` argument autowired: passing it explicitly (`service(Client::class)`) builds the Bugsnag
-  client eagerly together with the loggers, which can bring back a dependency cycle (a client configurator that needs a
-  logger) and make the container build a second client, so that the queued reports are never sent.
+  Keep `$bugsnagClient` autowired so that building the logger does not create the Bugsnag client.
+  To select a different client, use a named alias for `Bugsnag\Client $bugsnagClient`. An explicit service argument
+  or a `bind` can create the client when Symfony builds the logger. If a client configurator needs that logger,
+  Symfony can build two clients and flush the one without reports.
 
 The severity sent to Bugsnag is resolved by `\EonX\EasyLogging\Resolver\BugsnagSeverityResolverInterface`, whose
 default implementation is registered together with the handler and maps Monolog levels as follows:
