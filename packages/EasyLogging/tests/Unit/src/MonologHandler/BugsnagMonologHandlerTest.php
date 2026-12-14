@@ -15,6 +15,54 @@ use Monolog\LogRecord;
 
 final class BugsnagMonologHandlerTest extends AbstractSymfonyTestCase
 {
+    public function testItCallsBugsnagClientClosureOnceAndReportsToReturnedClient(): void
+    {
+        $client = new Client(new Configuration('some-api-key'));
+        $closureCallsCount = 0;
+        $sut = new BugsnagMonologHandler(
+            new BugsnagSeverityResolver(),
+            static function () use ($client, &$closureCallsCount): Client {
+                $closureCallsCount++;
+
+                return $client;
+            }
+        );
+
+        foreach (['first message', 'second message'] as $message) {
+            $sut->handle(new LogRecord(
+                datetime: new DateTimeImmutable(),
+                channel: 'app',
+                level: Level::Error,
+                message: $message,
+            ));
+        }
+
+        self::assertSame(1, $closureCallsCount);
+        /** @var object $clientHttp */
+        $clientHttp = self::getPrivatePropertyValue($client, 'http');
+        /** @var \Bugsnag\Report[] $reports */
+        $reports = self::getPrivatePropertyValue($clientHttp, 'queue');
+        self::assertCount(2, $reports);
+        self::assertSame('first message', $reports[0]->getName());
+        self::assertSame('second message', $reports[1]->getName());
+    }
+
+    public function testItDoesNotCallBugsnagClientClosureWhenCreated(): void
+    {
+        $closureCallsCount = 0;
+
+        new BugsnagMonologHandler(
+            new BugsnagSeverityResolver(),
+            static function () use (&$closureCallsCount): Client {
+                $closureCallsCount++;
+
+                return new Client(new Configuration('some-api-key'));
+            }
+        );
+
+        self::assertSame(0, $closureCallsCount);
+    }
+
     public function testItSucceeds(): void
     {
         $client = new Client(new Configuration('some-api-key'));
