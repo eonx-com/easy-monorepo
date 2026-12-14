@@ -17,14 +17,7 @@ final class BugsnagClientFactoryStub
     public static function create(iterable $configurators): Client
     {
         self::$createdClientsCount++;
-
-        // No flush on shutdown: the reports queued by the tests must not be sent to Bugsnag
-        $client = new Client(
-            new Configuration('some-api-key'),
-            shutdownStrategy: new class implements ShutdownStrategyInterface {
-                public function registerShutdownStrategy(Client $client): void {}
-            }
-        );
+        $client = self::createWithoutShutdown();
 
         // Here, as in EasyBugsnag: with a setter the container avoids the second client and the test cannot catch it
         foreach ($configurators as $configurator) {
@@ -34,6 +27,19 @@ final class BugsnagClientFactoryStub
         return $client;
     }
 
+    public static function createWithoutShutdown(): Client
+    {
+        return new Client(
+            new Configuration('some-api-key'),
+            shutdownStrategy: new class implements ShutdownStrategyInterface {
+                public function registerShutdownStrategy(Client $client): void {}
+            }
+        );
+    }
+
+    /**
+     * @phpstan-impure
+     */
     public static function getCreatedClientsCount(): int
     {
         return self::$createdClientsCount;

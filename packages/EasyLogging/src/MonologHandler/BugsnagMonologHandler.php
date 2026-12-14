@@ -5,29 +5,23 @@ namespace EonX\EasyLogging\MonologHandler;
 
 use Bugsnag\Client;
 use Bugsnag\Report;
-use Closure;
 use EonX\EasyLogging\Resolver\BugsnagSeverityResolverInterface;
 use Monolog\Formatter\FormatterInterface;
 use Monolog\Formatter\LineFormatter;
 use Monolog\Handler\AbstractProcessingHandler;
 use Monolog\Level;
 use Monolog\LogRecord;
-use Symfony\Component\DependencyInjection\Attribute\AutowireServiceClosure;
+use Symfony\Component\DependencyInjection\Attribute\Lazy;
 
 final class BugsnagMonologHandler extends AbstractProcessingHandler
 {
-    private ?Client $resolvedBugsnagClient = null;
-
     /**
-     * @param (\Closure(): \Bugsnag\Client)|\Bugsnag\Client $bugsnagClient
-     *
      * @inheritdoc
      */
     public function __construct(
         private readonly BugsnagSeverityResolverInterface $bugsnagSeverityResolver,
-        // A closure, so that a client dependency that needs a logger does not build a second client
-        #[AutowireServiceClosure(Client::class)]
-        private readonly Closure|Client $bugsnagClient,
+        #[Lazy]
+        private readonly Client $bugsnagClient,
         int|string|Level|null $level = null,
         ?bool $bubble = null,
     ) {
@@ -52,7 +46,7 @@ final class BugsnagMonologHandler extends AbstractProcessingHandler
         $name = $record->message;
         /** @var scalar $message */
         $message = $record->formatted;
-        $this->getBugsnagClient()
+        $this->bugsnagClient
             ->notifyError(
                 $name,
                 (string) $message,
@@ -61,16 +55,5 @@ final class BugsnagMonologHandler extends AbstractProcessingHandler
                     $report->setMetaData(['context' => $record->context, 'extra' => $record->extra]);
                 }
             );
-    }
-
-    private function getBugsnagClient(): Client
-    {
-        if ($this->bugsnagClient instanceof Client) {
-            return $this->bugsnagClient;
-        }
-
-        $this->resolvedBugsnagClient ??= ($this->bugsnagClient)();
-
-        return $this->resolvedBugsnagClient;
     }
 }
