@@ -55,6 +55,10 @@ final class NestedResourceInputDenormalizer implements DenormalizerInterface, De
         $context ??= [];
         $path = $this->getPath($context);
 
+        if (isset($context[self::CONTEXT_PARENT]) === false) {
+            $this->populatedIris = new WeakMap();
+        }
+
         if (isset($context[self::CONTEXT_PARENT]) && \is_array($data) && $this->isClassOrInterface($type)) {
             $this->assertNoIdentifier($data, $type, $format, $path, $context);
         }
@@ -150,9 +154,9 @@ final class NestedResourceInputDenormalizer implements DenormalizerInterface, De
 
         $objectToPopulate = $context[AbstractItemNormalizer::OBJECT_TO_POPULATE] ?? null;
 
-        if (\is_object($objectToPopulate)
+        if ((\is_object($objectToPopulate) || \is_array($objectToPopulate))
             && \is_string($iri)
-            && $this->isIriOfPopulatedObject($iri, $objectToPopulate)) {
+            && $this->isIriOfPopulatedValue($iri, $objectToPopulate)) {
             return;
         }
 
@@ -196,16 +200,25 @@ final class NestedResourceInputDenormalizer implements DenormalizerInterface, De
      */
     private function findParentProperty(string $path, array $parent): ?string
     {
-        $propertyPath = (string) \preg_replace('/(\[[^\]]*\])+$/', '', $path);
         $parentPrefix = $parent['path'] === '' ? '' : $parent['path'] . '.';
 
-        if (\str_starts_with($propertyPath, $parentPrefix) === false) {
+        if (\str_starts_with($path, $parentPrefix) === false) {
             return null;
         }
 
-        $property = \substr($propertyPath, \strlen($parentPrefix));
+        $property = \substr($path, \strlen($parentPrefix));
+        $keysPosition = \strpos($property, '[');
 
-        return $property === '' || \strpbrk($property, '.[') !== false ? null : $property;
+        if ($keysPosition !== false) {
+            $keys = \substr($property, $keysPosition);
+            $property = \substr($property, 0, $keysPosition);
+
+            if (\str_contains($keys, '].')) {
+                return null;
+            }
+        }
+
+        return $property === '' || \str_contains($property, '.') ? null : $property;
     }
 
     private function getCheckedKey(string $type, string $path): string
@@ -252,6 +265,24 @@ final class NestedResourceInputDenormalizer implements DenormalizerInterface, De
         }
 
         return $options;
+    }
+
+    /**
+     * @return array<string, true>
+     */
+    private function getIris(iterable $resources): array
+    {
+        $iris = [];
+
+        foreach ($resources as $resource) {
+            $iri = \is_object($resource) ? $this->findIri($resource) : null;
+
+            if ($iri !== null) {
+                $iris[$iri] = true;
+            }
+        }
+
+        return $iris;
     }
 
     /**
@@ -302,23 +333,19 @@ final class NestedResourceInputDenormalizer implements DenormalizerInterface, De
         );
     }
 
-    private function isIriOfPopulatedObject(string $iri, object $objectToPopulate): bool
+    private function isIriOfPopulatedValue(string $iri, object|array $populatedValue): bool
     {
-        if (isset($this->populatedIris[$objectToPopulate]) === false) {
-            $iris = [];
-
-            foreach (\is_iterable($objectToPopulate) ? $objectToPopulate : [$objectToPopulate] as $resource) {
-                $resourceIri = \is_object($resource) ? $this->findIri($resource) : null;
-
-                if ($resourceIri !== null) {
-                    $iris[$resourceIri] = true;
-                }
-            }
-
-            $this->populatedIris[$objectToPopulate] = $iris;
+        if (\is_array($populatedValue)) {
+            return isset($this->getIris($populatedValue)[$iri]);
         }
 
-        return isset($this->populatedIris[$objectToPopulate][$iri]);
+        $this->populatedIris[$populatedValue] ??= $this->getIris(
+            $this->isResourceClass($populatedValue::class) || \is_iterable($populatedValue) === false
+                ? [$populatedValue]
+                : $populatedValue
+        );
+
+        return isset($this->populatedIris[$populatedValue][$iri]);
     }
 
     private function isResourceClass(string $type): bool

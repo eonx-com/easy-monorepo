@@ -18,6 +18,24 @@ use Symfony\Component\HttpFoundation\Response;
 final class NestedResourceInputDenormalizerTest extends AbstractApplicationTestCase
 {
     /**
+     * @see testItSucceedsWhenInputClassCollectionPropertyHasNoWritableLink
+     */
+    public static function provideCollectionKey(): iterable
+    {
+        yield 'list key' => [
+            'key' => 0,
+        ];
+
+        yield 'string key with dot' => [
+            'key' => 'v1.0',
+        ];
+
+        yield 'string key with brackets' => [
+            'key' => 'size[EU]',
+        ];
+    }
+
+    /**
      * @see testItFailsWhenConstructorInputHasIri
      */
     public static function provideConstructorInputWithIri(): iterable
@@ -902,7 +920,8 @@ final class NestedResourceInputDenormalizerTest extends AbstractApplicationTestC
         self::assertSame($anotherItem->getId(), self::getResponseData($response)['mainItem']['id']);
     }
 
-    public function testItSucceedsWhenInputClassCollectionPropertyHasNoWritableLink(): void
+    #[DataProvider('provideCollectionKey')]
+    public function testItSucceedsWhenInputClassCollectionPropertyHasNoWritableLink(int|string $key): void
     {
         if (\version_compare((string) InstalledVersions::getVersion('api-platform/metadata'), '5.0.0', '<')) {
             self::markTestSkipped('API Platform 4.4 sets "writableLink" to true on collections of input classes.');
@@ -917,7 +936,9 @@ final class NestedResourceInputDenormalizerTest extends AbstractApplicationTestC
 
         $response = self::request('POST', '/baskets/from-input', [
             'json' => [
-                'linkedItems' => ['/basket-items/' . $anotherItem->getId()],
+                'linkedItems' => [
+                    $key => '/basket-items/' . $anotherItem->getId(),
+                ],
                 'name' => 'Basket from input',
             ],
         ]);
@@ -1036,13 +1057,6 @@ final class NestedResourceInputDenormalizerTest extends AbstractApplicationTestC
 
     public function testItSucceedsWithJsonLdIdOfPopulatedCollectionItem(): void
     {
-        if (\version_compare((string) InstalledVersions::getVersion('api-platform/metadata'), '5.0.0', '<')) {
-            self::markTestSkipped(
-                'API Platform 4.4 does not populate nested records with "deep_object_to_populate" on '
-                . 'symfony/serializer 7.4.24 or later, it loads them by "id" or "@id".'
-            );
-        }
-
         self::setUpClient(['environment' => 'enable_reject_existing_resources_in_nested_input']);
         $this->initDatabase();
         $basket = $this->createBasket('My basket', 'My item');
@@ -1064,6 +1078,16 @@ final class NestedResourceInputDenormalizerTest extends AbstractApplicationTestC
             ],
         ]);
 
+        if (self::isNestedRecordLoadedById()) {
+            self::assertSame(400, $response->getStatusCode());
+            self::assertSame(
+                ['items[0].@id' => ['This value should be of type null.']],
+                self::getResponseData($response)['custom_violations']
+            );
+
+            return;
+        }
+
         self::assertSame(200, $response->getStatusCode());
         self::assertSame(
             [
@@ -1078,13 +1102,6 @@ final class NestedResourceInputDenormalizerTest extends AbstractApplicationTestC
 
     public function testItSucceedsWithJsonLdIdOfPopulatedNestedResource(): void
     {
-        if (\version_compare((string) InstalledVersions::getVersion('api-platform/metadata'), '5.0.0', '<')) {
-            self::markTestSkipped(
-                'API Platform 4.4 does not populate nested records with "deep_object_to_populate" on '
-                . 'symfony/serializer 7.4.24 or later, it loads them by "id" or "@id".'
-            );
-        }
-
         self::setUpClient(['environment' => 'enable_reject_existing_resources_in_nested_input']);
         $this->initDatabase();
         $basket = $this->createBasketWithMainItem();
@@ -1102,6 +1119,16 @@ final class NestedResourceInputDenormalizerTest extends AbstractApplicationTestC
                 ],
             ],
         ]);
+
+        if (self::isNestedRecordLoadedById()) {
+            self::assertSame(400, $response->getStatusCode());
+            self::assertSame(
+                ['mainItem.@id' => ['This value should be of type null.']],
+                self::getResponseData($response)['custom_violations']
+            );
+
+            return;
+        }
 
         self::assertSame(200, $response->getStatusCode());
         self::assertSame(
@@ -1135,13 +1162,6 @@ final class NestedResourceInputDenormalizerTest extends AbstractApplicationTestC
 
     public function testItSucceedsWithNestedIdWhenApiPlatformPopulatesNestedResource(): void
     {
-        if (\version_compare((string) InstalledVersions::getVersion('api-platform/metadata'), '5.0.0', '<')) {
-            self::markTestSkipped(
-                'API Platform 4.4 does not populate nested records with "deep_object_to_populate" on '
-                . 'symfony/serializer 7.4.24 or later, it loads them by "id" or "@id".'
-            );
-        }
-
         self::setUpClient(['environment' => 'enable_reject_existing_resources_in_nested_input']);
         $this->initDatabase();
         $basket = $this->createBasketWithMainItem();
@@ -1159,6 +1179,16 @@ final class NestedResourceInputDenormalizerTest extends AbstractApplicationTestC
                 ],
             ],
         ]);
+
+        if (self::isNestedRecordLoadedById()) {
+            self::assertSame(400, $response->getStatusCode());
+            self::assertSame(
+                ['mainItem.id' => ['This value should be of type null.']],
+                self::getResponseData($response)['custom_violations']
+            );
+
+            return;
+        }
 
         self::assertSame(200, $response->getStatusCode());
         self::assertSame(
@@ -1210,6 +1240,12 @@ final class NestedResourceInputDenormalizerTest extends AbstractApplicationTestC
         $responseData = self::getResponseData($response);
         self::assertSame('Another item', $responseData['name']);
         self::assertSame('/baskets/' . $anotherBasket->getId(), $responseData['basket']);
+    }
+
+    private static function isNestedRecordLoadedById(): bool
+    {
+        return \version_compare((string) InstalledVersions::getVersion('api-platform/metadata'), '5.0.0', '<')
+            && \in_array(InstalledVersions::getVersion('symfony/serializer'), ['7.4.24.0', '8.1.12.0'], true);
     }
 
     private static function requestInNewEntityManagerState(string $method, string $url): Response

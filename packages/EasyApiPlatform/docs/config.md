@@ -66,14 +66,16 @@ The denormalizer:
 - Rejects `id` in a nested document of an API resource (input formats other than JSON-LD), except when API Platform
   populates an existing record there (`object_to_populate` is set, for example on `PATCH` with
   `deep_object_to_populate`).
-- With API Platform 4.4 and `symfony/serializer` 7.4.24 or later, API Platform does not populate nested records with
+- With API Platform 4.4 and `symfony/serializer` 7.4.24 or 8.1.12, API Platform does not populate nested records with
   `deep_object_to_populate`: it loads them by `id` or `@id`. So on `PATCH` the denormalizer rejects `id` and `@id`
-  also in a nested document of the record that the parent already has. API Platform 5 populates these records.
+  also in a nested document of the record that the parent already has. Other versions of `symfony/serializer` and
+  API Platform 5 populate these records.
 - Rejects `@id` in a nested document of an API resource (JSON-LD input), except when it is the IRI of the record that
   API Platform populates there, or of an item of the populated collection. With `deep_object_to_populate`, the
   JSON-LD denormalizer of API Platform replaces the populated record with the record of `@id`, so a client could
-  otherwise swap in another record. The IRI must be the relative path that API Platform generates, for example
-  `"/order-items/1"`.
+  otherwise swap in another record. The IRI must be the relative path that API Platform generates for the default
+  `Get` operation of the record, for example `"/order-items/1"`. The IRI of another `Get` operation of the same
+  record is rejected.
 - Rejects a string (an IRI) in a property with a writable link to an API resource, and a string item in such a
   collection. This applies to the properties of an API resource, of an input DTO (`input` of the operation) and of
   nested objects that are not API resources, at any depth.
