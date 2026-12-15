@@ -90,7 +90,12 @@ merge: ## Merge all packages
 propagate: ## Propagate all packages
 	$(call runCommand,vendor/bin/monorepo-builder propagate --ansi)
 
-release: ## Release all packages (use `version=<version>` as argument to release it with mentioned version)
+release: ## Release all packages (use `version=X.Y.Z` as argument to release it with mentioned version)
+	# Keywords (patch, minor, major) skip the version check and resolve from the wrong tag, so only accept a number
+	if [[ ! '$(version)' =~ ^v?[0-9]+\.[0-9]+\.[0-9]+ ]]; then
+		echo 'Give an explicit version, for example "make release version=7.1.2". Keywords such as "patch" are not supported.'
+		exit 1
+	fi
 	$(call runCommand,bin/monorepo clean-up-packages \
 	&& vendor/bin/monorepo-builder release $(version))
 
