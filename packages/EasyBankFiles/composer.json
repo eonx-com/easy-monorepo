@@ -9,11 +9,11 @@
         "ext-dom": "*",
         "ext-libxml": "*",
         "ext-mbstring": "*",
-        "eonx-com/easy-error-handler": "^7.2",
+        "eonx-com/easy-error-handler": "^7.1.1",
         "nette/utils": "^4.0"
     },
     "require-dev": {
-        "eonx-com/easy-test": "^7.2",
+        "eonx-com/easy-test": "^7.1.1",
         "mockery/mockery": "^1.6",
         "phpunit/phpunit": "^12.5|^13.0"
     },
