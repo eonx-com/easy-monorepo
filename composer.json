@@ -375,6 +375,9 @@
                     "laravel/framework": "The 6.x line stays on Laravel 11, no upgrade is planned"
                 },
                 "ignore-id": {
+                    "PKSA-9t7s-66fc-69pq": "laravel/octane: fixes require Laravel 12 or later, but 6.x tests use Laravel 11",
+                    "PKSA-qn1j-3x6d-sbv4": "laravel/octane: fixes require Laravel 12 or later, but 6.x tests use Laravel 11",
+                    "PKSA-sqnj-v6c4-1jbt": "laravel/octane: fixes require Laravel 12 or later, but 6.x tests use Laravel 11",
                     "PKSA-z7t6-zt6p-wtng": "symfony/cache: fix requires Symfony upgrade, blocked by team lead",
                     "PKSA-5r1g-c7b7-y1zg": "symfony/dom-crawler: fix requires Symfony upgrade, blocked by team lead",
                     "PKSA-y6py-qpv1-h52p": "symfony/http-foundation: fix requires Symfony upgrade, blocked by team lead",
