@@ -925,6 +925,26 @@ final class NestedResourceInputDenormalizerTest extends AbstractApplicationTestC
         self::assertSame(201, $response->getStatusCode());
     }
 
+    public function testItSucceedsWhenIriReferencesIgnoredImplementationOfInterface(): void
+    {
+        self::setUpClient(['environment' => 'ignore_resources_in_reject_existing_resources_in_nested_input']);
+        $this->initDatabase();
+        $anotherBasket = $this->createBasket('Another basket', 'Another item');
+        /** @var \EonX\EasyApiPlatform\Tests\Fixture\App\NestedResourceInput\ApiResource\BasketItem $anotherItem */
+        $anotherItem = $anotherBasket->getItems()
+            ->first();
+
+        $response = self::request('POST', '/baskets/from-input', [
+            'json' => [
+                'itemReference' => '/basket-items/' . $anotherItem->getId(),
+                'name' => 'Basket from input',
+            ],
+        ]);
+
+        self::assertSame(201, $response->getStatusCode());
+        self::assertSame('Basket from input', self::getResponseData($response)['name']);
+    }
+
     public function testItSucceedsWhenNestedInputObjectCollectionPropertyHasNoWritableLink(): void
     {
         if (\version_compare((string) InstalledVersions::getVersion('api-platform/metadata'), '5.0.0', '<')) {
@@ -1016,6 +1036,13 @@ final class NestedResourceInputDenormalizerTest extends AbstractApplicationTestC
 
     public function testItSucceedsWithJsonLdIdOfPopulatedCollectionItem(): void
     {
+        if (\version_compare((string) InstalledVersions::getVersion('api-platform/metadata'), '5.0.0', '<')) {
+            self::markTestSkipped(
+                'API Platform 4.4 does not populate nested records with "deep_object_to_populate" on '
+                . 'symfony/serializer 7.4.24 or later, it loads them by "id" or "@id".'
+            );
+        }
+
         self::setUpClient(['environment' => 'enable_reject_existing_resources_in_nested_input']);
         $this->initDatabase();
         $basket = $this->createBasket('My basket', 'My item');
@@ -1051,6 +1078,13 @@ final class NestedResourceInputDenormalizerTest extends AbstractApplicationTestC
 
     public function testItSucceedsWithJsonLdIdOfPopulatedNestedResource(): void
     {
+        if (\version_compare((string) InstalledVersions::getVersion('api-platform/metadata'), '5.0.0', '<')) {
+            self::markTestSkipped(
+                'API Platform 4.4 does not populate nested records with "deep_object_to_populate" on '
+                . 'symfony/serializer 7.4.24 or later, it loads them by "id" or "@id".'
+            );
+        }
+
         self::setUpClient(['environment' => 'enable_reject_existing_resources_in_nested_input']);
         $this->initDatabase();
         $basket = $this->createBasketWithMainItem();
@@ -1101,6 +1135,13 @@ final class NestedResourceInputDenormalizerTest extends AbstractApplicationTestC
 
     public function testItSucceedsWithNestedIdWhenApiPlatformPopulatesNestedResource(): void
     {
+        if (\version_compare((string) InstalledVersions::getVersion('api-platform/metadata'), '5.0.0', '<')) {
+            self::markTestSkipped(
+                'API Platform 4.4 does not populate nested records with "deep_object_to_populate" on '
+                . 'symfony/serializer 7.4.24 or later, it loads them by "id" or "@id".'
+            );
+        }
+
         self::setUpClient(['environment' => 'enable_reject_existing_resources_in_nested_input']);
         $this->initDatabase();
         $basket = $this->createBasketWithMainItem();

@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace EonX\EasyApiPlatform\Common\Denormalizer;
 
-use ApiPlatform\JsonLd\Serializer\ItemNormalizer as JsonLdItemNormalizer;
 use ApiPlatform\Metadata\Exception\ExceptionInterface;
 use ApiPlatform\Metadata\Exception\PropertyNotFoundException;
 use ApiPlatform\Metadata\IriConverterInterface;
@@ -28,6 +27,8 @@ final class NestedResourceInputDenormalizer implements DenormalizerInterface, De
     private const string CONTEXT_PARENT = 'easy_api_platform_nested_resource_input_parent';
 
     private const string IDENTIFIER_ATTRIBUTE = 'id';
+
+    private const string JSON_LD_FORMAT = 'jsonld';
 
     private const string JSON_LD_IDENTIFIER_ATTRIBUTE = '@id';
 
@@ -54,8 +55,8 @@ final class NestedResourceInputDenormalizer implements DenormalizerInterface, De
         $context ??= [];
         $path = $this->getPath($context);
 
-        if (isset($context[self::CONTEXT_PARENT])) {
-            $this->assertNoExistingResource($data, $type, $format, $path, $context);
+        if (isset($context[self::CONTEXT_PARENT]) && \is_array($data) && $this->isClassOrInterface($type)) {
+            $this->assertNoIdentifier($data, $type, $format, $path, $context);
         }
 
         if (\is_array($data) && $this->isClassOrInterface($type)) {
@@ -103,22 +104,6 @@ final class NestedResourceInputDenormalizer implements DenormalizerInterface, De
             && ($this->isResourceClass($type) || ($isInsideCheckedDocument && $this->isClassOrInterface($type)));
     }
 
-    private function assertNoExistingResource(
-        mixed $data,
-        string $type,
-        ?string $format,
-        string $path,
-        array $context,
-    ): void {
-        if (\is_string($data)) {
-            $this->assertNoIri($data, $type, $path, $context);
-        }
-
-        if (\is_array($data) && $this->isClassOrInterface($type)) {
-            $this->assertNoIdentifier($data, $type, $format, $path, $context);
-        }
-    }
-
     /**
      * @param class-string $type
      */
@@ -133,7 +118,7 @@ final class NestedResourceInputDenormalizer implements DenormalizerInterface, De
             return;
         }
 
-        if ($format === JsonLdItemNormalizer::FORMAT) {
+        if ($format === self::JSON_LD_FORMAT) {
             $this->assertNoJsonLdIdentifier($data, $path, $context);
 
             return;
@@ -351,6 +336,8 @@ final class NestedResourceInputDenormalizer implements DenormalizerInterface, De
             return true;
         }
 
+        $isPropertyFound = false;
+
         foreach ($parent['classes'] as $class) {
             try {
                 $propertyMetadata = $this->propertyMetadataFactory->create($class, $property, $parent['options']);
@@ -361,8 +348,10 @@ final class NestedResourceInputDenormalizer implements DenormalizerInterface, De
             if ($propertyMetadata->isWritableLink() === true) {
                 return true;
             }
+
+            $isPropertyFound = true;
         }
 
-        return false;
+        return $isPropertyFound === false;
     }
 }

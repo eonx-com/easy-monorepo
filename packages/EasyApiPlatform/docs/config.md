@@ -66,6 +66,9 @@ The denormalizer:
 - Rejects `id` in a nested document of an API resource (input formats other than JSON-LD), except when API Platform
   populates an existing record there (`object_to_populate` is set, for example on `PATCH` with
   `deep_object_to_populate`).
+- With API Platform 4.4 and `symfony/serializer` 7.4.24 or later, API Platform does not populate nested records with
+  `deep_object_to_populate`: it loads them by `id` or `@id`. So on `PATCH` the denormalizer rejects `id` and `@id`
+  also in a nested document of the record that the parent already has. API Platform 5 populates these records.
 - Rejects `@id` in a nested document of an API resource (JSON-LD input), except when it is the IRI of the record that
   API Platform populates there, or of an item of the populated collection. With `deep_object_to_populate`, the
   JSON-LD denormalizer of API Platform replaces the populated record with the record of `@id`, so a client could
@@ -83,12 +86,14 @@ The denormalizer:
   `object_to_populate`. If the property has a writable link in one of these classes, the string is rejected. Do not
   use one property name for a writable link in one class of a map and for a plain IRI reference in another class.
 - Rejects a string when it cannot find the property that holds it, for example when a custom denormalizer fills an
-  object in the middle of the body and calls the serializer for the values of that object.
+  object in the middle of the body and calls the serializer for the values of that object. It also rejects the
+  string when a custom property metadata factory finds no metadata of the property in any of the checked classes.
 - Does not check properties without a writable link, so a plain IRI reference (for example
   `"currency": "/currencies/1"`) still works.
 - Does not check the resources in `ignored_resources`: neither `id` and `@id` in their input nor IRIs that reference
-  them. For an IRI, the class of the loaded record decides. In a property with a union type, an IRI of a class that
-  is not in `ignored_resources` is rejected.
+  them. For an IRI, the class of the loaded record decides, so an IRI is accepted in a property typed with an
+  interface when the loaded record is in `ignored_resources`. For a nested document, the type of the property
+  decides. In a property with a union type, an IRI of a class that is not in `ignored_resources` is rejected.
 
 The denormalizer does not check:
 

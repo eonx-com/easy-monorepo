@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace EonX\EasyApiPlatform\Tests\Unit\Common\Denormalizer;
 
+use ApiPlatform\Metadata\ApiProperty;
+use ApiPlatform\Metadata\Exception\PropertyNotFoundException;
 use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\Property\Factory\PropertyMetadataFactoryInterface;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
@@ -10,23 +12,50 @@ use EonX\EasyApiPlatform\Common\Denormalizer\NestedResourceInputDenormalizer;
 use EonX\EasyApiPlatform\Tests\Fixture\App\NestedResourceInput\ApiResource\Basket;
 use EonX\EasyApiPlatform\Tests\Fixture\App\NestedResourceInput\ApiResource\BasketItem;
 use EonX\EasyApiPlatform\Tests\Unit\AbstractUnitTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Serializer\Exception\NotNormalizableValueException;
 use Symfony\Component\Serializer\Mapping\ClassDiscriminatorResolverInterface;
 use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
 
 final class NestedResourceInputDenormalizerTest extends AbstractUnitTestCase
 {
-    public function testItFailsWhenIriIsNotDirectlyUnderCheckedObject(): void
+    /**
+     * @see testItFailsWhenPropertyOfIriIsUnknown
+     */
+    public static function provideIriWithUnknownProperty(): iterable
     {
+        yield 'path not directly under the checked object' => [
+            'path' => 'section.featuredItem',
+            'isPropertyFound' => true,
+        ];
+
+        yield 'property without metadata in the checked classes' => [
+            'path' => 'featuredItem',
+            'isPropertyFound' => false,
+        ];
+    }
+
+    #[DataProvider('provideIriWithUnknownProperty')]
+    public function testItFailsWhenPropertyOfIriIsUnknown(string $path, bool $isPropertyFound): void
+    {
+        $propertyMetadataFactory = $isPropertyFound
+            ? self::getService(PropertyMetadataFactoryInterface::class)
+            : new class implements PropertyMetadataFactoryInterface {
+                public function create(string $resourceClass, string $property, array $options = []): ApiProperty
+                {
+                    throw new PropertyNotFoundException();
+                }
+            };
         $denormalizer = new NestedResourceInputDenormalizer(
             self::getService(IriConverterInterface::class),
-            self::getService(PropertyMetadataFactoryInterface::class),
+            $propertyMetadataFactory,
             self::getService(ResourceClassResolverInterface::class),
             self::getService(ClassDiscriminatorResolverInterface::class)
         );
-        $denormalizer->setDenormalizer(new readonly class ($denormalizer) implements DenormalizerInterface {
+        $denormalizer->setDenormalizer(new readonly class ($denormalizer, $path) implements DenormalizerInterface {
             public function __construct(
                 private NestedResourceInputDenormalizer $denormalizer,
+                private string $path,
             ) {}
 
             public function denormalize(
@@ -39,7 +68,7 @@ final class NestedResourceInputDenormalizerTest extends AbstractUnitTestCase
                     return new BasketItem();
                 }
 
-                $context['deserialization_path'] = 'section.featuredItem';
+                $context['deserialization_path'] = $this->path;
 
                 return $this->denormalizer->denormalize('/basket-items/1', BasketItem::class, $format, $context);
             }
@@ -72,7 +101,7 @@ final class NestedResourceInputDenormalizerTest extends AbstractUnitTestCase
 
             self::fail('NotNormalizableValueException was not thrown.');
         } catch (NotNormalizableValueException $exception) {
-            self::assertSame('section.featuredItem', $exception->getPath());
+            self::assertSame($path, $exception->getPath());
             self::assertSame(['array'], $exception->getExpectedTypes());
         }
     }
