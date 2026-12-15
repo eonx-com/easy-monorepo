@@ -42,17 +42,21 @@ final readonly class TagVersionReleaseWorker implements ReleaseWorkerInterface
             // Nothing to commit
         }
 
-        // Create Release in GitHub
+        // Create Release in GitHub, pre-releases (e.g. 7.0.0-beta.1) and releases of an older major
+        // from a branch other than the main branch (e.g. 6.x) must not become the latest release
+        $isPreRelease = $version->hasPreReleaseSuffix();
+        $branch = $this->gitManager->getCurrentBranch();
+        $isLatest = $isPreRelease === false && $this->gitManager->isMainBranch($branch);
         $url = 'https://api.github.com/repos/eonx-com/easy-monorepo/releases';
         $options = [
             'body' => \json_encode([
                 'draft' => false,
                 'generate_release_notes' => true,
-                'make_latest' => 'legacy',
+                'make_latest' => $isLatest ? 'legacy' : 'false',
                 'name' => $version->getVersionString(),
-                'prerelease' => false,
+                'prerelease' => $isPreRelease,
                 'tag_name' => $version->getVersionString(),
-                'target_commitish' => $this->gitManager->getCurrentBranch(),
+                'target_commitish' => $branch,
             ]),
             'headers' => [
                 'accept' => 'application/vnd.github.v3+json',
