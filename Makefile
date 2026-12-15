@@ -92,7 +92,7 @@ propagate: ## Propagate all packages
 
 release: ## Release all packages (use `version=X.Y.Z` as argument to release it with mentioned version)
 	# Keywords (patch, minor, major) skip the version check and resolve from the wrong tag, so only accept a number
-	if [[ ! '$(version)' =~ ^v?[0-9]+\.[0-9]+\.[0-9]+ ]]; then
+	if [[ ! '$(version)' =~ ^[0-9]+\.[0-9]+\.[0-9]+ ]]; then
 		echo 'Give an explicit version, for example "make release version=7.1.2". Keywords such as "patch" are not supported.'
 		exit 1
 	fi
