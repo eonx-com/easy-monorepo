@@ -4,6 +4,9 @@ on:
         branches:
             - master
             - 7.x
+concurrency:
+    group: 'split-packages-${{ github.ref }}'
+    cancel-in-progress: false
 jobs:
     provide_packages_json:
         runs-on: ubuntu-latest
