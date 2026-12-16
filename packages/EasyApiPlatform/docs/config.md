@@ -9,8 +9,8 @@ To customize the EasyApiPlatform package for your Symfony application, you can u
 
 ## Configuration files
 
-For Symfony applications, the EasyApiPlatform configuration file can be written in YAML, XML, or PHP format. It should be placed under the `config/packages` directory with a name like `easy_api_platform.<format>`. The root node of the configuration
-must be named `easy_api_platform`.
+For Symfony applications, write the configuration in PHP in `config/packages/easy_api_platform.php`.
+YAML also works. The root node must be `easy_api_platform`.
 
 ## Configuration options
 
