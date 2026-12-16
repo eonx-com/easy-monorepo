@@ -48,8 +48,8 @@ events:
 - console terminate
 - worker running a new job
 
-The default EasyBugsnag shutdown strategy (`EonX\EasyBugsnag\Common\Strategy\ShutdownStrategy`) will call `flush()` and
-`clearBreadcrumbs()` on the Bugsnag client.
+The default EasyBugsnag shutdown strategy (`EonX\EasyBugsnag\Common\Strategy\ShutdownStrategy`) calls `flush()` and then
+`clearBreadcrumbs()` once for each registered client.
 
 You can create your own shutdown strategy that implements `Bugsnag\Shutdown\ShutdownStrategyInterface` and set the
 Bugsnag client to use it instead via the client factory's `setShutdownStrategy()` method.
