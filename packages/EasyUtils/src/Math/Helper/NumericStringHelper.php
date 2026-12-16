@@ -30,7 +30,9 @@ final class NumericStringHelper
         }
 
         $decimalPointPosition = \strpos($mantissa, '.');
-        $fractionLength = $decimalPointPosition === false ? 0 : \strlen($mantissa) - $decimalPointPosition - 1;
+        $fractionLength = $decimalPointPosition === false
+            ? 0
+            : \strlen(\rtrim(\substr($mantissa, $decimalPointPosition + 1), '0'));
         $scale = \max(0, $fractionLength - $exponent);
 
         return $exponent >= 0
