@@ -31,22 +31,22 @@ final class ShutdownStrategy implements ShutdownStrategyInterface
             \register_shutdown_function([$this, 'shutdown']);
         }
 
-        if (isset($this->clients[$client])) {
+        $clients = $this->clients;
+        if (isset($clients[$client])) {
             return;
         }
 
-        $this->clients[$client] = 0;
+        $clients[$client] = 0;
         $this->pendingClients[\spl_object_id($client)] = $client;
 
         $reference = WeakReference::create($client);
-        $client->registerMiddleware(function (Report $report, callable $next) use ($reference): void {
+        $client->registerMiddleware(function (Report $report, callable $next) use ($clients, $reference): void {
             try {
                 $next($report);
             } finally {
-                // A notification callback can run shutdown() before the SDK queues the report
                 $client = $reference->get();
-                if ($client !== null && isset($this->clients[$client])) {
-                    ++$this->clients[$client];
+                if ($client !== null) {
+                    ++$clients[$client];
                     $this->pendingClients[\spl_object_id($client)] = $client;
                 }
             }
@@ -73,7 +73,6 @@ final class ShutdownStrategy implements ShutdownStrategyInterface
                     continue;
                 }
 
-                // A new report during cleanup needs the client until the next shutdown
                 if ($this->clients[$client] === $generation) {
                     unset($this->pendingClients[\spl_object_id($client)]);
                 }
