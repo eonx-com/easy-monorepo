@@ -24,7 +24,11 @@ final class NumericStringHelperTest extends AbstractUnitTestCase
         ];
         yield 'Negative exponent' => [
             'value' => '5.0E-5',
-            'expected' => '0.000050',
+            'expected' => '0.00005',
+        ];
+        yield 'Trailing zeros in the mantissa are dropped' => [
+            'value' => '1.500e1',
+            'expected' => '15',
         ];
         yield 'Negative value with negative exponent' => [
             'value' => '-2.5E-3',

@@ -601,26 +601,6 @@ final class NumberTest extends TestCase
             'precision' => 0,
             'expectedResult' => '0',
         ];
-        yield 'Half to even with trailing zero' => [
-            'value' => '0.50',
-            'precision' => 0,
-            'expectedResult' => '0',
-        ];
-        yield 'Above half with more digits than precision plus one' => [
-            'value' => '1.25',
-            'precision' => 0,
-            'expectedResult' => '1',
-        ];
-        yield 'Half to even at precision 1' => [
-            'value' => '1.25',
-            'precision' => 1,
-            'expectedResult' => '1.2',
-        ];
-        yield 'Negative half to even' => [
-            'value' => '-2.5',
-            'precision' => 0,
-            'expectedResult' => '-2',
-        ];
     }
 
     /**

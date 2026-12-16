@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace EonX\EasyUtils\Tests\Unit\Math\Helper;
 
+use EonX\EasyUtils\Math\Exception\InvalidDivisionByZeroException;
 use EonX\EasyUtils\Math\Helper\MathHelper;
 use EonX\EasyUtils\Math\Helper\MathHelperInterface;
 use EonX\EasyUtils\Tests\Unit\AbstractMathHelperTestCase;
@@ -44,6 +45,15 @@ final class MathHelperTest extends AbstractMathHelperTestCase
         $this->expectException(ValueError::class);
 
         $math->abs($value);
+    }
+
+    public function testDivideThrowsExceptionWithZeroInExponentNotation(): void
+    {
+        $math = new MathHelper();
+
+        $this->expectException(InvalidDivisionByZeroException::class);
+
+        $math->divide('1', '0e5');
     }
 
     protected function getMath(): MathHelperInterface
