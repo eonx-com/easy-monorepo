@@ -403,7 +403,7 @@ abstract class AbstractMathHelperTestCase extends AbstractUnitTestCase
     }
 
     /**
-     * @see testRoundWithPrecisionAndModeSucceeds
+     * @see testRoundSucceedsWithPrecisionAndMode
      */
     public static function provideRoundWithPrecisionAndModeData(): iterable
     {
@@ -648,21 +648,11 @@ abstract class AbstractMathHelperTestCase extends AbstractUnitTestCase
         self::assertSame($expected, $actual);
     }
 
-    public function testRoundThrowsExceptionWithInvalidMode(): void
-    {
-        $math = $this->getMath();
-
-        $this->expectException(ValueError::class);
-        $this->expectExceptionMessage('Round mode must be between 1 and 8, 999 given.');
-
-        $math->round('10.5', 0, 999);
-    }
-
     /**
      * @param numeric-string $value
      */
     #[DataProvider('provideRoundWithPrecisionAndModeData')]
-    public function testRoundWithPrecisionAndModeSucceeds(
+    public function testRoundSucceedsWithPrecisionAndMode(
         string $value,
         int $precision,
         ?int $mode,
@@ -672,6 +662,16 @@ abstract class AbstractMathHelperTestCase extends AbstractUnitTestCase
         $actual = $math->round($value, $precision, $mode);
 
         self::assertSame($expected, $actual);
+    }
+
+    public function testRoundThrowsExceptionWithInvalidMode(): void
+    {
+        $math = $this->getMath();
+
+        $this->expectException(ValueError::class);
+        $this->expectExceptionMessage('Round mode must be between 1 and 8, 999 given.');
+
+        $math->round('10.5', 0, 999);
     }
 
     /**

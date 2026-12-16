@@ -39,7 +39,7 @@ final class MathHelperTest extends AbstractMathHelperTestCase
     }
 
     /**
-     * @see testRoundWithSeparatorsSucceeds
+     * @see testRoundSucceedsWithSeparators
      */
     public static function provideRoundWithSeparatorsData(): iterable
     {
@@ -125,22 +125,11 @@ final class MathHelperTest extends AbstractMathHelperTestCase
         $math->divide('1', '0e5');
     }
 
-    #[DataProvider('provideInvalidRoundValueData')]
-    public function testRoundThrowsExceptionWithInvalidValue(string $value): void
-    {
-        $math = new MathHelper();
-
-        $this->expectException(ValueError::class);
-
-        /** @phpstan-ignore argument.type */
-        $math->round($value);
-    }
-
     /**
      * @param numeric-string $value
      */
     #[DataProvider('provideRoundWithSeparatorsData')]
-    public function testRoundWithSeparatorsSucceeds(
+    public function testRoundSucceedsWithSeparators(
         string $value,
         int $precision,
         string $decimalSeparator,
@@ -152,6 +141,17 @@ final class MathHelperTest extends AbstractMathHelperTestCase
         $actual = $math->round($value, $precision);
 
         self::assertSame($expected, $actual);
+    }
+
+    #[DataProvider('provideInvalidRoundValueData')]
+    public function testRoundThrowsExceptionWithInvalidValue(string $value): void
+    {
+        $math = new MathHelper();
+
+        $this->expectException(ValueError::class);
+
+        /** @phpstan-ignore argument.type */
+        $math->round($value);
     }
 
     protected function getMath(): MathHelperInterface
