@@ -12,9 +12,8 @@ You can configure global settings for the EasyErrorHandler package via a configu
 For Laravel applications, the EasyErrorHandler configuration file must be called `easy-error-handler.php` and be located
 in the `config` directory.
 
-For Symfony applications, the EasyErrorHandler configuration file can be a YAML, XML or PHP file located under the
-`config/packages` directory, with a name like `easy_error_handler.<format>`. The root node of the configuration must be
-called `easy_error_handler`.
+For Symfony applications, write the configuration in PHP in `config/packages/easy_error_handler.php`.
+YAML also works. The root node must be `easy_error_handler`.
 
 ## Configuration options
 
