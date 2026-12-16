@@ -16,6 +16,7 @@ use EonX\EasyApiPlatform\Tests\Fixture\App\NestedResourceInput\DataTransferObjec
 use EonX\EasyApiPlatform\Tests\Fixture\App\NestedResourceInput\DataTransferObject\BasketInput;
 use EonX\EasyApiPlatform\Tests\Fixture\App\NestedResourceInput\DataTransferObject\DiscriminatedBasketInput;
 use EonX\EasyApiPlatform\Tests\Fixture\App\NestedResourceInput\StateProcessor\BasketInputStateProcessor;
+use EonX\EasyApiPlatform\Tests\Fixture\App\NestedResourceInput\StateProcessor\BasketRenameStateProcessor;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Serializer\Attribute\SerializedName;
 
@@ -48,6 +49,11 @@ use Symfony\Component\Serializer\Attribute\SerializedName;
             uriTemplate: '/baskets/from-constructor-input',
             input: BasketConstructorInput::class,
             processor: BasketInputStateProcessor::class
+        ),
+        new Put(
+            uriTemplate: '/baskets/{id}/rename',
+            input: BasketItem::class,
+            processor: BasketRenameStateProcessor::class
         ),
     ],
     normalizationContext: [

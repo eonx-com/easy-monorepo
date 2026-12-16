@@ -263,6 +263,47 @@ final class NestedResourceInputDenormalizerTest extends AbstractApplicationTestC
     }
 
     /**
+     * @see testItFailsWithIdOfPopulatedRecordWhenApiPlatformLoadsItByIdentifier
+     */
+    public static function providePopulatedRecordLoadedByIdentifier(): iterable
+    {
+        yield 'JSON-LD @id of populated collection item' => [
+            'contentType' => 'application/ld+json',
+            'requestData' => static fn(BasketItem $item): array => [
+                'items' => [
+                    [
+                        '@id' => '/basket-items/' . $item->getId(),
+                        'name' => 'Renamed item',
+                    ],
+                ],
+            ],
+            'violationPath' => 'items[0].@id',
+        ];
+
+        yield 'JSON-LD @id of populated nested resource' => [
+            'contentType' => 'application/ld+json',
+            'requestData' => static fn(BasketItem $item): array => [
+                'mainItem' => [
+                    '@id' => '/basket-items/' . $item->getId(),
+                    'name' => 'Renamed item',
+                ],
+            ],
+            'violationPath' => 'mainItem.@id',
+        ];
+
+        yield 'id of populated nested resource' => [
+            'contentType' => 'application/merge-patch+json',
+            'requestData' => static fn(BasketItem $item): array => [
+                'mainItem' => [
+                    'id' => $item->getId(),
+                    'name' => 'Renamed item',
+                ],
+            ],
+            'violationPath' => 'mainItem.id',
+        ];
+    }
+
+    /**
      * @see testItFailsWhenRelationTypedByResourceInterfaceHasIdentifier
      */
     public static function provideRelationTypedByResourceInterfaceWithIdentifier(): iterable
@@ -428,6 +469,29 @@ final class NestedResourceInputDenormalizerTest extends AbstractApplicationTestC
             'json' => [
                 'mainItem' => '/basket-items/' . $anotherItem->getId(),
                 'name' => 'Basket from input',
+            ],
+        ]);
+
+        self::assertSame(400, $response->getStatusCode());
+        self::assertSame(
+            ['mainItem' => ['This value should be of type array.']],
+            self::getResponseData($response)['custom_violations']
+        );
+    }
+
+    public function testItFailsWhenIriOfMissingRecordIsNotLoaded(): void
+    {
+        self::setUpClient(['environment' => 'enable_reject_existing_resources_in_nested_input']);
+        $this->initDatabase();
+        $anotherBasket = $this->createBasket('Another basket', 'Another item');
+        /** @var \EonX\EasyApiPlatform\Tests\Fixture\App\NestedResourceInput\ApiResource\BasketItem $anotherItem */
+        $anotherItem = $anotherBasket->getItems()
+            ->first();
+
+        $response = self::request('POST', '/baskets', [
+            'json' => [
+                'mainItem' => '/basket-items/' . ($anotherItem->getId() + 1000),
+                'name' => 'My basket',
             ],
         ]);
 
@@ -667,6 +731,30 @@ final class NestedResourceInputDenormalizerTest extends AbstractApplicationTestC
         );
     }
 
+    public function testItFailsWhenPropertyContextGroupsGiveWritableLink(): void
+    {
+        self::setUpClient(['environment' => 'enable_reject_existing_resources_in_nested_input']);
+        $this->initDatabase();
+        $entityManager = self::getService(EntityManagerInterface::class);
+        $currency = new Currency()
+            ->setCode('AUD');
+        $entityManager->persist($currency);
+        $entityManager->flush();
+
+        $response = self::request('POST', '/baskets/from-input', [
+            'json' => [
+                'contextCurrency' => '/currencies/' . $currency->getId(),
+                'name' => 'Basket from input',
+            ],
+        ]);
+
+        self::assertSame(400, $response->getStatusCode());
+        self::assertSame(
+            ['contextCurrency' => ['This value should be of type array.']],
+            self::getResponseData($response)['custom_violations']
+        );
+    }
+
     public function testItFailsWhenPropertyWithSerializedPathHasIri(): void
     {
         self::setUpClient(['environment' => 'enable_reject_existing_resources_in_nested_input']);
@@ -878,6 +966,41 @@ final class NestedResourceInputDenormalizerTest extends AbstractApplicationTestC
         );
     }
 
+    /**
+     * @param \Closure(\EonX\EasyApiPlatform\Tests\Fixture\App\NestedResourceInput\ApiResource\BasketItem): array $requestData
+     */
+    #[DataProvider('providePopulatedRecordLoadedByIdentifier')]
+    public function testItFailsWithIdOfPopulatedRecordWhenApiPlatformLoadsItByIdentifier(
+        string $contentType,
+        Closure $requestData,
+        string $violationPath,
+    ): void {
+        if (self::isNestedRecordLoadedById() === false) {
+            self::markTestSkipped('API Platform populates the nested record.');
+        }
+
+        self::setUpClient(['environment' => 'enable_reject_existing_resources_in_nested_input']);
+        $this->initDatabase();
+        $basket = $this->createBasketWithMainItem();
+        /** @var \EonX\EasyApiPlatform\Tests\Fixture\App\NestedResourceInput\ApiResource\BasketItem $mainItem */
+        $mainItem = $basket->getMainItem();
+
+        $response = self::request('PATCH', '/baskets/' . $basket->getId(), [
+            'headers' => [
+                'content-type' => $contentType,
+            ],
+            'json' => $requestData($mainItem),
+        ]);
+
+        self::assertSame(400, $response->getStatusCode());
+        self::assertSame(
+            [$violationPath => ['This value should be of type null.']],
+            self::getResponseData($response)['custom_violations']
+        );
+        $basketResponse = self::requestInNewEntityManagerState('GET', '/baskets/' . $basket->getId());
+        self::assertSame('Main item', self::getResponseData($basketResponse)['mainItem']['name']);
+    }
+
     public function testItLeavesRootIdOnPutToApiPlatform(): void
     {
         self::setUpClient(['environment' => 'enable_reject_existing_resources_in_nested_input']);
@@ -944,6 +1067,26 @@ final class NestedResourceInputDenormalizerTest extends AbstractApplicationTestC
         ]);
 
         self::assertSame(201, $response->getStatusCode());
+    }
+
+    public function testItSucceedsWhenInputResourceHasRootJsonLdId(): void
+    {
+        self::setUpClient(['environment' => 'enable_reject_existing_resources_in_nested_input']);
+        $this->initDatabase();
+        $basket = $this->createBasket('My basket', 'My item');
+
+        $response = self::request('PUT', '/baskets/' . $basket->getId() . '/rename', [
+            'headers' => [
+                'content-type' => 'application/ld+json',
+            ],
+            'json' => [
+                '@id' => 'http://localhost/baskets/' . $basket->getId(),
+                'name' => 'Renamed basket',
+            ],
+        ]);
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertSame('Renamed basket', self::getResponseData($response)['name']);
     }
 
     public function testItSucceedsWhenIriReferencesIgnoredImplementationOfInterface(): void
@@ -1015,6 +1158,26 @@ final class NestedResourceInputDenormalizerTest extends AbstractApplicationTestC
         self::assertSame(201, $response->getStatusCode());
     }
 
+    public function testItSucceedsWhenPropertyContextGroupsGiveNoWritableLink(): void
+    {
+        self::setUpClient(['environment' => 'enable_reject_existing_resources_in_nested_input']);
+        $this->initDatabase();
+        $anotherBasket = $this->createBasket('Another basket', 'Another item');
+        /** @var \EonX\EasyApiPlatform\Tests\Fixture\App\NestedResourceInput\ApiResource\BasketItem $anotherItem */
+        $anotherItem = $anotherBasket->getItems()
+            ->first();
+
+        $response = self::request('POST', '/baskets/from-input', [
+            'json' => [
+                'name' => 'Basket from input',
+                'narrowedItem' => '/basket-items/' . $anotherItem->getId(),
+            ],
+        ]);
+
+        self::assertSame(201, $response->getStatusCode());
+        self::assertSame('Basket from input', self::getResponseData($response)['name']);
+    }
+
     /**
      * @param \Closure(\EonX\EasyApiPlatform\Tests\Fixture\App\NestedResourceInput\ApiResource\BasketItem): array $requestData
      */
@@ -1057,6 +1220,10 @@ final class NestedResourceInputDenormalizerTest extends AbstractApplicationTestC
 
     public function testItSucceedsWithJsonLdIdOfPopulatedCollectionItem(): void
     {
+        if (self::isNestedRecordLoadedById()) {
+            self::markTestSkipped('API Platform loads the nested record by its identifier instead of populating it.');
+        }
+
         self::setUpClient(['environment' => 'enable_reject_existing_resources_in_nested_input']);
         $this->initDatabase();
         $basket = $this->createBasket('My basket', 'My item');
@@ -1078,16 +1245,6 @@ final class NestedResourceInputDenormalizerTest extends AbstractApplicationTestC
             ],
         ]);
 
-        if (self::isNestedRecordLoadedById()) {
-            self::assertSame(400, $response->getStatusCode());
-            self::assertSame(
-                ['items[0].@id' => ['This value should be of type null.']],
-                self::getResponseData($response)['custom_violations']
-            );
-
-            return;
-        }
-
         self::assertSame(200, $response->getStatusCode());
         self::assertSame(
             [
@@ -1102,6 +1259,10 @@ final class NestedResourceInputDenormalizerTest extends AbstractApplicationTestC
 
     public function testItSucceedsWithJsonLdIdOfPopulatedNestedResource(): void
     {
+        if (self::isNestedRecordLoadedById()) {
+            self::markTestSkipped('API Platform loads the nested record by its identifier instead of populating it.');
+        }
+
         self::setUpClient(['environment' => 'enable_reject_existing_resources_in_nested_input']);
         $this->initDatabase();
         $basket = $this->createBasketWithMainItem();
@@ -1119,16 +1280,6 @@ final class NestedResourceInputDenormalizerTest extends AbstractApplicationTestC
                 ],
             ],
         ]);
-
-        if (self::isNestedRecordLoadedById()) {
-            self::assertSame(400, $response->getStatusCode());
-            self::assertSame(
-                ['mainItem.@id' => ['This value should be of type null.']],
-                self::getResponseData($response)['custom_violations']
-            );
-
-            return;
-        }
 
         self::assertSame(200, $response->getStatusCode());
         self::assertSame(
@@ -1162,6 +1313,10 @@ final class NestedResourceInputDenormalizerTest extends AbstractApplicationTestC
 
     public function testItSucceedsWithNestedIdWhenApiPlatformPopulatesNestedResource(): void
     {
+        if (self::isNestedRecordLoadedById()) {
+            self::markTestSkipped('API Platform loads the nested record by its identifier instead of populating it.');
+        }
+
         self::setUpClient(['environment' => 'enable_reject_existing_resources_in_nested_input']);
         $this->initDatabase();
         $basket = $this->createBasketWithMainItem();
@@ -1179,16 +1334,6 @@ final class NestedResourceInputDenormalizerTest extends AbstractApplicationTestC
                 ],
             ],
         ]);
-
-        if (self::isNestedRecordLoadedById()) {
-            self::assertSame(400, $response->getStatusCode());
-            self::assertSame(
-                ['mainItem.id' => ['This value should be of type null.']],
-                self::getResponseData($response)['custom_violations']
-            );
-
-            return;
-        }
 
         self::assertSame(200, $response->getStatusCode());
         self::assertSame(

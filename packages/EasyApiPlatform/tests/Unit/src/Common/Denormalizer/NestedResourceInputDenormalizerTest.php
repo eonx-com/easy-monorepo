@@ -72,12 +72,58 @@ final class NestedResourceInputDenormalizerTest extends AbstractUnitTestCase
         ];
     }
 
+    public function testItFailsWhenCustomDenormalizerPassesNestedDocumentAtParentPath(): void
+    {
+        $denormalizer = $this->createDenormalizerOfPopulatedValue();
+
+        try {
+            $denormalizer->denormalize(
+                [
+                    'mainItem' => [
+                        '@id' => '/basket-items/1',
+                    ],
+                    'path' => '',
+                ],
+                Basket::class,
+                'jsonld'
+            );
+
+            self::fail('NotNormalizableValueException was not thrown.');
+        } catch (NotNormalizableValueException $exception) {
+            self::assertSame('@id', $exception->getPath());
+            self::assertSame(['null'], $exception->getExpectedTypes());
+        }
+    }
+
     public function testItFailsWhenJsonLdIdIsNotInPopulatedArray(): void
     {
         $denormalizer = $this->createDenormalizerOfPopulatedValue();
 
         try {
             $this->denormalizeJsonLdIdOfPopulatedValue($denormalizer, [self::createItem(1)], '/basket-items/2');
+
+            self::fail('NotNormalizableValueException was not thrown.');
+        } catch (NotNormalizableValueException $exception) {
+            self::assertSame('mainItem.@id', $exception->getPath());
+            self::assertSame(['null'], $exception->getExpectedTypes());
+        }
+    }
+
+    public function testItFailsWhenNestedDocumentHasClassOfOperationInput(): void
+    {
+        $denormalizer = $this->createDenormalizerOfPopulatedValue();
+
+        try {
+            $denormalizer->denormalize(
+                [
+                    'mainItem' => [
+                        '@id' => '/basket-items/1',
+                    ],
+                ],
+                Basket::class,
+                'jsonld',
+                ['api_platform_input_class' => BasketItem::class]
+            );
 
             self::fail('NotNormalizableValueException was not thrown.');
         } catch (NotNormalizableValueException $exception) {
@@ -211,8 +257,11 @@ final class NestedResourceInputDenormalizerTest extends AbstractUnitTestCase
                     return new BasketItem();
                 }
 
-                $context[AbstractItemNormalizer::OBJECT_TO_POPULATE] = $data['populatedValue'];
-                $context['deserialization_path'] = 'mainItem';
+                if (\array_key_exists('populatedValue', $data)) {
+                    $context[AbstractItemNormalizer::OBJECT_TO_POPULATE] = $data['populatedValue'];
+                }
+
+                $context['deserialization_path'] = $data['path'] ?? 'mainItem';
 
                 return $this->denormalizer->denormalize($data['mainItem'], BasketItem::class, $format, $context);
             }

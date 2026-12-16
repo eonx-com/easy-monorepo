@@ -90,6 +90,12 @@ The denormalizer:
 - Rejects a string when it cannot find the property that holds it, for example when a custom denormalizer fills an
   object in the middle of the body and calls the serializer for the values of that object. It also rejects the
   string when a custom property metadata factory finds no metadata of the property in any of the checked classes.
+- Rejects the IRI before API Platform loads the record when `ignored_resources` is empty, so an existing and a
+  missing record get the same error and a client cannot find out which identifiers exist. When `ignored_resources`
+  is not empty, API Platform loads the record first and the class of the loaded record decides (see below). Then a
+  missing record gets the error of API Platform.
+- Reads the writable link with the serialization groups that API Platform uses for the property, including the groups
+  of `#[Context(denormalizationContext: ...)]` on the property.
 - Does not check properties without a writable link, so a plain IRI reference (for example
   `"currency": "/currencies/1"`) still works.
 - Does not check the resources in `ignored_resources`: neither `id` and `@id` in their input nor IRIs that reference
@@ -99,9 +105,10 @@ The denormalizer:
 
 The denormalizer does not check:
 
-- The root of the request body: `id` and `@id` of the document itself, and a body that is a string (an IRI). API
-  Platform rejects a root `id` and `@id` on `POST`, unless the operation sets `api_allow_update` to accept them. On an
-  operation with an item URI (for example `PUT /orders/1`), API Platform loads the record of a root `id` itself.
+- The root of the request body: `id` and `@id` of the document itself, also when the `input` of the operation is
+  another API resource, and a body that is a string (an IRI). API Platform rejects a root `id` and `@id` on `POST`,
+  unless the operation sets `api_allow_update` to accept them. On an operation with an item URI (for example
+  `PUT /orders/1`), API Platform loads the record of a root `id` itself.
 - Properties that only a subclass has, when the serializer does not know the subclass (Doctrine inheritance without
   `#[DiscriminatorMap]` of the serializer) and API Platform loads the record itself after the check. This applies to
   `PUT`, and to a nested document with `id` of a resource in `ignored_resources`. `PATCH` is checked.

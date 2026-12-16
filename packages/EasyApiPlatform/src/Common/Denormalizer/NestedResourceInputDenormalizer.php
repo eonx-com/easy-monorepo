@@ -59,14 +59,13 @@ final class NestedResourceInputDenormalizer implements DenormalizerInterface, De
             $this->populatedIris = new WeakMap();
         }
 
-        if (isset($context[self::CONTEXT_PARENT]) && \is_array($data) && $this->isClassOrInterface($type)) {
-            $this->assertNoIdentifier($data, $type, $format, $path, $context);
+        if (isset($context[self::CONTEXT_PARENT])) {
+            $this->assertNoExistingResource($data, $type, $format, $path, $context);
         }
 
         if (\is_array($data) && $this->isClassOrInterface($type)) {
             $context[self::CONTEXT_PARENT] = [
                 'classes' => $this->getDataClasses($type, $context),
-                'options' => $this->getFactoryOptions($context),
                 'path' => $path,
             ];
         }
@@ -106,6 +105,28 @@ final class NestedResourceInputDenormalizer implements DenormalizerInterface, De
 
         return \is_array($data)
             && ($this->isResourceClass($type) || ($isInsideCheckedDocument && $this->isClassOrInterface($type)));
+    }
+
+    private function assertNoExistingResource(
+        mixed $data,
+        string $type,
+        ?string $format,
+        string $path,
+        array $context,
+    ): void {
+        if (\is_string($data)) {
+            if ($this->ignoredResources === [] && $this->isWritableLink($path, $context)) {
+                throw $this->createIriException($data, $path);
+            }
+
+            return;
+        }
+
+        if (\is_array($data)
+            && $this->isClassOrInterface($type)
+            && $this->isInputOfParent($type, $path, $context) === false) {
+            $this->assertNoIdentifier($data, $type, $format, $path, $context);
+        }
     }
 
     /**
@@ -196,7 +217,7 @@ final class NestedResourceInputDenormalizer implements DenormalizerInterface, De
     }
 
     /**
-     * @param array{classes: class-string[], options: array, path: string} $parent
+     * @param array{classes: class-string[], path: string} $parent
      */
     private function findParentProperty(string $path, array $parent): ?string
     {
@@ -333,6 +354,12 @@ final class NestedResourceInputDenormalizer implements DenormalizerInterface, De
         );
     }
 
+    private function isInputOfParent(string $type, string $path, array $context): bool
+    {
+        return ($context['api_platform_input_class'] ?? null) === $type
+            && $path === $context[self::CONTEXT_PARENT]['path'];
+    }
+
     private function isIriOfPopulatedValue(string $iri, object|array $populatedValue): bool
     {
         if (\is_array($populatedValue)) {
@@ -355,7 +382,7 @@ final class NestedResourceInputDenormalizer implements DenormalizerInterface, De
 
     private function isWritableLink(string $path, array $context): bool
     {
-        /** @var array{classes: class-string[], options: array, path: string} $parent */
+        /** @var array{classes: class-string[], path: string} $parent */
         $parent = $context[self::CONTEXT_PARENT];
         $property = $this->findParentProperty($path, $parent);
 
@@ -367,7 +394,11 @@ final class NestedResourceInputDenormalizer implements DenormalizerInterface, De
 
         foreach ($parent['classes'] as $class) {
             try {
-                $propertyMetadata = $this->propertyMetadataFactory->create($class, $property, $parent['options']);
+                $propertyMetadata = $this->propertyMetadataFactory->create(
+                    $class,
+                    $property,
+                    $this->getFactoryOptions($context)
+                );
             } catch (PropertyNotFoundException) {
                 continue;
             }

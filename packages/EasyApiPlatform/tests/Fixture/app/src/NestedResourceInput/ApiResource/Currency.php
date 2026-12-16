@@ -7,6 +7,7 @@ use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Get;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Serializer\Attribute\Groups;
 
 #[ApiResource(
     operations: [
@@ -17,6 +18,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity]
 class Currency
 {
+    #[Groups(['currency:write'])]
     #[ORM\Column(type: Types::STRING)]
     private string $code = '';
 

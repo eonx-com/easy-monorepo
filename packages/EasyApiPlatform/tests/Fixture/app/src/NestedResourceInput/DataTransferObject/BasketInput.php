@@ -7,11 +7,16 @@ use ApiPlatform\Metadata\ApiProperty;
 use EonX\EasyApiPlatform\Tests\Fixture\App\NestedResourceInput\ApiResource\BasketItem;
 use EonX\EasyApiPlatform\Tests\Fixture\App\NestedResourceInput\ApiResource\BasketItemInterface;
 use EonX\EasyApiPlatform\Tests\Fixture\App\NestedResourceInput\ApiResource\Currency;
+use Symfony\Component\Serializer\Attribute\Context;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Serializer\Attribute\SerializedPath;
 
 final class BasketInput
 {
+    #[Context(denormalizationContext: ['groups' => ['basket:write', 'currency:write']])]
+    #[Groups(['basket:write'])]
+    public ?Currency $contextCurrency = null;
+
     /**
      * @var \EonX\EasyApiPlatform\Tests\Fixture\App\NestedResourceInput\ApiResource\BasketItem[]
      */
@@ -34,6 +39,10 @@ final class BasketInput
 
     #[Groups(['basket:write'])]
     public string $name = '';
+
+    #[Context(denormalizationContext: ['groups' => ['basket:reference']])]
+    #[Groups(['basket:write'])]
+    public ?BasketItem $narrowedItem = null;
 
     #[Groups(['basket:write'])]
     #[SerializedPath('[relations][primaryItem]')]
