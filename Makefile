@@ -97,8 +97,10 @@ release: ## Release all packages (use `version=X.Y.Z` as argument to release it 
 		echo 'Give an explicit version, for example "make release version=7.1.2". Keywords such as "patch" are not supported.'
 		exit 1
 	fi
+	# Git sorts 7.0.0-alpha.2 above 7.0.0 by default, so the version check would compare with the pre-release.
+	# versionsort.suffix=- sorts pre-releases below their release, for this command only.
 	$(call runCommand,bin/monorepo clean-up-packages \
-	&& vendor/bin/monorepo-builder release $(version))
+	&& GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=versionsort.suffix GIT_CONFIG_VALUE_0=- vendor/bin/monorepo-builder release $(version))
 
 split: ## Split all packages
 	$(call runCommand,vendor/bin/monorepo-builder split --ansi)
