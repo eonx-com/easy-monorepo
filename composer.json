@@ -381,23 +381,7 @@
         "platform": {
             "ext-openswoole": "22.0"
         },
-        "process-timeout": 0,
-        "policy": {
-            "cooldown": {
-                "period": "1 day",
-                "ignore": {
-                    "eonx-com/*": "Own packages",
-                    "twig/html-extra": {
-                        "constraint": "3.31.1",
-                        "reason": "Security fix for PKSA-b7yd-vc3m-dv17, no-op once the cooldown period passes"
-                    },
-                    "twig/twig": {
-                        "constraint": "3.31.1",
-                        "reason": "Security fixes for new twig/twig advisories, no-op once the cooldown period passes"
-                    }
-                }
-            }
-        }
+        "process-timeout": 0
     },
     "extra": {
         "eonx_docs": {
