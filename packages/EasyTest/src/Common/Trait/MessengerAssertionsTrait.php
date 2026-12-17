@@ -8,6 +8,7 @@ use ReflectionProperty;
 use Symfony\Component\Clock\Clock;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
+use Symfony\Component\EventDispatcher\ScopedEventDispatcher;
 use Symfony\Component\Messenger\Event\WorkerMessageFailedEvent;
 use Symfony\Component\Messenger\Event\WorkerRunningEvent;
 use Symfony\Component\Messenger\EventListener\StopWorkerOnMessageLimitListener;
@@ -442,6 +443,18 @@ trait MessengerAssertionsTrait
         return $availableMessagesCount;
     }
 
+    private static function createWorkerEventDispatcher(): EventDispatcherInterface
+    {
+        /** @var \Symfony\Component\EventDispatcher\EventDispatcherInterface $eventDispatcher */
+        $eventDispatcher = self::getContainer()->get(EventDispatcherInterface::class);
+
+        if (\class_exists(ScopedEventDispatcher::class)) {
+            return new ScopedEventDispatcher($eventDispatcher);
+        }
+
+        return $eventDispatcher;
+    }
+
     private static function describeExpectedFailure(string $exceptionClass, int|string|null $expectedCode): string
     {
         return $expectedCode === null
@@ -549,8 +562,7 @@ trait MessengerAssertionsTrait
      */
     private static function runMessengerWorker(array $transports): array
     {
-        /** @var \Symfony\Component\EventDispatcher\EventDispatcherInterface $eventDispatcher */
-        $eventDispatcher = self::getContainer()->get(EventDispatcherInterface::class);
+        $eventDispatcher = self::createWorkerEventDispatcher();
         /** @var \Symfony\Component\Messenger\MessageBusInterface $messageBus */
         $messageBus = self::getContainer()->get('messenger.routable_message_bus');
         /** @var \Symfony\Component\Messenger\EventListener\ResetServicesListener $resetServicesListener */

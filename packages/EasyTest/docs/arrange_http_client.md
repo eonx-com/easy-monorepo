@@ -9,8 +9,7 @@ Add `\EonX\EasyTest\HttpClient\Factory\TestResponseFactory` and `\EonX\EasyTest\
 to you test services.
 
 ```php
-<?php
-declare(strict_types=1);
+// config/services_test.php
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
@@ -36,9 +35,6 @@ Configure Symfony Http Client to use `TestResponseFactory` in your test environm
 
 ```php
 // config/packages/test/http_client.php
-
-<?php
-declare(strict_types=1);
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 

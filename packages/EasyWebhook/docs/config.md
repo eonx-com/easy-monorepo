@@ -12,9 +12,8 @@ You can configure global settings for the EasyWebhook package via a configuratio
 For Laravel applications, the EasyWebhook configuration file must be called `easy-webhook.php` and be located in the
 `config` directory.
 
-For Symfony applications, the EasyWebhook configuration file can be a YAML, XML or PHP file located under the
-`config/packages` directory, with a name like `easy_webhook.<format>`. The root node of the configuration must be called
-`easy_webhook`.
+For Symfony applications, write the configuration in PHP in `config/packages/easy_webhook.php`.
+YAML also works. The root node must be `easy_webhook`.
 
 ## Configuration options
 
@@ -153,18 +152,17 @@ the webhook's own HTTP client options. Entries are trimmed and empty ones droppe
 come straight from an environment variable:
 
 ```php
-<?php
-declare(strict_types=1);
+// config/packages/easy_webhook.php
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-return static function (ContainerConfigurator $containerConfigurator): void {
-    $containerConfigurator->extension('easy_webhook', [
+return App::config([
+    'easy_webhook' => [
         'ssrf_protection' => [
-            'allowed_hosts' => env('csv:OUTGOING_WEBHOOK_SSRF_ALLOWED_HOSTS'),
+            'allowed_hosts' => env('OUTGOING_WEBHOOK_SSRF_ALLOWED_HOSTS')->csv(),
         ],
-    ]);
-};
+    ],
+]);
 ```
 
 An empty `OUTGOING_WEBHOOK_SSRF_ALLOWED_HOSTS` means an empty allowlist. An entry that could never
@@ -224,8 +222,7 @@ provide your own `HttpClientFactoryInterface`.
 In Symfony, you could have a configuration file called `easy_webhook.php` that looks like the following:
 
 ```php
-<?php
-declare(strict_types=1);
+// config/packages/easy_webhook.php
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
@@ -251,16 +248,14 @@ return App::config([
         ],
     ],
 ]);
-
 ```
 
 ### Laravel
 
 In Laravel, the `easy-webhook.php` configuration file could look like the following:
 
-``` php
-<?php
-declare(strict_types=1);
+```php
+// config/easy-webhook.php
 
 use EonX\EasyWebhook\Common\Signer\Rs256WebhookSigner;
 

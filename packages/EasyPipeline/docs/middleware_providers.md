@@ -1,11 +1,11 @@
 ---eonx_docs---
 title: Middleware Providers
-weight: 2
+weight: 3
 ---eonx_docs---
 
 This document describes the concept of middleware providers and how to use them.
 
-# What's a pipeline?
+## What's a pipeline?
 
 If you're not familiar with the Pipeline Design Pattern we recommend you to have a look at this [documentation][1].
 In this package the "tasks or stages" are represented by the `EonX\EasyPipeline\Middleware\MiddlewareInterface`.
@@ -14,7 +14,7 @@ The only way to define the middleware each pipeline will use is via `EonX\EasyPi
 
 <br>
 
-# How MiddlewareProviders work?
+## How MiddlewareProviders work?
 
 Each middleware provider must be an instance of the `EonX\EasyPipeline\Provider\MiddlewareProviderInterface`,
 this interface defines one simple method `getMiddlewareList(): array`. The objective of this method is to return a list
@@ -22,7 +22,7 @@ of middleware to use within a pipeline instance.
 
 <br>
 
-## What values can my MiddlewareProviders return?
+### What values can my MiddlewareProviders return?
 
 The middleware providers must return an array of `MiddlewareInterface`.
 
@@ -35,7 +35,7 @@ its [FQCN][2].
 
 <br>
 
-### Illuminate Pipeline implementation
+#### Illuminate Pipeline implementation
 
 The [Illuminate Pipeline][3] knows how to resolve middleware using the PSR Service Container as well, and on the top of
 that it also allows you to define your middleware using `callable`. So if you're a using the `IlluminatePipeline`
@@ -43,23 +43,23 @@ implementation of this package your MiddlewareProviders can return closures and 
 
 <br>
 
-#### Accessing the Pipeline name
+##### Accessing the Pipeline name
 
-If you're using the IlluminatePipelineFactory, a MiddlewareProvider can access the name it was registered under by implementing the `EonX\EasyPipeline\Provider\PipelineNameAwareInterface`.
+If you're using the IlluminatePipelineFactory, a MiddlewareProvider can access the name it was registered under by implementing the `EonX\EasyPipeline\Provider\PipelineNameAwareProviderInterface`.
 The factory will call `setPipelineName()` on any MiddlewareProviders implementing this.
 
-To save time, the `EonX\EasyPipeline\Provider\PipelineNameAwareTrait` is available, providing an implementation of this function and the private property `$pipelineName`.
+To save time, the `EonX\EasyPipeline\Provider\PipelineNameAwareProviderTrait` is available, providing an implementation of this function and the private property `$pipelineName`.
 
 <br>
 
-# Dependency Injection
+## Dependency Injection
 
 This package is using the PSR Service Container to instantiate your MiddlewareProviders which means you can use
 dependency injection on them, how convenient!
 
 <br>
 
-# Example
+## Example
 
 ```php
 use App\Validator\MyValidatorInterface;

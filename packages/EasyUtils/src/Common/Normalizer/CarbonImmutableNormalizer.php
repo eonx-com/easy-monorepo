@@ -32,8 +32,14 @@ final readonly class CarbonImmutableNormalizer implements NormalizerInterface, D
         ?string $format = null,
         ?array $context = null,
     ): CarbonImmutable {
+        $context ??= [];
+
+        if (\array_key_exists(DateTimeNormalizer::FORMAT_KEY, $context) === false) {
+            $context[DateTimeNormalizer::FORMAT_KEY] = null;
+        }
+
         return new CarbonImmutable(
-            $this->dateTimeNormalizer->denormalize($data, DateTimeImmutable::class, $format, $context ?? [])
+            $this->dateTimeNormalizer->denormalize($data, DateTimeImmutable::class, $format, $context)
         );
     }
 

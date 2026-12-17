@@ -46,7 +46,7 @@ The error code for the new group is 300.
 
 ### Error codes from enums
 
-`ErrorCodesFromEnumsProvider` expects error codes in `PascalCase` naming convention.
+`ErrorCodesFromEnumProvider` expects error codes in `PascalCase` naming convention.
 
 Example:
 

@@ -14,7 +14,7 @@
         </testsuite>
     </testsuites>
 
-    <source>
+    <source ignoreSuppressionOfDeprecations="true">
         <include>
             <directory>packages/*/bundle</directory>
             <directory>packages/*/laravel</directory>
@@ -31,5 +31,6 @@
     <php>
         <env name="APP_ENV" value="test"/>
         <env name="APP_DEBUG" value="false"/>
+        <env name="DOCTRINE_DEPRECATIONS" value="trigger"/>
     </php>
 </phpunit>

@@ -16,10 +16,10 @@ later stage and interact with them. Let's see how you can allow clients to do so
 
 ### Setting the Config on the NotificationClient
 
-The `NotificationClientInterface` implementation requires the `EonX\EasyNotification\ValueObject\ConfigInterface` to
+The `NotificationClientInterface` implementation requires the `EonX\EasyNotification\ValueObject\Config` to
 successfully interact with the EonX Notification service API.
-You can get this `ConfigInterface` using the `EonX\EasyNotification\Interfaces\ConfigFinderInterface` service, and then
-set it on the `NotificationClientInterace` using the `withConfig()` method:
+You can get this `Config` using the `EonX\EasyNotification\Provider\ConfigProviderInterface` service, and then
+set it on the `NotificationClientInterface` using the `withConfig()` method:
 
 ```php
 /** @var \EonX\EasyNotification\Provider\ConfigProviderInterface $configFinder */
@@ -43,14 +43,14 @@ before using the NotificationClient again.
 
 <br>
 
-All the following sections will be done assuming the `ConfigInterface` is already set
-on the `NotificationClientInterace` service.
+All the following sections will be done assuming the `Config` is already set
+on the `NotificationClientInterface` service.
 
 <br>
 
 ### Retrieve messages
 
-The `NotificationClientInterace` allows you to retrieve message for specific topics. Optionally, you can pass an array
+The `NotificationClientInterface` allows you to retrieve message for specific topics. Optionally, you can pass an array
 of options used by the HTTP client. The [Symfony HTTP Client][1] is used, checkout its documentation for the list of
 available options.
 
@@ -97,7 +97,7 @@ final class NotificationGetMessage
 
 ### Update messages status
 
-The `NotificationClientInterace` allows you to update the status for specific messages. This is useful for the end user
+The `NotificationClientInterface` allows you to update the status for specific messages. This is useful for the end user
 to mark specific messages as read.
 
 ```php
@@ -142,7 +142,7 @@ final class NotificationUpdateMessage
 
 ### Delete messages
 
-The `NotificationClientInterace` allows you to delete specific messages. This is useful for the end user
+The `NotificationClientInterface` allows you to delete specific messages. This is useful for the end user
 to remove messages from the list.
 
 ```php

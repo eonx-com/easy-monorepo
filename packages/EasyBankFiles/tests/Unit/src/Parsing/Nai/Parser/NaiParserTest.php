@@ -147,6 +147,19 @@ final class NaiParserTest extends AbstractUnitTestCase
         self::assertCount(8, $parser->getErrors());
     }
 
+    public function testParserParsesBaiTransactionWithEmptyFundsType(): void
+    {
+        $parser = new NaiParser($this->getSampleFileContents('empty_funds_type.BAI'), true);
+
+        self::assertCount(1, $parser->getTransactions());
+        self::assertSame('', $parser->getTransactions()[0]->getFundsType());
+        self::assertSame('REFERENCE1', $parser->getTransactions()[0]->getReferenceNumber());
+        self::assertSame('REFERENCE1', $parser->getTransactions()[0]->getCustomerReferenceNumber());
+        self::assertSame('TRANSFER REFERENCE1 FROM CUSTOMER', $parser->getTransactions()[0]->getText());
+        self::assertCount(1, $parser->getErrors());
+        self::assertSame('16,475,330', $parser->getErrors()[0]->getLine());
+    }
+
     /**
      * Parser should parse sample file successfully.
      */
@@ -284,6 +297,18 @@ final class NaiParserTest extends AbstractUnitTestCase
         }
 
         self::assertSame($expectedTransactions, $actualTransactions);
+    }
+
+    public function testParserRejectsNaiTransactionWithEmptyFundsType(): void
+    {
+        $parser = new NaiParser($this->getSampleFileContents('empty_funds_type.BAI'));
+
+        self::assertCount(0, $parser->getTransactions());
+        self::assertSame(
+            '16,195,10000,,REFERENCE1,REFERENCE1,TRANSFER REFERENCE1 FROM CUSTOMER',
+            $parser->getErrors()[0]
+                ->getLine()
+        );
     }
 
     /**

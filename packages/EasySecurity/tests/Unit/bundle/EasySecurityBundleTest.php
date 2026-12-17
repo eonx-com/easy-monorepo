@@ -11,7 +11,7 @@ use EonX\EasySecurity\SymfonySecurity\Controller\EasySecurityLoginController;
 use EonX\EasySecurity\SymfonySecurity\Listener\AddWwwAuthenticateHeaderListener;
 use EonX\EasySecurity\Tests\Unit\AbstractSymfonyTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Symfony\Bundle\FrameworkBundle\Routing\AttributeRouteControllerLoader;
+use Symfony\Bundle\FrameworkBundle\Routing\AttributeRouteControllerLoader as LegacyAttributeRouteControllerLoader;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\Config\Loader\LoaderResolver;
@@ -20,6 +20,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 use Symfony\Component\Routing\Loader\AttributeDirectoryLoader;
+use Symfony\Component\Routing\Loader\AttributeRouteControllerLoader;
 use Symfony\Component\Routing\Loader\PhpFileLoader;
 
 final class EasySecurityBundleTest extends AbstractSymfonyTestCase
@@ -43,7 +44,10 @@ final class EasySecurityBundleTest extends AbstractSymfonyTestCase
     public function testLoginRouteIsImportedFromRoutesConfig(): void
     {
         $fileLocator = new FileLocator();
-        $attributeLoader = new AttributeRouteControllerLoader();
+        // @todo Remove the fallback when Symfony < 8.2 support is dropped
+        $attributeLoader = \class_exists(AttributeRouteControllerLoader::class)
+            ? new AttributeRouteControllerLoader()
+            : new LegacyAttributeRouteControllerLoader();
         $loader = new PhpFileLoader($fileLocator);
         $loader->setResolver(new LoaderResolver([
             $loader,

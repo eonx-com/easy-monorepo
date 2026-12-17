@@ -1,4 +1,7 @@
----eonx_docs--- title: Configuration weight: 1001 ---eonx_docs---
+---eonx_docs---
+title: Configuration
+weight: 1001
+---eonx_docs---
 
 # Configuration
 
@@ -9,9 +12,8 @@ You can configure global settings for the EasyErrorHandler package via a configu
 For Laravel applications, the EasyErrorHandler configuration file must be called `easy-error-handler.php` and be located
 in the `config` directory.
 
-For Symfony applications, the EasyErrorHandler configuration file can be a YAML, XML or PHP file located under the
-`config/packages` directory, with a name like `easy_error_handler.<format>`. The root node of the configuration must be
-called `easy_error_handler`.
+For Symfony applications, write the configuration in PHP in `config/packages/easy_error_handler.php`.
+YAML also works. The root node must be `easy_error_handler`.
 
 ## Configuration options
 
@@ -65,14 +67,13 @@ Symfony has the following additional configuration options:
 In Symfony, you could have a configuration file called `easy_error_handler.php` that looks like the following:
 
 ```php
-<?php
-declare(strict_types=1);
+// config/packages/easy_error_handler.php
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 use App\Exception\MyCustomException;
 use InvalidArgumentException;
-use Monolog\Logger;
+use Monolog\Level;
 
 return App::config([
     'easy_error_handler' => [
@@ -80,7 +81,7 @@ return App::config([
             'ignored_exceptions' => [
                 InvalidArgumentException::class,
             ],
-            'threshold' => Logger::INFO,
+            'threshold' => Level::Info,
         ],
         'logger' => [
             'exception_log_levels' => [
@@ -90,8 +91,6 @@ return App::config([
                 MyCustomException::class,
             ],
         ],
-        'override_api_platform_listener' => true,
-        'transform_validation_errors' => true,
         'translation_domain' => 'violations',
         'use_default_builders' => true,
         'use_default_reporters' => true,
@@ -116,7 +115,6 @@ return App::config([
         ],
     ],
 ]);
-
 ```
 
 ### Laravel
@@ -124,8 +122,7 @@ return App::config([
 In Laravel, the `easy-error-handler.php` configuration file could look like the following:
 
 ```php
-<?php
-declare(strict_types=1);
+// config/easy-error-handler.php
 
 return [
     'bugsnag' => [

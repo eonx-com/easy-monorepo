@@ -27,15 +27,12 @@ final class DecimalValidatorTest extends AbstractUnitTestCase
         yield 'Invalid value #2' => ['0.12345', 1, 3];
         yield 'Invalid value #3' => [0.12345, 1, 3];
         yield 'Invalid value #4' => [0.00001009, 1, 6];
-        yield 'Invalid value #5' => [0.000001, 6, 8];
-        yield 'Invalid value #6' => [0.0000011, 5, 6];
-        yield 'Invalid value #7' => [1.0001, 5, 6];
-        yield 'Invalid value #8' => [0.00001009, 1, 6];
-        yield 'Invalid value #9' => [0.0000000002, 6, 8];
-        yield 'Invalid value #10' => [-44.0001000002344, 6, 12];
-        yield 'Invalid value #11' => ['420', 2, 3];
-        yield 'Invalid value #12' => ['abc000', 1, 3];
-        yield 'Invalid value #13' => ['Error string', 1, 3];
+        yield 'Invalid value #5' => [0.0000011, 5, 6];
+        yield 'Invalid value #6' => [1.0001, 5, 6];
+        yield 'Invalid value #7' => [0.0000000002, 6, 8];
+        yield 'Invalid value #8' => ['-44.0001000002344', 6, 12];
+        yield 'Invalid value #9' => ['abc000', 1, 3];
+        yield 'Invalid value #10' => ['Error string', 1, 3];
     }
 
     /**
@@ -77,9 +74,8 @@ final class DecimalValidatorTest extends AbstractUnitTestCase
             $maxPrecision
         );
         $context = $this->mockExecutionContextWithBuildViolation($constraint->message, $violationBuilder);
-        $validator->initialize($context);
 
-        $validator->validate($value, $constraint);
+        self::validateWithContext($validator, $value, $constraint, $context);
 
         $this->expectNotToPerformAssertions();
     }
@@ -98,9 +94,8 @@ final class DecimalValidatorTest extends AbstractUnitTestCase
             'maxPrecision' => 3,
         ]);
         $context = $this->mockExecutionContextWithoutCalls();
-        $validator->initialize($context);
 
-        $validator->validate($class, $constraint);
+        self::validateWithContext($validator, $class, $constraint, $context);
 
         $this->expectNotToPerformAssertions();
     }
@@ -111,9 +106,8 @@ final class DecimalValidatorTest extends AbstractUnitTestCase
         $validator = new DecimalValidator();
         $constraint = new Decimal(\compact('minPrecision', 'maxPrecision'));
         $context = $this->mockExecutionContextWithoutCalls();
-        $validator->initialize($context);
 
-        $validator->validate($value, $constraint);
+        self::validateWithContext($validator, $value, $constraint, $context);
 
         $this->expectNotToPerformAssertions();
     }

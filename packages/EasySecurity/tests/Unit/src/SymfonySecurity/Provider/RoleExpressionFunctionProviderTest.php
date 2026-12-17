@@ -6,10 +6,36 @@ namespace EonX\EasySecurity\Tests\Unit\SymfonySecurity\Provider;
 use EonX\EasySecurity\SymfonySecurity\Exception\RoleConstantNotFoundException;
 use EonX\EasySecurity\SymfonySecurity\Provider\RoleExpressionFunctionProvider;
 use EonX\EasySecurity\Tests\Unit\AbstractUnitTestCase;
+use PHPUnit\Framework\Attributes\RequiresMethod;
+use Symfony\Component\ExpressionLanguage\CompiledExpressionLanguage;
+use Symfony\Component\ExpressionLanguage\ExpressionLanguage;
 
 final class RoleExpressionFunctionProviderTest extends AbstractUnitTestCase
 {
     public const string ROLE_VALID = 'role';
+
+    #[RequiresMethod(CompiledExpressionLanguage::class, 'dumpCompiled')]
+    public function testRoleExpressionFunctionEvaluatedWithCompiledExpressionLanguage(): void
+    {
+        $expression = 'role("ROLE_VALID")';
+        $expressionLanguage = new ExpressionLanguage(null, [new RoleExpressionFunctionProvider([self::class])]);
+        $file = \tempnam(\sys_get_temp_dir(), 'easy_security_compiled_expressions_');
+        self::assertIsString($file);
+
+        try {
+            $dumper = new CompiledExpressionLanguage($expressionLanguage);
+            $compiledCode = $dumper->dumpCompiled([$expression]);
+            \file_put_contents($file, $compiledCode);
+            $compiledExpressionLanguage = new CompiledExpressionLanguage($expressionLanguage, $file);
+
+            $result = $compiledExpressionLanguage->evaluate($expression);
+        } finally {
+            \unlink($file);
+        }
+
+        self::assertStringContainsString("['evaluator']", $compiledCode);
+        self::assertSame('role', $result);
+    }
 
     public function testRoleExpressionFunctionFoundWithConstant(): void
     {

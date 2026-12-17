@@ -11,6 +11,7 @@ use Monolog\Formatter\LineFormatter;
 use Monolog\Handler\AbstractProcessingHandler;
 use Monolog\Level;
 use Monolog\LogRecord;
+use Symfony\Component\DependencyInjection\Attribute\Lazy;
 
 final class BugsnagMonologHandler extends AbstractProcessingHandler
 {
@@ -19,6 +20,7 @@ final class BugsnagMonologHandler extends AbstractProcessingHandler
      */
     public function __construct(
         private readonly BugsnagSeverityResolverInterface $bugsnagSeverityResolver,
+        #[Lazy]
         private readonly Client $bugsnagClient,
         int|string|Level|null $level = null,
         ?bool $bubble = null,

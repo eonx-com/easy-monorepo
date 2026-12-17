@@ -26,16 +26,16 @@ See the configuration section for your framework of choice. (coming soon...)
 
 <br>
 
-### CacheConfigFinder
+### CachedConfigProvider
 
 This package will automatically send API requests to the EonX Notification service to fetch the configuration for your
 ApiKey and Provider. This will ensure your application has the latest configuration, however, this configuration can
 easily be cached as it doesn't change often.
 
-This is why this package provides you with a `EonX\EasyNotification\Config\CacheConfigFinder` to decorate the default
-config finder service and cache the found config.
+This is why this package provides you with a `EonX\EasyNotification\Provider\CachedConfigProvider` to decorate the
+default config provider service and cache the config.
 
-The `EonX\EasyNotification\Config\CacheConfigFinder` implementation relies on the [Symfony Cache Component][2] so you
+The `EonX\EasyNotification\Provider\CachedConfigProvider` implementation relies on the [Symfony Cache Component][2] so you
 will need to make sure it is installed in your project.
 
 See how to override the config caching within your framework of choice section.

@@ -1,6 +1,6 @@
 ---eonx_docs---
 title: Messenger Assertions
-weight: 1002
+weight: 1004
 ---eonx_docs---
 
 # Messenger Assertions
@@ -20,17 +20,26 @@ by sleeping the clock until they are due (instantly on a mocked clock) — and t
 
   ```php
   // config/packages/test/messenger.php
-  'transports' => [
-      'async' => [
-          'dsn' => 'in-memory-persistent://',
-          'retry_strategy' => [
-              'jitter' => 0,
+
+  namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+  return App::config([
+      'framework' => [
+          'messenger' => [
+              'transports' => [
+                  'async' => [
+                      'dsn' => 'in-memory-persistent://',
+                      'retry_strategy' => [
+                          'jitter' => 0,
+                      ],
+                  ],
+                  'failed' => [
+                      'dsn' => 'in-memory-persistent://',
+                  ],
+              ],
           ],
       ],
-      'failed' => [
-          'dsn' => 'in-memory-persistent://',
-      ],
-  ],
+  ]);
   ```
 - Delayed messages (retries or an explicit `DelayStamp`) are delivered by sleeping the global clock until the due time
   of the next delayed message. On a mocked clock that is instant, so a test with 10-minute retry delays still runs in

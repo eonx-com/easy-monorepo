@@ -3,8 +3,6 @@ declare(strict_types=1);
 
 namespace EonX\EasyApiPlatform\Tests\Fixture\App\AdvancedSearchFilter\ApiResource;
 
-use ApiPlatform\Doctrine\Orm\Filter\DateFilter;
-use ApiPlatform\Metadata\ApiFilter;
 use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
 use Carbon\CarbonImmutable;
@@ -12,7 +10,6 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
-use EonX\EasyApiPlatform\Common\Filter\AdvancedSearchFilter;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -26,7 +23,6 @@ class RelatedDummy extends ParentDummy
     #[Orm\Column(type: Types::BOOLEAN, nullable: true)]
     private ?bool $dummyBoolean = null;
 
-    #[ApiFilter(DateFilter::class)]
     #[Assert\DateTime]
     #[Groups(['friends'])]
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
@@ -55,7 +51,6 @@ class RelatedDummy extends ParentDummy
     #[ORM\OneToMany(mappedBy: 'relatedDummy', targetEntity: RelatedToDummyFriend::class, cascade: ['persist'])]
     private Collection $relatedToDummyFriend;
 
-    #[ApiFilter(AdvancedSearchFilter::class)]
     #[ApiProperty(deprecationReason: 'This property is deprecated for upgrade test')]
     #[Groups(['barcelona', 'chicago', 'friends'])]
     #[ORM\Column(type: Types::STRING)]
