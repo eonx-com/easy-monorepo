@@ -10,6 +10,9 @@ use EonX\EasyWebhook\Common\Exception\InvalidWebhookSecretException;
 use EonX\EasyWebhook\Common\Exception\WebhookHttpClientOptionNotAllowedException;
 use EonX\EasyWebhook\Common\HttpClient\AllowedHostsHttpClient;
 use EonX\EasyWebhook\Common\Middleware\SendWebhookMiddleware;
+use EonX\EasyWebhook\Common\Signer\HmacSha256WebhookSigner;
+use EonX\EasyWebhook\Common\Signer\Rs256WebhookSigner;
+use EonX\EasyWebhook\Common\Signer\WebhookSignerInterface;
 use EonX\EasyWebhook\Common\Stack\Stack;
 use EonX\EasyWebhook\Laravel\EasyWebhookServiceProvider;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -32,6 +35,29 @@ final class EasyWebhookServiceProviderTest extends AbstractLaravelTestCase
             ],
             'null',
             1,
+        ];
+    }
+
+    /**
+     * @see testSignerFollowsSignatureConfig
+     */
+    public static function provideSignerData(): iterable
+    {
+        yield 'Default signer' => [
+            [
+                'easy-webhook.signature.enabled' => true,
+                'easy-webhook.signature.secret' => 'own-secret',
+            ],
+            HmacSha256WebhookSigner::class,
+        ];
+
+        yield 'Deprecated signer' => [
+            [
+                'easy-webhook.signature.enabled' => true,
+                'easy-webhook.signature.secret' => 'own-secret',
+                'easy-webhook.signature.signer' => Rs256WebhookSigner::class,
+            ],
+            Rs256WebhookSigner::class,
         ];
     }
 
@@ -111,6 +137,19 @@ final class EasyWebhookServiceProviderTest extends AbstractLaravelTestCase
 
         self::assertSame($expectedThrowable, \get_debug_type($result->getThrowable()));
         self::assertSame($expectedRequestsCount, $httpClient->getRequestsCount());
+    }
+
+    /**
+     * @param class-string<\EonX\EasyWebhook\Common\Signer\WebhookSignerInterface> $expectedSigner
+     */
+    #[DataProvider('provideSignerData')]
+    public function testSignerFollowsSignatureConfig(array $config, string $expectedSigner): void
+    {
+        $app = $this->getApplication(null, $config);
+
+        $result = $app->make(WebhookSignerInterface::class);
+
+        self::assertInstanceOf($expectedSigner, $result);
     }
 
     public function testSsrfAllowedHostsAreWiredIntoHttpClient(): void

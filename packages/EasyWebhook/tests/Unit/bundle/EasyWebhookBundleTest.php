@@ -11,6 +11,7 @@ use EonX\EasyWebhook\Common\HttpClient\AllowedHostsHttpClient;
 use EonX\EasyWebhook\Common\Middleware\BodyFormatterMiddleware;
 use EonX\EasyWebhook\Common\Middleware\MethodMiddleware;
 use EonX\EasyWebhook\Common\Middleware\SendWebhookMiddleware;
+use EonX\EasyWebhook\Common\Signer\HmacSha256WebhookSigner;
 use EonX\EasyWebhook\Common\Signer\Rs256WebhookSigner;
 use EonX\EasyWebhook\Common\Stack\Stack;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -55,7 +56,7 @@ final class EasyWebhookBundleTest extends AbstractSymfonyTestCase
             static function (ContainerInterface $container): void {
                 self::assertNull($container->getParameter(ConfigParam::Secret->value));
                 self::assertNull($container->getParameter(ConfigParam::SignatureHeader->value));
-                self::assertInstanceOf(Rs256WebhookSigner::class, $container->get(ConfigServiceId::Signer->value));
+                self::assertInstanceOf(HmacSha256WebhookSigner::class, $container->get(ConfigServiceId::Signer->value));
             },
         ];
 
@@ -67,6 +68,13 @@ final class EasyWebhookBundleTest extends AbstractSymfonyTestCase
                     'X-My-Header',
                     $container->getParameter(ConfigParam::SignatureHeader->value)
                 );
+            },
+        ];
+
+        yield 'Signature with deprecated signer' => [
+            [__DIR__ . '/../../Fixture/config/signature_deprecated_signer.php'],
+            static function (ContainerInterface $container): void {
+                self::assertInstanceOf(Rs256WebhookSigner::class, $container->get(ConfigServiceId::Signer->value));
             },
         ];
 

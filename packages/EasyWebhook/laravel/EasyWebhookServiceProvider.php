@@ -37,7 +37,7 @@ use EonX\EasyWebhook\Common\Middleware\SignatureHeaderMiddleware;
 use EonX\EasyWebhook\Common\Middleware\StatusAndAttemptMiddleware;
 use EonX\EasyWebhook\Common\Middleware\StoreMiddleware;
 use EonX\EasyWebhook\Common\Middleware\SyncRetryMiddleware;
-use EonX\EasyWebhook\Common\Signer\Rs256WebhookSigner;
+use EonX\EasyWebhook\Common\Signer\HmacSha256WebhookSigner;
 use EonX\EasyWebhook\Common\Signer\WebhookSignerInterface;
 use EonX\EasyWebhook\Common\Stack\Stack;
 use EonX\EasyWebhook\Common\Stack\StackInterface;
@@ -296,7 +296,7 @@ final class EasyWebhookServiceProvider extends ServiceProvider
 
         $this->app->singleton(
             WebhookSignerInterface::class,
-            \config('easy-webhook.signature.signer', Rs256WebhookSigner::class)
+            \config('easy-webhook.signature.signer', HmacSha256WebhookSigner::class)
         );
 
         $this->app->singleton(
