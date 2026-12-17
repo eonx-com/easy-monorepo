@@ -172,8 +172,10 @@ When `EasyLockBundle` is enabled, this bundle decorates `EonX\EasyLock\Common\Lo
 `processWithLock()` is never longer than the remaining time of the invocation plus a margin. The limit applies to all
 invocations: SQS messages, HTTP requests and console commands. Outside Lambda, the TTL does not change.
 
-This changes the behaviour after the upgrade: locks in Lambda get a shorter TTL. A handler cannot run longer than its
-invocation, so the lock does not expire while its handler runs.
+This changes the behaviour after the upgrade: in Lambda, a TTL that is longer than this limit becomes shorter. The limit
+itself does not make a lock expire while its handler runs, because a handler cannot run longer than its invocation.
+A shorter TTL, such as the default of 300 seconds, can still expire while the handler runs. Set a TTL in the lock data
+that is longer than the maximum duration of the handler.
 
 ```yaml
 easy_serverless:
@@ -203,9 +205,11 @@ This record is not available for the batch items of EasyBatch, because its `Proc
 replaces `BatchItemLockFactoryInterface` with a factory that uses `retry: false`, `SqsHandler` logs "was handled
 successfully" for this batch item.
 
-For critical messages, use `retry: true` in the lock data: the message is retried and then goes to the DLQ. Enable
-partial batch failure too: the `$partialBatchFailure: true` argument of the `SqsHandler` service, and
-`ReportBatchItemFailures` on the event source mapping. Without it, each retry fails the full batch.
+For critical messages, use `retry: true` in the lock data: the message is retried. It then goes to the DLQ only if the
+queue has a redrive policy and the retry strategy does not stop before `appMaxRetries`. See "SQS handler retries
+(Symfony Messenger)" for these settings. Enable partial batch failure too: the `$partialBatchFailure: true` argument of
+the `SqsHandler` service, and `ReportBatchItemFailures` on the event source mapping. Without it, each retry fails the
+full batch.
 
 [1]: https://getcomposer.org/
 [2]: https://packagist.org/packages/bref/bref
