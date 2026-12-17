@@ -11,6 +11,8 @@ use EonX\EasyMonorepo\ReleaseWorker\UpdateTagInGithubWorkflowReleaseWorker;
 use GuzzleHttp\Client;
 use GuzzleHttp\ClientInterface;
 use Symplify\MonorepoBuilder\Config\MBConfig;
+use Symplify\MonorepoBuilder\Contract\Git\TagResolverInterface;
+use Symplify\MonorepoBuilder\Git\BranchAwareTagResolver;
 use Symplify\MonorepoBuilder\Release\ReleaseWorker\AddTagToChangelogReleaseWorker;
 use Symplify\MonorepoBuilder\Release\ReleaseWorker\SetCurrentMutualDependenciesReleaseWorker;
 use Symplify\MonorepoBuilder\Release\ReleaseWorker\SetNextMutualDependenciesReleaseWorker;
@@ -46,4 +48,7 @@ return static function (MBConfig $monorepoBuilderConfig): void {
     $services->set(FinderSanitizer::class);
     $services->set(GitHelper::class);
     $services->set(SmartFileSystem::class);
+
+    // Compare a new version only with the tags of the same major on the current branch (e.g. 6.x after 7.x exists)
+    $services->alias(TagResolverInterface::class, BranchAwareTagResolver::class);
 };
