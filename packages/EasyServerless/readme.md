@@ -191,14 +191,17 @@ Conditions:
 - The minimum TTL is 1 second.
 - `createLock()` is not limited. A lock that the application creates directly keeps its TTL.
 - The limit is for the Symfony bundle only. Laravel applications keep the TTL of the lock data.
-- EasyLock must be version 6.28 or later for the `SqsHandler` log record: earlier versions do not add
-  `LockNotAcquiredStamp`.
 - When the lock is already acquired, the TTL in the log record of `ProcessWithLockMiddleware` (`ttl`) and of
   `SqsHandler` (`requested_ttl`) is the TTL requested by the message. It is not the TTL of the lock that is held.
 
 When the lock of a message is already acquired, `SqsHandler` does not log "was handled successfully". It logs an
 `info` record with the `resource` and `requested_ttl` of the lock instead. It still dispatches
 `WorkerMessageHandledEvent`.
+
+This record is not available for the batch items of EasyBatch, because its `ProcessBatchItemMiddleware` does not add
+`LockNotAcquiredStamp`. By default, a batch item is retried when its lock is already acquired. If the application
+replaces `BatchItemLockFactoryInterface` with a factory that uses `retry: false`, `SqsHandler` logs "was handled
+successfully" for this batch item.
 
 For critical messages, use `retry: true` in the lock data: the message is retried and then goes to the DLQ. Enable
 partial batch failure too: the `$partialBatchFailure: true` argument of the `SqsHandler` service, and

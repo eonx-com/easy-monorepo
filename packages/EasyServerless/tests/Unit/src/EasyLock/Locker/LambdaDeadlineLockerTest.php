@@ -61,6 +61,7 @@ final class LambdaDeadlineLockerTest extends AbstractUnitTestCase
         yield 'ttl null, short remaining time: limited' => [null, 100, 5, 105.0];
         yield 'margin 0: limited to remaining time' => [7200.0, 120, 0, 120.0];
         yield 'deadline in the past: minimum ttl' => [7200.0, -10, 5, 1.0];
+        yield 'ttl shorter than 1 second: minimum ttl' => [0.1, 300, 5, 1.0];
     }
 
     public function testCreateLockPassesArgumentsAndResultThrough(): void
