@@ -15,7 +15,7 @@
         "bref/symfony-bridge": "^1.0.3 || ^2.0 || ^3.0",
         "bref/symfony-messenger": "^1.4.1",
         "doctrine/doctrine-bundle": "^2.12 || ^3.2",
-        "eonx-com/easy-lock": "^7.1",
+        "eonx-com/easy-lock": "^7.2",
         "laravel/framework": "^13.0",
         "monolog/monolog": "^3.9",
         "phpunit/phpunit": "^12.5|^13.0",
