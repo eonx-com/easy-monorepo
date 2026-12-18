@@ -7,7 +7,7 @@ weight: 0
 
 - **Common/Event**: `HttpRequestSentEvent` holds the data of a sent request and its response. See [Events](docs/events.md).
 - **Common/HttpClient**: `WithEventsHttpClient` dispatches an event for each request. See [Events](docs/events.md).
-- **EasyBugsnag**: adds the sent requests to Bugsnag breadcrumbs.
+- **EasyBugsnag**: adds the sent requests to Bugsnag breadcrumbs. It is on by default. In Symfony, it needs `eonx-com/easy-bugsnag`, or set `easy_http_client.easy_bugsnag.enabled` to `false`.
 - **Messenger**: an Amazon SQS transport factory that uses your HTTP client.
 - **PsrLogger**: logs the sent requests with a PSR logger.
 - **Laravel**: `EasyHttpClientServiceProvider` registers the package services in Laravel. See [Install in Laravel](docs/laravel/install.md).

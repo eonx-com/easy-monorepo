@@ -5,7 +5,8 @@ Instructions for AI coding agents in the EonX easy-monorepo. This file lists onl
 ## Repository
 
 - This is a monorepo of PHP packages. Each package is in `packages/<PackageName>/` (for example `packages/EasyUtils/`).
-- Every push to `master` or `7.x` splits each package into its own repository (`https://github.com/eonx-com/easy-*`).
+- Every push to `master` splits each package into its own repository (`https://github.com/eonx-com/easy-*`).
+- `master` is the current major version. `6.x` is the maintenance branch of the previous major version. A fix for both versions needs a second PR into `6.x`.
 - Package layout: `src/` (code), `bundle/` (Symfony integration), `laravel/` (Laravel integration), `tests/`, `docs/` and `readme.md`. Not all packages have all folders.
 - The architecture rules for packages, folders and class names are in [.github/CONTRIBUTING.md](.github/CONTRIBUTING.md). Read them before you add or move a class.
 
@@ -19,10 +20,7 @@ composer install --working-dir=quality
 ```
 
 - Install the PHP extensions that CI uses: `pdo_sqlite`, `openswoole` and `pkcs11`. Without them, `check-phpstan-latest` and `check-phpstan-lowest` fail.
-- `check-ecs`, `check-phpstan-latest`, `check-phpstan-lowest`, `check-rector`, `check-packages-architecture`, `fix-ecs` and `fix-rector` use the tools in `quality/vendor/bin`.
-- `check-composer` (`composer validate --strict`) and `check-security` (`composer audit`) use Composer in the root.
-- `check-monorepo` uses `vendor/bin/monorepo-builder` in the root.
-- `test` and `test-package` use `vendor/bin/phpunit` in the root.
+- Use GNU Make 4 or later. The `make` of macOS is too old for `make check-all`. On macOS, install GNU Make with `brew install make` and run `gmake`.
 - Run all commands on the host from the repository root. The repository has no Docker setup.
 
 ## Make targets
@@ -41,24 +39,26 @@ composer install --working-dir=quality
 | `make fix-rector` | Applies the Rector changes. |
 | `make test` | Runs `bin/run_tests.sh`. The script runs `vendor/bin/phpunit` once for each package that has a `tests` folder. |
 | `make test-package package=<PackageName>` | Runs `vendor/bin/phpunit packages/<PackageName>/tests`. |
+| `make merge` | Builds the root `composer.json` (`require`, `autoload`) from the `composer.json` of each package. |
 
 ## Rules for code
 
-- Write configuration in PHP files only. Never use YAML.
+- Write the Symfony and Laravel configuration of packages in PHP files, not in YAML.
+- After you change the `composer.json` of a package, run `make merge`. CI does not find a root `composer.json` that is out of date.
 - Do not use `\assert()`.
 - Write tests in the Arrange-Act-Assert pattern. Put one blank line between the sections. Do not add comments to mark the sections.
 - Do not change the coverage exclusions in `phpunit.xml`.
 - Remove unused code.
-- If you add data to a database while you debug, remove it when you finish.
+- Debug only against an isolated test database. Remove the data that you add.
 - Suppress a warning only when you give the reason in the suppression. Never weaken the quality configs in `quality/`.
 
 ## Before you finish
 
-For PHP changes, run these commands. Both must pass. Do not spend more than 10 minutes on these checks.
+For PHP changes, run these commands. Run the tests for each package that you changed. CI runs them with `--fail-on-deprecation`. Both commands must pass. If a check does not finish, say which one.
 
 ```bash
 make check-all
-make test-package package=<PackageName>
+vendor/bin/phpunit --fail-on-deprecation packages/<PackageName>/tests
 ```
 
 ## Pull requests
@@ -70,6 +70,8 @@ make test-package package=<PackageName>
 ## Rules for docs
 
 - Each `readme.md` and `docs/*.md` file starts with a `---eonx_docs---` front matter block. Keep it.
+- Do not link to a doc that has `ignore: true` in its front matter. The file is on GitHub, but the docs site does not publish it.
+- Each package `readme.md` has a `## Features` list with one line for each module. When you add, remove or change a module, update the list in the same PR.
 - In a package, write links to files of the same package relative to the file that holds the link, and never link out of the package folder. The release splits each package into its own repository.
 - Link to another package with its `https://github.com/eonx-com/easy-*` URL. Do not use a relative path out of the package.
 - Never edit the root `readme.md` between `<!-- monorepo-packages -->` and `<!-- end-monorepo-packages -->`. The release generates that list from the `description` of each package `composer.json`.

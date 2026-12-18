@@ -7,7 +7,7 @@ This package runs code inside a lock. It is built on the Symfony Lock component 
 
 ### Features
 
-- **Common/Locker**: `Locker` and `ProcessWithLockTrait` run code inside a lock.
+- **Common/Locker**: `Locker` and `ProcessWithLockTrait` run code inside a lock. `Locker` does not wait: if the lock is taken, it returns `null` and does not run the code.
 - **Doctrine**: adds the lock table to the Doctrine schema.
 - **Messenger**: `ProcessWithLockMiddleware` handles a message inside a lock.
 - **Laravel**: `EasyLockServiceProvider` registers the package services in Laravel. See [Install in Laravel](docs/laravel/install.md).

@@ -10,7 +10,7 @@ This package is dedicated to bank files parsing and generating.
 ### Features
 
 - **Generation**: generates ABA and BPAY files.
-- **Parsing**: parses ACH, acknowledgement (ABA and BPB), BPAY batch, BRF, Direct Entry batch and NAI files.
+- **Parsing**: parses ACH, acknowledgement (ABA and BPB), BPAY batch, BRF, Direct Entry batch, NAI and BAI2 files. `NaiParser` parses BAI2 when you pass `isBai: true`.
 
 <br>
 

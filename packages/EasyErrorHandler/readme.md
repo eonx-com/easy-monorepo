@@ -17,7 +17,7 @@ Using the EasyErrorHandler package, you can:
 
 ## Features
 
-- **Bugsnag**: reports errors to Bugsnag. See [Reporters](docs/reporters.md).
+- **Bugsnag**: reports errors to Bugsnag. It is on by default. In Symfony, it needs `eonx-com/easy-bugsnag`, or set `easy_error_handler.bugsnag.enabled` to `false`. See [Reporters](docs/reporters.md).
 - **Common/Builder**: builds the parts of an error response. See [Response builders](docs/response-builders.md).
 - **Common/ErrorHandler**: `ErrorHandler` renders and reports exceptions. See [Error handler](docs/error-handler.md).
 - **Common/Exception**: base exceptions to extend in your app. See [Exceptions](docs/exceptions.md).

@@ -22,7 +22,7 @@ and repetitive functionalities so things should "just work".
 - **Monolog**: `PhpSourceProcessor` adds `source: php` to the extra data of log records.
 - **SecurityHeader**: adds security headers to responses.
 - **State**: runs the state checkers after each request in Lambda.
-- **Laravel**: `EasyServerlessServiceProvider` registers the package services in Laravel.
+- **Laravel**: `EasyServerlessServiceProvider` registers AppMetric, Health, the Datadog PHP runtime data and `SqsHandler`, an SQS handler for the Laravel queue that runs the state checkers. The other modules are Symfony only. `SecurityHeadersResponseMiddleware` and `OctaneHttpHandler` are in `laravel/`, but you must register them yourself.
 
 <br>
 

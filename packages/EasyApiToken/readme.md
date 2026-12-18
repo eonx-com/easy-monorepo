@@ -35,7 +35,7 @@ strategy used.
 - **Common/Factory**: `ApiTokenDecoderFactory` creates decoders from the registered decoder providers.
 - **Common/Provider**: implement `DecoderProviderInterface` to register decoders. `AbstractFirewallAwareDecoderProvider` gives the decoders of the current Symfony firewall.
 - **Common/Generator**: `TokenGenerator` generates a JWT with scopes, roles, a subject and a lifetime.
-- **Firebase**: JWT driver for Firebase tokens.
+- **Firebase**: `FirebaseJwtDriver` decodes JWTs with the `firebase/php-jwt` library and the keys that you configure. It does not use Firebase Auth.
 - **Laravel**: `EasyApiTokenServiceProvider` registers the package services in Laravel. See [Install in Laravel](docs/laravel/install.md).
 
 <br>

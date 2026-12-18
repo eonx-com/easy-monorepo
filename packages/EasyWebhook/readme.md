@@ -24,11 +24,12 @@ Using the EasyWebhook package, you can:
 - **Common/Command**: `SendDueWebhooksCommand` sends the webhooks that are due. See [Console](docs/console.md).
 - **Common/Entity**: `Webhook` and `WebhookResult`. See [Webhook](docs/webhook.md) and [Webhook result](docs/webhook-result.md).
 - **Common/Event**: events for successful, failed and final failed webhooks. See [Events](docs/events.md).
+- **Common/HttpClient**: blocks requests to private hosts (SSRF protection) and limits the requests. A response over 1 MiB fails. Both are on by default. See [Configuration](docs/config.md).
 - **Common/Middleware**: the middleware stack that sends a webhook. See [Middleware](docs/middleware.md).
-- **Common/Signer**: `Rs256WebhookSigner` signs webhooks.
+- **Common/Signer**: `Rs256WebhookSigner` signs webhooks with HMAC-SHA256, not RS256. Signing is off by default. See [Middleware](docs/middleware.md).
 - **Common/Store**: stores webhooks and their results. See [Stores](docs/stores.md).
 - **Common/Strategy**: `MultiplierWebhookRetryStrategy` decides if the client can retry a webhook and how long to wait before the retry. See [Retry strategies](docs/retry-strategies.md).
-- **Doctrine**: stores webhooks and results with Doctrine DBAL. See [Doctrine DBAL migration](docs/doctrine_dbal_migration.md).
+- **Doctrine**: stores webhooks and results with Doctrine DBAL. See [Stores](docs/stores.md).
 - **DynamoDb**: stores webhooks and results in DynamoDB.
 - **Messenger**: sends webhooks asynchronously with Symfony Messenger.
 - **Laravel**: `EasyWebhookServiceProvider` registers the package services in Laravel.
@@ -59,7 +60,7 @@ distinct part of the webhook processing, including:
 - Retrying webhooks if necessary. The EasyWebhook package has a default retry strategy but you can implement your own.
   See [Retry strategies](docs/retry-strategies.md) for more information.
 - Persisting webhooks and their responses in stores. You can implement your own stores, but the EasyWebhook package
-  comes with three store options out of the box: null store, array store and Doctrine DBAL store. See
+  comes with four store options out of the box: null store, array store, Doctrine DBAL store and DynamoDB store. See
   [Stores](docs/stores.md) for more information.
 - Dispatching events upon success or failure of webhooks. See [Events](docs/events.md) for more information.
 
