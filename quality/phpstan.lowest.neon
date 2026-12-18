@@ -68,13 +68,6 @@ parameters:
         - message: '#Parameter \#2 \$loader of class Symfony\\Component\\Routing\\Loader\\AttributeDirectoryLoader constructor expects Symfony\\Component\\Routing\\Loader\\AttributeClassLoader, .* given#'
           path: %currentWorkingDirectory%/packages/EasySecurity/tests/Unit/bundle/EasySecurityBundleTest.php
 
-        # @todo Remove when Symfony < 8.2 support is dropped
-        - message: '#Symfony\\Component\\ExpressionLanguage\\CompiledExpressionLanguage#'
-          identifier: class.notFound
-          paths:
-            - %currentWorkingDirectory%/packages/EasySecurity/tests/Unit/src/SymfonySecurity/Provider/PermissionExpressionFunctionProviderTest.php
-            - %currentWorkingDirectory%/packages/EasySecurity/tests/Unit/src/SymfonySecurity/Provider/RoleExpressionFunctionProviderTest.php
-
         - message: '#Call to function property_exists\(\) with EasyCorp\\Bundle\\EasyAdminBundle\\EventListener\\AdminRouterSubscriber and .* will always evaluate to true#'
           path: %currentWorkingDirectory%/packages/EasyServerless/src/EasyAdmin/Subscriber/ResetEasyAdminStateSubscriber.php
 
