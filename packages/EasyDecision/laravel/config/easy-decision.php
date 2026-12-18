@@ -14,8 +14,8 @@ return [
     |       \EonX\EasyDecision\Rule\RestrictedRuleInterface
     |
     | A rule is added to every decision. A restricted rule is added only to the
-    | decisions for which its supportsDecision() method returns true. Entries that
-    | do not implement RuleInterface are ignored.
+    | decisions for which its supportsDecision() method returns true. Resolved
+    | objects that do not implement RuleInterface are ignored.
     |
     | Example:
     |
@@ -45,7 +45,8 @@ return [
     | Use Expression Language
     |--------------------------------------------------------------------------
     |
-    | When true, ExpressionLanguage is injected in all decisions.
+    | When true, ExpressionLanguage is set on each decision that does not already
+    | have one.
     | Default: true.
     |
     */
