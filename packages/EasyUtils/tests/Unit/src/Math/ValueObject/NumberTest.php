@@ -12,6 +12,48 @@ use UnexpectedValueException;
 final class NumberTest extends TestCase
 {
     /**
+     * @see testArithmeticOperationRoundsHalfToEven
+     */
+    public static function provideArithmeticRoundingData(): iterable
+    {
+        yield 'Divide with digits beyond precision' => [
+            'function' => 'divide',
+            'value' => '2',
+            'operand' => '7',
+            'precision' => 2,
+            'expectedResult' => '0.29',
+        ];
+        yield 'Divide to exact half' => [
+            'function' => 'divide',
+            'value' => '5',
+            'operand' => '2',
+            'precision' => 0,
+            'expectedResult' => '2',
+        ];
+        yield 'Multiply to exact half' => [
+            'function' => 'multiply',
+            'value' => '25',
+            'operand' => '0.1',
+            'precision' => 0,
+            'expectedResult' => '2',
+        ];
+        yield 'Add to exact half' => [
+            'function' => 'add',
+            'value' => '2',
+            'operand' => '0.5',
+            'precision' => 0,
+            'expectedResult' => '2',
+        ];
+        yield 'Subtract to exact half' => [
+            'function' => 'subtract',
+            'value' => '3',
+            'operand' => '0.5',
+            'precision' => 0,
+            'expectedResult' => '2',
+        ];
+    }
+
+    /**
      * @see testMathOperationSucceedsWithExponentNotation
      */
     public static function provideExponentNotationData(): iterable
@@ -601,6 +643,26 @@ final class NumberTest extends TestCase
             'precision' => 0,
             'expectedResult' => '0',
         ];
+        yield 'Half to even with trailing zero' => [
+            'value' => '0.50',
+            'precision' => 0,
+            'expectedResult' => '0',
+        ];
+        yield 'Below half with last digit 5' => [
+            'value' => '1.25',
+            'precision' => 0,
+            'expectedResult' => '1',
+        ];
+        yield 'Half to even at precision 1' => [
+            'value' => '1.25',
+            'precision' => 1,
+            'expectedResult' => '1.2',
+        ];
+        yield 'Negative half to even' => [
+            'value' => '-2.5',
+            'precision' => 0,
+            'expectedResult' => '-2',
+        ];
     }
 
     /**
@@ -633,6 +695,21 @@ final class NumberTest extends TestCase
             'expectedResult' => '10000000000000000000',
             'trimTrailingZero' => true,
         ];
+    }
+
+    #[DataProvider('provideArithmeticRoundingData')]
+    public function testArithmeticOperationRoundsHalfToEven(
+        string $function,
+        string $value,
+        string $operand,
+        int $precision,
+        string $expectedResult,
+    ): void {
+        $number = new Number($value, $precision);
+
+        $result = $number->{$function}($operand);
+
+        self::assertSame($expectedResult, (string) $result);
     }
 
     public function testConstructorCopiesRoundedValueOfNumber(): void

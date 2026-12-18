@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace EonX\EasyUtils\Math\ValueObject;
 
 use EonX\EasyUtils\Math\Helper\NumericStringHelper;
+use RoundingMode;
 use Stringable;
 use UnexpectedValueException;
 
@@ -190,35 +191,8 @@ final readonly class Number implements Stringable
         return NumericStringHelper::normalize($this->value);
     }
 
-    /**
-     * @see https://stackoverflow.com/a/1653826/430062
-     */
     private function round(string $value): string
     {
-        if (\str_contains($value, '.') === false) {
-            return \bcadd($value, '0', $this->precision);
-        }
-
-        $floatPartLength = \strlen($value) - \strpos($value, '.') - 1;
-        if ($floatPartLength <= $this->precision) {
-            return $value . \str_repeat('0', $this->precision - $floatPartLength);
-        }
-
-        $delta = '0.' . \str_repeat('0', $this->precision) . '5';
-
-        $lastDigit = (int) $value[\strlen($value) - 1];
-        if ($lastDigit === 5) {
-            $previousDigit = $value[\strlen($value) - 2] === '.'
-                ? $value[\strlen($value) - 3]
-                : $value[\strlen($value) - 2];
-            $isEven = ((int) $previousDigit % 2 === 0);
-            $delta = $isEven ? '-' . $delta : $delta;
-        }
-
-        if ($value[0] !== '-') {
-            return \bcadd($value, $delta, $this->precision);
-        }
-
-        return \bcsub($value, $delta, $this->precision);
+        return \bcround($value, $this->precision, RoundingMode::HalfEven);
     }
 }

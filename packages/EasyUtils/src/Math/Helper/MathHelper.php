@@ -6,6 +6,8 @@ namespace EonX\EasyUtils\Math\Helper;
 use BcMath\Number;
 use DivisionByZeroError;
 use EonX\EasyUtils\Math\Exception\InvalidDivisionByZeroException;
+use RoundingMode;
+use ValueError;
 
 final readonly class MathHelper implements MathHelperInterface
 {
@@ -18,6 +20,8 @@ final readonly class MathHelper implements MathHelperInterface
     private const string ROUND_THOUSANDS_SEPARATOR = '';
 
     private const int SCALE = 99;
+
+    private const string WHITESPACE_CHARACTERS = " \t\n\r\v\f";
 
     private string $decimalSeparator;
 
@@ -33,8 +37,9 @@ final readonly class MathHelper implements MathHelperInterface
      * @param int|null $roundMode [optional] <p>
      * One of PHP_ROUND_HALF_UP,
      * PHP_ROUND_HALF_DOWN,
-     * PHP_ROUND_HALF_EVEN, or
-     * PHP_ROUND_HALF_ODD.
+     * PHP_ROUND_HALF_EVEN,
+     * PHP_ROUND_HALF_ODD, or
+     * 5 (ceiling), 6 (floor), 7 (towards zero), 8 (away from zero).
      * </p>
      */
     public function __construct(
@@ -116,13 +121,15 @@ final readonly class MathHelper implements MathHelperInterface
     public function round(string $value, ?int $precision = null, ?int $mode = null): string
     {
         $precision ??= $this->roundPrecision;
-        /** @phpstan-var 1|2|3|4 $roundMode */
-        $roundMode = $mode ?? $this->roundMode;
 
-        $rounded = \round((float) $value, $precision, $roundMode);
+        $rounded = \bcround(
+            NumericStringHelper::normalize(\trim($value, self::WHITESPACE_CHARACTERS)),
+            $precision,
+            $this->resolveRoundingMode($mode ?? $this->roundMode)
+        );
 
         /** @var numeric-string $formatted */
-        $formatted = \number_format($rounded, $precision, $this->decimalSeparator, $this->thousandsSeparator);
+        $formatted = $this->format($rounded);
 
         return $formatted;
     }
@@ -136,5 +143,35 @@ final readonly class MathHelper implements MathHelperInterface
         );
 
         return $this->round($difference, $precision, $mode);
+    }
+
+    private function format(string $rounded): string
+    {
+        $sign = \str_starts_with($rounded, '-') ? '-' : '';
+        [$integerPart, $fractionalPart] = \explode('.', \ltrim($rounded, '-'), 2) + [1 => ''];
+
+        if ($this->thousandsSeparator !== '') {
+            $groups = \array_map(\strrev(...), \array_reverse(\str_split(\strrev($integerPart), 3)));
+            $integerPart = \implode($this->thousandsSeparator, $groups);
+        }
+
+        return $fractionalPart === ''
+            ? $sign . $integerPart
+            : $sign . $integerPart . $this->decimalSeparator . $fractionalPart;
+    }
+
+    private function resolveRoundingMode(int $mode): RoundingMode
+    {
+        return match ($mode) {
+            \PHP_ROUND_HALF_UP => RoundingMode::HalfAwayFromZero,
+            \PHP_ROUND_HALF_DOWN => RoundingMode::HalfTowardsZero,
+            \PHP_ROUND_HALF_EVEN => RoundingMode::HalfEven,
+            \PHP_ROUND_HALF_ODD => RoundingMode::HalfOdd,
+            5 => RoundingMode::PositiveInfinity,
+            6 => RoundingMode::NegativeInfinity,
+            7 => RoundingMode::TowardsZero,
+            8 => RoundingMode::AwayFromZero,
+            default => throw new ValueError(\sprintf('Round mode must be between 1 and 8, %d given.', $mode)),
+        };
     }
 }
