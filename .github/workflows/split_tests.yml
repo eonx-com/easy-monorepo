@@ -63,6 +63,10 @@ jobs:
 
         name: ${{ matrix.package.dir }} (${{ matrix.php }}${{ matrix.dependencies == 'lowest' && ' - lowest dependencies' || '' }})
 
+        env:
+            PHP_EXTENSIONS: ${{ matrix.php == '8.6' && 'pdo_sqlite, openswoole, pcov' || 'pdo_sqlite, openswoole, pkcs11, pcov' }}
+            PHP_EXTENSIONS_CACHE_KEY: ${{ matrix.php == '8.6' && 'cache-extensions-pdo_sqlite-openswoole' || 'cache-extensions-pdo_sqlite-openswoole-pkcs11' }}
+
         steps:
             -   name: Checkout
                 uses: actions/checkout@v4
