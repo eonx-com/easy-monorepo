@@ -88,6 +88,13 @@ parameters:
         # ---- EasyHttpClient ----
         # ---- EasyLock ----
         # ---- EasyLogging ----
+        # @todo Remove when Symfony < 8.2 support is dropped.
+        - message: '#Call to function method_exists\(\) with .+ and .setExtensionConfig. will always evaluate to true#'
+          paths:
+            - %currentWorkingDirectory%/packages/EasyLogging/bundle/EasyLoggingBundle.php
+            - %currentWorkingDirectory%/packages/EasyLogging/tests/Unit/bundle/EasyLoggingBundleTest.php
+          reportUnmatched: false
+
         # ---- EasyNotification ----
         # ---- EasyPagination ----
         - '#Parameter \#2 \$alias of method Doctrine\\ORM\\QueryBuilder\:\:from\(\) expects string, string\|null given#'

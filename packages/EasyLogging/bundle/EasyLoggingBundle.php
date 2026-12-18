@@ -10,6 +10,7 @@ use EonX\EasyLogging\Bundle\Enum\ConfigParam;
 use EonX\EasyLogging\MonologHandler\BugsnagMonologHandler;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\Exception\EnvNotFoundException;
 use Symfony\Component\DependencyInjection\Exception\LogicException;
 use Symfony\Component\DependencyInjection\Exception\ParameterNotFoundException;
 use Symfony\Component\DependencyInjection\Exception\RuntimeException;
@@ -124,11 +125,19 @@ final class EasyLoggingBundle extends AbstractBundle
     private function getRawBugsnagHandlerConfigs(ContainerBuilder $builder): array
     {
         $bugsnagHandlerConfigs = [];
+        $resolvingBuilder = new ContainerBuilder(clone $builder->getParameterBag());
 
         foreach ($builder->getExtensionConfig($this->extensionAlias) as $config) {
             if (\is_array($config) && \array_key_exists('bugsnag_handler', $config)) {
                 /** @var array|scalar|null $bugsnagHandlerConfig */
-                $bugsnagHandlerConfig = $this->resolveParameterSafely($builder, $config['bugsnag_handler']);
+                $bugsnagHandlerConfig = $this->resolveParameterSafely($resolvingBuilder, $config['bugsnag_handler']);
+
+                if (\is_array($bugsnagHandlerConfig) && \array_key_exists('enabled', $bugsnagHandlerConfig)) {
+                    $bugsnagHandlerConfig['enabled'] = $this->resolveEnabledEnvSafely(
+                        $resolvingBuilder,
+                        $bugsnagHandlerConfig['enabled']
+                    );
+                }
 
                 $bugsnagHandlerConfigs[] = $bugsnagHandlerConfig;
             }
@@ -139,14 +148,16 @@ final class EasyLoggingBundle extends AbstractBundle
 
     private function isBugsnagHandlerDeclaredByApplication(ContainerBuilder $builder): bool
     {
+        $resolvingBuilder = new ContainerBuilder(clone $builder->getParameterBag());
+
         /** @var array $config */
         foreach ($builder->getExtensionConfig('monolog') as $config) {
             /** @var array $handler */
             foreach ($config['handlers'] ?? [] as $handler) {
-                $serviceId = $this->resolveParameterSafely($builder, $handler['id'] ?? null);
+                $serviceId = $this->resolveParameterSafely($resolvingBuilder, $handler['id'] ?? null);
 
                 if (
-                    $this->resolveParameterSafely($builder, $handler['type'] ?? null) !== 'service'
+                    $this->resolveParameterSafely($resolvingBuilder, $handler['type'] ?? null) !== 'service'
                     || \is_string($serviceId) === false
                 ) {
                     continue;
@@ -194,10 +205,28 @@ final class EasyLoggingBundle extends AbstractBundle
         return isset($bundles[$bundleName]);
     }
 
-    private function resolveParameterSafely(ContainerBuilder $builder, mixed $value): mixed
+    private function isEnabledEnvResolvedAtCompileTime(): bool
+    {
+        return \method_exists(ContainerBuilder::class, 'setExtensionConfig');
+    }
+
+    private function resolveEnabledEnvSafely(ContainerBuilder $resolvingBuilder, mixed $value): mixed
+    {
+        if ($this->isEnabledEnvResolvedAtCompileTime() === false) {
+            return $value;
+        }
+
+        try {
+            return $resolvingBuilder->resolveEnvPlaceholders($value, true);
+        } catch (EnvNotFoundException|ParameterNotFoundException|RuntimeException) {
+            return $value;
+        }
+    }
+
+    private function resolveParameterSafely(ContainerBuilder $resolvingBuilder, mixed $value): mixed
     {
         try {
-            return $builder->getParameterBag()
+            return $resolvingBuilder->getParameterBag()
                 ->resolveValue($value);
         } catch (ParameterNotFoundException|RuntimeException) {
             // Parameters not defined yet (or not resolvable at this stage) must not break the compilation
