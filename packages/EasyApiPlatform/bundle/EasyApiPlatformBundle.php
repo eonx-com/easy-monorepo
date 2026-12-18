@@ -7,6 +7,9 @@ use EonX\EasyApiPlatform\Bundle\Enum\ConfigParam;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\Exception\EnvNotFoundException;
+use Symfony\Component\DependencyInjection\Exception\ParameterNotFoundException;
+use Symfony\Component\DependencyInjection\Exception\RuntimeException;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
 use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
@@ -73,22 +76,14 @@ final class EasyApiPlatformBundle extends AbstractBundle
             'use_symfony_listeners' => true,
         ]);
 
-        if ($this->isBundleEnabled('EasyErrorHandlerBundle', $builder)) {
-            $easyErrorHandlerEnabled = \array_all(
-                $builder->getExtensionConfig('easy_api_platform'),
-                static fn(mixed $config): bool => \is_array($config) === false
-                    // @phpstan-ignore offsetAccess.nonOffsetAccessible
-                    || ($config['easy_error_handler']['enabled'] ?? true) === true
-            );
-            if ($easyErrorHandlerEnabled) {
-                $builder->prependExtensionConfig('api_platform', [
-                    'defaults' => [
-                        'denormalization_context' => [
-                            DenormalizerInterface::COLLECT_DENORMALIZATION_ERRORS => true,
-                        ],
+        if ($this->isBundleEnabled('EasyErrorHandlerBundle', $builder) && $this->isEasyErrorHandlerEnabled($builder)) {
+            $builder->prependExtensionConfig('api_platform', [
+                'defaults' => [
+                    'denormalization_context' => [
+                        DenormalizerInterface::COLLECT_DENORMALIZATION_ERRORS => true,
                     ],
-                ]);
-            }
+                ],
+            ]);
         }
     }
 
@@ -98,6 +93,38 @@ final class EasyApiPlatformBundle extends AbstractBundle
         $bundles = $builder->getParameter('kernel.bundles');
 
         return isset($bundles[$bundleName]);
+    }
+
+    private function isEasyErrorHandlerEnabled(ContainerBuilder $builder): bool
+    {
+        $enabled = true;
+        $resolvingBuilder = new ContainerBuilder(clone $builder->getParameterBag());
+        /** @var list<array|scalar|null> $configs */
+        $configs = $builder->getExtensionConfig('easy_api_platform');
+
+        foreach ($configs as $config) {
+            if (\is_array($config) === false || \array_key_exists('easy_error_handler', $config) === false) {
+                continue;
+            }
+
+            $easyErrorHandlerConfig = \is_string($config['easy_error_handler'])
+                ? $this->resolveParameterSafely($resolvingBuilder, $config['easy_error_handler'])
+                : $config['easy_error_handler'];
+
+            if (\is_array($easyErrorHandlerConfig) && \array_key_exists('enabled', $easyErrorHandlerConfig) === false) {
+                continue;
+            }
+
+            $enabled = match (true) {
+                $easyErrorHandlerConfig === null => true,
+                \is_array($easyErrorHandlerConfig) => (bool) (
+                    $this->resolveEnabledSafely($resolvingBuilder, $easyErrorHandlerConfig['enabled']) ?? true
+                ),
+                default => (bool) $easyErrorHandlerConfig,
+            };
+        }
+
+        return $enabled;
     }
 
     private function registerEasyErrorHandlerConfiguration(
@@ -128,6 +155,31 @@ final class EasyApiPlatformBundle extends AbstractBundle
         // If report_exceptions_to_bugsnag is set to false, import the bugsnag configuration with exception ignorer
         if ($config['report_exceptions_to_bugsnag'] === false) {
             $container->import('config/bugsnag.php');
+        }
+    }
+
+    private function resolveEnabledSafely(ContainerBuilder $resolvingBuilder, mixed $value): mixed
+    {
+        $value = $this->resolveParameterSafely($resolvingBuilder, $value);
+
+        if (\method_exists(ContainerBuilder::class, 'setExtensionConfig') === false) {
+            return $value;
+        }
+
+        try {
+            return $resolvingBuilder->resolveEnvPlaceholders($value, true);
+        } catch (EnvNotFoundException|ParameterNotFoundException|RuntimeException) {
+            return $value;
+        }
+    }
+
+    private function resolveParameterSafely(ContainerBuilder $builder, mixed $value): mixed
+    {
+        try {
+            return $builder->getParameterBag()
+                ->resolveValue($value);
+        } catch (ParameterNotFoundException|RuntimeException) {
+            return $value;
         }
     }
 }

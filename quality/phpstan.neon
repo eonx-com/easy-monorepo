@@ -45,6 +45,13 @@ parameters:
 
         # ---- EasyActivity ----
         # ---- EasyApiPlatform ----
+        # @todo Remove when Symfony < 8.2 support is dropped.
+        - message: '#Call to function method_exists\(\) with .+ and .setExtensionConfig. will always evaluate to true#'
+          paths:
+              - %currentWorkingDirectory%/packages/EasyApiPlatform/bundle/EasyApiPlatformBundle.php
+              - %currentWorkingDirectory%/packages/EasyApiPlatform/tests/Unit/bundle/EasyApiPlatformBundleTest.php
+          reportUnmatched: false
+
         # ---- EasyApiToken ----
         # Supports phpseclib 3.x and 4.x, only one of them is installed at a time
         - message: '#Instantiated class phpseclib[34]\\Math\\BigInteger not found#'
