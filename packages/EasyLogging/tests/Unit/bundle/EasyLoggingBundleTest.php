@@ -26,6 +26,7 @@ use Monolog\Logger;
 use Monolog\LogRecord;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Log\LoggerInterface;
+use Symfony\Bundle\MonologBundle\DependencyInjection\MonologExtension;
 use Symfony\Bundle\MonologBundle\MonologBundle;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -33,6 +34,7 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Exception\LogicException;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
+use Symfony\Component\DependencyInjection\ParameterBag\EnvPlaceholderParameterBag;
 
 final class EasyLoggingBundleTest extends AbstractUnitTestCase
 {
@@ -116,6 +118,10 @@ final class EasyLoggingBundleTest extends AbstractUnitTestCase
         ];
         yield 'Enabled env placeholder with false value' => [
             'fixtures' => ['bugsnag_handler_enabled_env_false.php'],
+            'expectedChannel' => self::isEnabledEnvResolvedAtCompileTime() ? null : 'app',
+        ];
+        yield 'Parameter with enabled env placeholder with false value' => [
+            'fixtures' => ['bugsnag_handler_parameter_enabled_env_false.php'],
             'expectedChannel' => self::isEnabledEnvResolvedAtCompileTime() ? null : 'app',
         ];
         yield 'Enabled env placeholder with true value' => [
@@ -495,30 +501,37 @@ final class EasyLoggingBundleTest extends AbstractUnitTestCase
         );
     }
 
+    public function testPrependExtensionDoesNotAddEnvPlaceholdersToContainer(): void
+    {
+        $builder = self::prependExtension(
+            [
+                'bugsnag_handler' => [
+                    'enabled' => '%env(bool:EASY_LOGGING_BUGSNAG_HANDLER_ENABLED)%',
+                ],
+            ],
+            [
+                'handlers' => [
+                    'app_handler' => [
+                        'id' => '%env(EASY_LOGGING_HANDLER_ID)%',
+                        'type' => '%env(EASY_LOGGING_HANDLER_TYPE)%',
+                    ],
+                ],
+            ]
+        );
+
+        $parameterBag = $builder->getParameterBag();
+        self::assertInstanceOf(EnvPlaceholderParameterBag::class, $parameterBag);
+        self::assertSame([], $parameterBag->getEnvPlaceholders());
+    }
+
     #[DataProvider('provideUnresolvableEnabledEnvData')]
     public function testPrependExtensionKeepsBugsnagHandlerEnabledWhenEnvCannotBeResolved(string $enabled): void
     {
-        $builder = new ContainerBuilder();
-        $builder->setParameter('env(EASY_LOGGING_BUGSNAG_HANDLER_INVALID)', 'invalid');
-        $bundle = new EasyLoggingBundle();
-        /** @var \Symfony\Component\DependencyInjection\Extension\ExtensionInterface $extension */
-        $extension = $bundle->getContainerExtension();
-        $builder->registerExtension($extension);
-        $builder->loadFromExtension('easy_logging', [
+        $builder = self::prependExtension([
             'bugsnag_handler' => [
                 'enabled' => $enabled,
             ],
         ]);
-        $instanceof = [];
-        $containerConfigurator = new ContainerConfigurator(
-            $builder,
-            new PhpFileLoader($builder, new FileLocator()),
-            $instanceof,
-            __DIR__,
-            __FILE__
-        );
-
-        $bundle->prependExtension($containerConfigurator, $builder);
 
         self::assertSame(
             [
@@ -605,6 +618,36 @@ final class EasyLoggingBundleTest extends AbstractUnitTestCase
     private static function isEnabledEnvResolvedAtCompileTime(): bool
     {
         return \method_exists(ContainerBuilder::class, 'setExtensionConfig');
+    }
+
+    private static function prependExtension(array $easyLoggingConfig, ?array $monologConfig = null): ContainerBuilder
+    {
+        $builder = new ContainerBuilder();
+        $builder->setParameter('env(EASY_LOGGING_BUGSNAG_HANDLER_ENABLED)', 'true');
+        $builder->setParameter('env(EASY_LOGGING_BUGSNAG_HANDLER_INVALID)', 'invalid');
+        $bundle = new EasyLoggingBundle();
+        /** @var \Symfony\Component\DependencyInjection\Extension\ExtensionInterface $extension */
+        $extension = $bundle->getContainerExtension();
+        $builder->registerExtension($extension);
+        $builder->registerExtension(new MonologExtension());
+        $builder->loadFromExtension('easy_logging', $easyLoggingConfig);
+
+        if ($monologConfig !== null) {
+            $builder->loadFromExtension('monolog', $monologConfig);
+        }
+
+        $instanceof = [];
+        $containerConfigurator = new ContainerConfigurator(
+            $builder,
+            new PhpFileLoader($builder, new FileLocator()),
+            $instanceof,
+            __DIR__,
+            __FILE__
+        );
+
+        $bundle->prependExtension($containerConfigurator, $builder);
+
+        return $builder;
     }
 
     /**
