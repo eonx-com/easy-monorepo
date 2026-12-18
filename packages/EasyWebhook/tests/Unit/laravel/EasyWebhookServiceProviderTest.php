@@ -39,6 +39,15 @@ final class EasyWebhookServiceProviderTest extends AbstractLaravelTestCase
         ];
     }
 
+    public function testConfigDefaultSignerIsHmacSha256(): void
+    {
+        $this->getApplication();
+
+        $result = \config('easy-webhook.signature.signer');
+
+        self::assertSame(HmacSha256WebhookSigner::class, $result);
+    }
+
     public function testDefaultSignatureSecretIsAcceptedWhenSignatureIsDisabled(): void
     {
         $app = $this->getApplication();
@@ -84,15 +93,14 @@ final class EasyWebhookServiceProviderTest extends AbstractLaravelTestCase
             Rs256WebhookSigner::class,
             HmacSha256WebhookSigner::class
         ));
+
         $app = $this->getApplication(null, [
             'easy-webhook.signature.enabled' => true,
             'easy-webhook.signature.secret' => 'own-secret',
             'easy-webhook.signature.signer' => Rs256WebhookSigner::class,
         ]);
 
-        $result = $app->make(WebhookSignerInterface::class);
-
-        self::assertInstanceOf(Rs256WebhookSigner::class, $result);
+        self::assertInstanceOf(Rs256WebhookSigner::class, $app->make(WebhookSignerInterface::class));
     }
 
     public function testNullSignatureSecretIsAcceptedWhenSignatureIsEnabled(): void
