@@ -5,8 +5,12 @@ namespace EonX\EasyDoctrine\Tests\Unit\Common\Listener;
 
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Tools\Event\GenerateSchemaEventArgs;
 use Doctrine\ORM\Tools\SchemaTool;
+use Doctrine\ORM\Tools\ToolEvents;
 use Doctrine\Persistence\ManagerRegistry;
+use EonX\EasyDoctrine\Common\Listener\OrmSessionHandlerSchemaListener;
+use EonX\EasyDoctrine\Tests\Fixture\App\Entity\Tag;
 use EonX\EasyDoctrine\Tests\Unit\AbstractUnitTestCase;
 use PDO;
 use Symfony\Component\HttpFoundation\Session\Storage\Handler\PdoSessionHandler;
@@ -45,6 +49,63 @@ final class OrmSessionHandlerSchemaListenerTest extends AbstractUnitTestCase
             $platform->getCreateTableSQL($expectedSchema->getTable(self::SESSION_TABLE)),
             $platform->getCreateTableSQL($schema->getTable(self::SESSION_TABLE))
         );
+    }
+
+    public function testItAddsSessionTableWhenAnotherListenerRemovesEntityTable(): void
+    {
+        self::bootKernel(['environment' => self::ENVIRONMENT]);
+        $entityManager = self::getEntityManager();
+        $eventManager = $entityManager->getEventManager();
+        /** @var \EonX\EasyDoctrine\Common\Listener\OrmSessionHandlerSchemaListener $listener */
+        $listener = self::getService(OrmSessionHandlerSchemaListener::class);
+        $eventManager->getListeners(ToolEvents::postGenerateSchema);
+        $eventManager->removeEventListener([ToolEvents::postGenerateSchema], $listener);
+        $eventManager->addEventListener([ToolEvents::postGenerateSchema], new class {
+            public function postGenerateSchema(GenerateSchemaEventArgs $event): void
+            {
+                $schema = $event->getSchema();
+
+                // @todo Use the schema editor unconditionally when doctrine/orm < 3.6.8 and doctrine/dbal < 4.5 support is dropped
+                if (\method_exists($schema, 'edit') && \method_exists($event, 'setSchema')) {
+                    $event->setSchema($schema->edit()
+                        ->dropTable($schema->getTable('tag')->getObjectName())
+                        ->create());
+
+                    return;
+                }
+
+                $schema->dropTable('tag');
+            }
+        });
+        $eventManager->addEventListener([ToolEvents::postGenerateSchema], $listener);
+
+        $schema = self::getSchemaFromMetadata($entityManager);
+
+        self::assertFalse($schema->hasTable('tag'));
+        self::assertTrue($schema->hasTable(self::SESSION_TABLE));
+    }
+
+    public function testItAddsSessionTableWhenSchemaHasSingleTableInheritance(): void
+    {
+        self::bootKernel(['environment' => self::ENVIRONMENT]);
+
+        $schema = self::getSchemaFromMetadata(self::getEntityManager());
+
+        self::assertTrue($schema->hasTable('vehicle'));
+        self::assertTrue($schema->hasTable(self::SESSION_TABLE));
+    }
+
+    public function testItAddsSessionTableWhenSchemaIgnoresSomeEntities(): void
+    {
+        self::bootKernel(['environment' => self::ENVIRONMENT]);
+        $entityManager = self::getEntityManager();
+        $entityManager->getConfiguration()
+            ->setSchemaIgnoreClasses([Tag::class]);
+
+        $schema = self::getSchemaFromMetadata($entityManager);
+
+        self::assertFalse($schema->hasTable('tag'));
+        self::assertTrue($schema->hasTable(self::SESSION_TABLE));
     }
 
     public function testItAddsSessionTableWithoutWritingToDatabaseWhenSessionHandlerUsesSameConnection(): void
@@ -147,7 +208,7 @@ final class OrmSessionHandlerSchemaListenerTest extends AbstractUnitTestCase
         );
     }
 
-    public function testItDoesNotWriteToOtherDatabaseWhenSchemaFilterExcludesSessionTable(): void
+    public function testItDoesNotWriteToAnotherDatabaseWhenSchemaFilterExcludesSessionTable(): void
     {
         self::bootKernel(['environment' => 'orm_session_handler_schema_filter']);
         /** @var \Doctrine\Persistence\ManagerRegistry $managerRegistry */

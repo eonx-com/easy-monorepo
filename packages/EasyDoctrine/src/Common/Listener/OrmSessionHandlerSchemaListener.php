@@ -6,6 +6,7 @@ namespace EonX\EasyDoctrine\Common\Listener;
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\ORM\Tools\Event\GenerateSchemaEventArgs;
+use Doctrine\ORM\Tools\Event\GenerateSchemaTableEventArgs;
 use Doctrine\ORM\Tools\ToolEvents;
 use Doctrine\Persistence\Mapping\MappingException;
 use EonX\EasyDoctrine\SessionHandler\OrmSessionHandler;
@@ -13,8 +14,14 @@ use SessionHandlerInterface;
 use Symfony\Bridge\Doctrine\SchemaListener\AbstractSchemaListener;
 
 #[AsDoctrineListener(event: ToolEvents::postGenerateSchema)]
+#[AsDoctrineListener(event: ToolEvents::postGenerateSchemaTable)]
 final class OrmSessionHandlerSchemaListener extends AbstractSchemaListener
 {
+    /**
+     * @var array<string, true>
+     */
+    private array $generatedClassNames = [];
+
     private readonly ?OrmSessionHandler $sessionHandler;
 
     public function __construct(?SessionHandlerInterface $sessionHandler = null)
@@ -24,7 +31,10 @@ final class OrmSessionHandlerSchemaListener extends AbstractSchemaListener
 
     public function postGenerateSchema(GenerateSchemaEventArgs $event): void
     {
-        if ($this->sessionHandler === null || $this->isSchemaOfSomeEntitiesOnly($event)) {
+        $generatedClassNames = $this->generatedClassNames;
+        $this->generatedClassNames = [];
+
+        if ($this->sessionHandler === null || $this->isSchemaOfSomeEntitiesOnly($event, $generatedClassNames)) {
             return;
         }
 
@@ -54,7 +64,17 @@ final class OrmSessionHandlerSchemaListener extends AbstractSchemaListener
         }
     }
 
-    private function isSchemaOfSomeEntitiesOnly(GenerateSchemaEventArgs $event): bool
+    public function postGenerateSchemaTable(GenerateSchemaTableEventArgs $event): void
+    {
+        if ($this->sessionHandler !== null) {
+            $this->generatedClassNames[$event->getClassMetadata()->name] = true;
+        }
+    }
+
+    /**
+     * @param array<string, true> $generatedClassNames
+     */
+    private function isSchemaOfSomeEntitiesOnly(GenerateSchemaEventArgs $event, array $generatedClassNames): bool
     {
         $entityManager = $event->getEntityManager();
 
@@ -65,23 +85,20 @@ final class OrmSessionHandlerSchemaListener extends AbstractSchemaListener
             return false;
         }
 
-        $configuration = $entityManager->getConfiguration();
-        $ignoredClasses = $configuration->getSchemaIgnoreClasses();
-        $quoteStrategy = $configuration->getQuoteStrategy();
-        $platform = $entityManager->getConnection()
-            ->getDatabasePlatform();
-        $schema = $event->getSchema();
+        $ignoredClasses = $entityManager->getConfiguration()
+            ->getSchemaIgnoreClasses();
 
         foreach ($classes as $class) {
             if (
                 $class->isMappedSuperclass
                 || $class->isEmbeddedClass
+                || ($class->isInheritanceTypeSingleTable() && $class->name !== $class->rootEntityName)
                 || \in_array($class->name, $ignoredClasses, true)
             ) {
                 continue;
             }
 
-            if ($schema->hasTable($quoteStrategy->getTableName($class, $platform)) === false) {
+            if (isset($generatedClassNames[$class->name]) === false) {
                 return true;
             }
         }

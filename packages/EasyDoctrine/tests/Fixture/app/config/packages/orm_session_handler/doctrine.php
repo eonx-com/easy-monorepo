@@ -15,6 +15,16 @@ return App::config([
         ],
         'orm' => [
             'entity_managers' => [
+                'default' => [
+                    'mappings' => [
+                        'AppInheritanceEntity' => [
+                            'dir' => param('kernel.project_dir') . '/src/Inheritance/Entity',
+                            'is_bundle' => false,
+                            'prefix' => 'EonX\EasyDoctrine\Tests\Fixture\App\Inheritance\Entity',
+                            'type' => 'attribute',
+                        ],
+                    ],
+                ],
                 'other' => [
                     'connection' => 'other',
                 ],
