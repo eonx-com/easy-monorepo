@@ -131,6 +131,48 @@ final class NumberTest extends TestCase
     }
 
     /**
+     * @see testMathOperationSucceedsWithFractionBeyondScale
+     */
+    public static function provideFractionBeyondScaleData(): iterable
+    {
+        yield 'Add' => [
+            'function' => 'add',
+            'value' => '1',
+            'operand' => '5e-101',
+            'precision' => 100,
+            'expectedResult' => '1.' . \str_repeat('0', 99) . '1',
+        ];
+        yield 'Subtract' => [
+            'function' => 'subtract',
+            'value' => '1',
+            'operand' => '5e-101',
+            'precision' => 100,
+            'expectedResult' => '1.' . \str_repeat('0', 100),
+        ];
+        yield 'Multiply' => [
+            'function' => 'multiply',
+            'value' => '1e-50',
+            'operand' => '5e-51',
+            'precision' => 100,
+            'expectedResult' => '0.' . \str_repeat('0', 99) . '1',
+        ];
+        yield 'Divide to a non-terminating quotient' => [
+            'function' => 'divide',
+            'value' => '1',
+            'operand' => '3',
+            'precision' => 100,
+            'expectedResult' => '0.' . \str_repeat('3', 100),
+        ];
+        yield 'Divide to an exact half beyond the scale' => [
+            'function' => 'divide',
+            'value' => '1e-100',
+            'operand' => '2',
+            'precision' => 100,
+            'expectedResult' => '0.' . \str_repeat('0', 99) . '1',
+        ];
+    }
+
+    /**
      * @see testMathOperationSucceeds
      */
     public static function provideFunctionData(): iterable
@@ -732,6 +774,18 @@ final class NumberTest extends TestCase
         ];
     }
 
+    public function testCompareSucceedsWithFractionBeyondScale(): void
+    {
+        $number = new Number('1');
+        $numberWithFractionBeyondScale = new Number('1.' . \str_repeat('0', 99) . '1');
+
+        $lessResult = $number->compare($numberWithFractionBeyondScale);
+        $greaterResult = $numberWithFractionBeyondScale->compare($number);
+
+        self::assertSame(-1, $lessResult);
+        self::assertSame(1, $greaterResult);
+    }
+
     public function testConstructorCopiesRoundedValueOfNumber(): void
     {
         $source = new Number('1.5e3', 3);
@@ -792,6 +846,21 @@ final class NumberTest extends TestCase
         string $function,
         string $value,
         string|float|Number $operand,
+        int $precision,
+        string $expectedResult,
+    ): void {
+        $number = new Number($value, $precision);
+
+        $result = $number->{$function}($operand);
+
+        self::assertSame($expectedResult, (string) $result);
+    }
+
+    #[DataProvider('provideFractionBeyondScaleData')]
+    public function testMathOperationSucceedsWithFractionBeyondScale(
+        string $function,
+        string $value,
+        string $operand,
         int $precision,
         string $expectedResult,
     ): void {

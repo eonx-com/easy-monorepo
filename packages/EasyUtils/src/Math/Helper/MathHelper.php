@@ -63,7 +63,7 @@ final readonly class MathHelper implements MathHelperInterface
 
     public function add(string $augend, string $addend, ?int $precision = null, ?int $mode = null): string
     {
-        $sum = \bcadd(
+        $sum = BcMathHelper::add(
             NumericStringHelper::normalize($augend),
             NumericStringHelper::normalize($addend),
             $this->scale
@@ -74,7 +74,7 @@ final readonly class MathHelper implements MathHelperInterface
 
     public function comp(string $leftOperand, string $rightOperand): int
     {
-        return \bccomp(
+        return BcMathHelper::comp(
             NumericStringHelper::normalize($leftOperand),
             NumericStringHelper::normalize($rightOperand),
             $this->scale
@@ -89,10 +89,11 @@ final readonly class MathHelper implements MathHelperInterface
     public function divide(string $dividend, string $divisor, ?int $precision = null, ?int $mode = null): string
     {
         try {
-            $value = \bcdiv(
+            $value = BcMathHelper::divide(
                 NumericStringHelper::normalize($dividend),
                 NumericStringHelper::normalize($divisor),
-                $this->scale
+                $this->scale,
+                $precision ?? $this->roundPrecision
             );
         } catch (DivisionByZeroError $exception) {
             throw new InvalidDivisionByZeroException('Division by 0 is invalid', 0, $exception);
@@ -107,7 +108,7 @@ final readonly class MathHelper implements MathHelperInterface
         ?int $precision = null,
         ?int $mode = null,
     ): string {
-        $product = \bcmul(
+        $product = BcMathHelper::multiply(
             NumericStringHelper::normalize($multiplicand),
             NumericStringHelper::normalize($multiplier),
             $this->scale
@@ -135,7 +136,7 @@ final readonly class MathHelper implements MathHelperInterface
 
     public function sub(string $minuend, string $subtrahend, ?int $precision = null, ?int $mode = null): string
     {
-        $difference = \bcsub(
+        $difference = BcMathHelper::sub(
             NumericStringHelper::normalize($minuend),
             NumericStringHelper::normalize($subtrahend),
             $this->scale

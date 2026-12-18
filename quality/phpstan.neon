@@ -198,7 +198,7 @@ parameters:
         - message: '#Method EonX\\EasyUtils\\Common\\Helper\\EnvVarSubstitutionHelper\:\:resolveEnvVarValue\(\) should return string but returns mixed#'
           path : %currentWorkingDirectory%/packages/EasyUtils/src/Common/Helper/EnvVarSubstitutionHelper.php
 
-        - message: '#Parameter \#\d \$.* of function bc.* expects numeric\-string, .*string given#'
+        - message: '#Parameter \#\d \$.* of (function bc.*|static method EonX\\EasyUtils\\Math\\Helper\\BcMathHelper\:\:.*\(\)) expects numeric\-string, .*string given#'
           path : %currentWorkingDirectory%/packages/EasyUtils/src/Math/ValueObject/Number.php
 
         # ---- EasyWebhook ----
