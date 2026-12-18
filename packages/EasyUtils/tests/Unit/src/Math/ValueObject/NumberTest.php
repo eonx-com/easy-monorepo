@@ -397,12 +397,19 @@ final class NumberTest extends TestCase
      */
     public static function provideHalfAwayFromZeroRoundingData(): iterable
     {
-        yield 'Divide with digits beyond precision' => [
+        yield 'Divide with last digit 5 at scale' => [
             'function' => 'divide',
             'value' => '2',
             'operand' => '7',
             'precision' => 2,
             'expectedResult' => '0.29',
+        ];
+        yield 'Divide to exact half at precision 2' => [
+            'function' => 'divide',
+            'value' => '1',
+            'operand' => '8',
+            'precision' => 2,
+            'expectedResult' => '0.13',
         ];
         yield 'Divide to exact half' => [
             'function' => 'divide',

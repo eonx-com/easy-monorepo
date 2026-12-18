@@ -42,16 +42,16 @@ final class MathHelperTest extends AbstractMathHelperTestCase
             'value' => '1e1001',
             'precision' => null,
         ];
-        yield 'Exponent below the limit that matters at the precision' => [
+        yield 'Negative exponent above the limit that matters at the precision' => [
             'value' => '1e-1001',
             'precision' => 1001,
         ];
     }
 
     /**
-     * @see testRoundSucceedsWithExponentBelowLimit
+     * @see testRoundSucceedsWithNegativeExponentAboveLimit
      */
-    public static function provideRoundWithExponentBelowLimitData(): iterable
+    public static function provideRoundWithNegativeExponentAboveLimitData(): iterable
     {
         yield 'Half to even' => [
             'value' => '1e-1001',
@@ -193,8 +193,8 @@ final class MathHelperTest extends AbstractMathHelperTestCase
     /**
      * @param numeric-string $value
      */
-    #[DataProvider('provideRoundWithExponentBelowLimitData')]
-    public function testRoundSucceedsWithExponentBelowLimit(
+    #[DataProvider('provideRoundWithNegativeExponentAboveLimitData')]
+    public function testRoundSucceedsWithNegativeExponentAboveLimit(
         string $value,
         int $precision,
         int $mode,
