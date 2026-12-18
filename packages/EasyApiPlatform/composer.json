@@ -62,8 +62,7 @@
             "EonX\\EasyApiPlatform\\Tests\\": "tests",
             "EonX\\EasyApiPlatform\\Tests\\Application\\": "tests/Application/src",
             "EonX\\EasyApiPlatform\\Tests\\Fixture\\App\\": "tests/Fixture/app/src",
-            "EonX\\EasyApiPlatform\\Tests\\Unit\\": "tests/Unit/src",
-            "EonX\\EasyApiPlatform\\Tests\\Unit\\Bundle\\": "tests/Unit/bundle"
+            "EonX\\EasyApiPlatform\\Tests\\Unit\\": "tests/Unit/src"
         }
     },
     "suggest": {
