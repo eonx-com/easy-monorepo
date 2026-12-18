@@ -8,9 +8,57 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Throwable;
 use UnexpectedValueException;
+use ValueError;
 
 final class NumberTest extends TestCase
 {
+    /**
+     * @see testMathOperationThrowsExceptionWithDegenerateOperand
+     */
+    public static function provideDegenerateOperandData(): iterable
+    {
+        yield 'Add spaces' => [
+            'function' => 'add',
+            'operand' => '  ',
+        ];
+        yield 'Subtract tab and new line' => [
+            'function' => 'subtract',
+            'operand' => "\t\n",
+        ];
+        yield 'Multiply by spaces' => [
+            'function' => 'multiply',
+            'operand' => '  ',
+        ];
+        yield 'Divide by spaces' => [
+            'function' => 'divide',
+            'operand' => '  ',
+        ];
+        yield 'Compare with spaces' => [
+            'function' => 'compare',
+            'operand' => '  ',
+        ];
+        yield 'Multiply by sign with spaces' => [
+            'function' => 'multiply',
+            'operand' => ' -',
+        ];
+        yield 'Add plus sign with spaces' => [
+            'function' => 'add',
+            'operand' => ' + ',
+        ];
+        yield 'Divide by sign with spaces' => [
+            'function' => 'divide',
+            'operand' => '- ',
+        ];
+        yield 'Compare with decimal point and whitespace' => [
+            'function' => 'compare',
+            'operand' => "\t.\n",
+        ];
+        yield 'Subtract null byte with space' => [
+            'function' => 'subtract',
+            'operand' => " \0",
+        ];
+    }
+
     /**
      * @see testMathOperationSucceedsWithExponentNotation
      */
@@ -459,6 +507,15 @@ final class NumberTest extends TestCase
         yield [
             'value' => 'some-string',
         ];
+        yield [
+            'value' => '  ',
+        ];
+        yield [
+            'value' => ' -',
+        ];
+        yield [
+            'value' => '5s',
+        ];
     }
 
     /**
@@ -504,6 +561,34 @@ final class NumberTest extends TestCase
         yield [
             'values' => [],
             'expectedValue' => null,
+        ];
+    }
+
+    /**
+     * @see testMathOperationSucceedsWithNegativePrecision
+     */
+    public static function provideNegativePrecisionData(): iterable
+    {
+        yield 'Round to tens' => [
+            'function' => 'add',
+            'value' => '15',
+            'operand' => '0',
+            'precision' => -1,
+            'expectedResult' => '20',
+        ];
+        yield 'Round to hundreds' => [
+            'function' => 'add',
+            'value' => '40',
+            'operand' => '10',
+            'precision' => -2,
+            'expectedResult' => '100',
+        ];
+        yield 'Round below half to zero' => [
+            'function' => 'multiply',
+            'value' => '12',
+            'operand' => '1',
+            'precision' => -2,
+            'expectedResult' => '0',
         ];
     }
 
@@ -754,6 +839,14 @@ final class NumberTest extends TestCase
         self::assertInstanceOf(UnexpectedValueException::class, $exception);
     }
 
+    public function testConstructorThrowsExceptionWithOriginalValueInMessage(): void
+    {
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage("Value must be a number but ' -' is given.");
+
+        new Number(' -');
+    }
+
     public function testGetRawValueReturnsValueInExponentNotationUnchanged(): void
     {
         $number = new Number('1e3');
@@ -817,6 +910,21 @@ final class NumberTest extends TestCase
         self::assertSame($expectedResult, (string) $result);
     }
 
+    #[DataProvider('provideNegativePrecisionData')]
+    public function testMathOperationSucceedsWithNegativePrecision(
+        string $function,
+        string $value,
+        string $operand,
+        int $precision,
+        string $expectedResult,
+    ): void {
+        $number = new Number($value, $precision);
+
+        $result = $number->{$function}($operand);
+
+        self::assertSame($expectedResult, (string) $result);
+    }
+
     #[DataProvider('provideWhitespaceData')]
     public function testMathOperationSucceedsWithWhitespace(
         string $function,
@@ -830,6 +938,16 @@ final class NumberTest extends TestCase
         $result = $number->{$function}($operand);
 
         self::assertSame($expectedResult, (string) $result);
+    }
+
+    #[DataProvider('provideDegenerateOperandData')]
+    public function testMathOperationThrowsExceptionWithDegenerateOperand(string $function, string $operand): void
+    {
+        $number = new Number(50);
+
+        $this->expectException(ValueError::class);
+
+        $number->{$function}($operand);
     }
 
     /**
@@ -884,6 +1002,15 @@ final class NumberTest extends TestCase
         self::assertSame('10000000000000000000000', (string) $result);
     }
 
+    public function testToStringSucceedsWithCanonicalValue(): void
+    {
+        $number = new Number('.5', 2);
+
+        $result = (string) $number;
+
+        self::assertSame('0.50', $result);
+    }
+
     public function testToStringSucceedsWithMultipleOperations(): void
     {
         $integer1 = new Number(10);
@@ -891,6 +1018,15 @@ final class NumberTest extends TestCase
         $integer3 = $integer2->multiply(3);
 
         self::assertSame('9', (string) $integer3);
+    }
+
+    public function testToStringSucceedsWithNegativePrecision(): void
+    {
+        $number = new Number('15', -1);
+
+        $result = (string) $number;
+
+        self::assertSame('20', $result);
     }
 
     public function testToStringSucceedsWithWhitespace(): void

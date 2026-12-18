@@ -11,6 +11,8 @@ use ValueError;
 
 final readonly class MathHelper implements MathHelperInterface
 {
+    private const int PRECISION_LIMIT = 1_000_000;
+
     private const string ROUND_DECIMAL_SEPARATOR = '.';
 
     private const int ROUND_MODE = \PHP_ROUND_HALF_EVEN;
@@ -119,7 +121,15 @@ final readonly class MathHelper implements MathHelperInterface
     public function round(string $value, ?int $precision = null, ?int $mode = null): string
     {
         $precision ??= $this->roundPrecision;
-        $value = \trim($value, NumericStringHelper::WHITESPACE_CHARACTERS);
+
+        if (\abs($precision) > self::PRECISION_LIMIT) {
+            throw new ValueError(\sprintf(
+                'Precision must be between -%d and %d, %d given.',
+                self::PRECISION_LIMIT,
+                self::PRECISION_LIMIT,
+                $precision
+            ));
+        }
 
         $rounded = \bcround(
             NumericStringHelper::normalizeForRounding($value, $precision),

@@ -21,10 +21,11 @@ final readonly class Number implements Stringable
     public function __construct(int|string|self $value, ?int $precision = null)
     {
         if (\is_string($value)) {
+            if (\is_numeric($value) === false) {
+                throw new UnexpectedValueException("Value must be a number but '{$value}' is given.");
+            }
+
             $value = \trim($value, NumericStringHelper::WHITESPACE_CHARACTERS);
-        }
-        if ($value instanceof self === false && \is_numeric($value) === false) {
-            throw new UnexpectedValueException("Value must be a number but '{$value}' is given.");
         }
         $this->value = (string) $value;
         $this->precision = $precision ?? self::DEFAULT_PRECISION;
@@ -193,7 +194,7 @@ final readonly class Number implements Stringable
     {
         return $operand instanceof self
             ? $operand->getNormalizedValue()
-            : NumericStringHelper::normalize(\trim((string) $operand, NumericStringHelper::WHITESPACE_CHARACTERS));
+            : NumericStringHelper::normalize((string) $operand);
     }
 
     private function getNormalizedValue(): string

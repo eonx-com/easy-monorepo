@@ -26,6 +26,25 @@ final class MathHelperTest extends AbstractMathHelperTestCase
     }
 
     /**
+     * @see testRoundThrowsExceptionWithInvalidPrecision
+     */
+    public static function provideInvalidRoundPrecisionData(): iterable
+    {
+        yield 'Below the limit' => [
+            'precision' => -1000001,
+            'expectedMessage' => 'Precision must be between -1000000 and 1000000, -1000001 given.',
+        ];
+        yield 'Above the limit' => [
+            'precision' => 1000001,
+            'expectedMessage' => 'Precision must be between -1000000 and 1000000, 1000001 given.',
+        ];
+        yield 'Smallest integer' => [
+            'precision' => \PHP_INT_MIN,
+            'expectedMessage' => 'Precision must be between -1000000 and 1000000, ' . \PHP_INT_MIN . ' given.',
+        ];
+    }
+
+    /**
      * @see testRoundThrowsExceptionWithInvalidValue
      */
     public static function provideInvalidRoundValueData(): iterable
@@ -36,6 +55,18 @@ final class MathHelperTest extends AbstractMathHelperTestCase
         ];
         yield 'Whitespace inside the number' => [
             'value' => '1 2',
+            'precision' => null,
+        ];
+        yield 'Whitespace only' => [
+            'value' => '   ',
+            'precision' => null,
+        ];
+        yield 'Sign with whitespace' => [
+            'value' => ' -',
+            'precision' => null,
+        ];
+        yield 'Positive exponent with more digits than an integer holds' => [
+            'value' => '1e' . \str_repeat('9', 309),
             'precision' => null,
         ];
         yield 'Exponent above the limit' => [
@@ -53,9 +84,9 @@ final class MathHelperTest extends AbstractMathHelperTestCase
     }
 
     /**
-     * @see testRoundSucceedsWithNegativeExponentAboveLimit
+     * @see testRoundSucceedsWithExponentAboveLimit
      */
-    public static function provideRoundWithNegativeExponentAboveLimitData(): iterable
+    public static function provideRoundWithExponentAboveLimitData(): iterable
     {
         yield 'Half to even' => [
             'value' => '1e-1001',
@@ -165,6 +196,36 @@ final class MathHelperTest extends AbstractMathHelperTestCase
             'mode' => \PHP_ROUND_HALF_EVEN,
             'expected' => '-0.' . \str_repeat('0', 999) . '1',
         ];
+        yield 'Half to even with large negative precision' => [
+            'value' => '1e-1001',
+            'precision' => -1000000,
+            'mode' => \PHP_ROUND_HALF_EVEN,
+            'expected' => '0',
+        ];
+        yield 'Half to even with negative exponent of more digits than an integer holds' => [
+            'value' => '1e-' . \str_repeat('9', 309),
+            'precision' => 2,
+            'mode' => \PHP_ROUND_HALF_EVEN,
+            'expected' => '0.00',
+        ];
+        yield 'Ceiling of negative value with negative exponent of more digits than an integer holds' => [
+            'value' => '-7.5e-' . \str_repeat('9', 400),
+            'precision' => 2,
+            'mode' => 5,
+            'expected' => '0.00',
+        ];
+        yield 'Half to even with value in whitespace' => [
+            'value' => " 1e-1001\n",
+            'precision' => 2,
+            'mode' => \PHP_ROUND_HALF_EVEN,
+            'expected' => '0.00',
+        ];
+        yield 'Half to even of zero with positive exponent above the limit' => [
+            'value' => '0e1001',
+            'precision' => 2,
+            'mode' => \PHP_ROUND_HALF_EVEN,
+            'expected' => '0.00',
+        ];
         yield 'Ceiling of zero' => [
             'value' => '0.0e-2000',
             'precision' => 2,
@@ -251,6 +312,36 @@ final class MathHelperTest extends AbstractMathHelperTestCase
         $math->abs($value);
     }
 
+    public function testAddSucceedsWithWhitespaceAroundOperands(): void
+    {
+        $math = new MathHelper();
+
+        $actual = $math->add(" 1\n", "\t0.5 ", 1);
+
+        self::assertSame('1.5', $actual);
+    }
+
+    public function testAddThrowsExceptionWithWhitespaceOnlyOperand(): void
+    {
+        $math = new MathHelper();
+
+        $this->expectException(ValueError::class);
+
+        /** @phpstan-ignore argument.type */
+        $math->add('1', '  ');
+    }
+
+    public function testCompareThatSucceedsWithWhitespaceAroundOperands(): void
+    {
+        $math = new MathHelper();
+
+        $comparison = $math->compareThat(' 1.0');
+
+        $actual = $comparison->equalTo("1\n");
+
+        self::assertTrue($actual);
+    }
+
     public function testDivideThrowsExceptionWithZeroInExponentNotation(): void
     {
         $math = new MathHelper();
@@ -263,8 +354,8 @@ final class MathHelperTest extends AbstractMathHelperTestCase
     /**
      * @param numeric-string $value
      */
-    #[DataProvider('provideRoundWithNegativeExponentAboveLimitData')]
-    public function testRoundSucceedsWithNegativeExponentAboveLimit(
+    #[DataProvider('provideRoundWithExponentAboveLimitData')]
+    public function testRoundSucceedsWithExponentAboveLimit(
         string $value,
         int $precision,
         int $mode,
@@ -293,6 +384,26 @@ final class MathHelperTest extends AbstractMathHelperTestCase
         $actual = $math->round($value, $precision);
 
         self::assertSame($expected, $actual);
+    }
+
+    public function testRoundSucceedsWithZeroPaddedExponent(): void
+    {
+        $math = new MathHelper();
+
+        $actual = $math->round('1e-00000000001', 1);
+
+        self::assertSame('0.1', $actual);
+    }
+
+    #[DataProvider('provideInvalidRoundPrecisionData')]
+    public function testRoundThrowsExceptionWithInvalidPrecision(int $precision, string $expectedMessage): void
+    {
+        $math = new MathHelper();
+
+        $this->expectException(ValueError::class);
+        $this->expectExceptionMessage($expectedMessage);
+
+        $math->round('1', $precision);
     }
 
     #[DataProvider('provideInvalidRoundValueData')]

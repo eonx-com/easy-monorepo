@@ -7,15 +7,23 @@ final class NumericStringHelper
 {
     public const string WHITESPACE_CHARACTERS = " \t\n\r\v\f";
 
+    private const int EXPONENT_DIGIT_LIMIT = 9;
+
     private const int EXPONENT_LIMIT = 1000;
 
-    private const string EXPONENT_NOTATION_PATTERN = '/^([+-]?(?:\d+\.?\d*|\.\d+))[eE]([+-]?\d+)\z/';
+    private const string EXPONENT_NOTATION_PATTERN = '/^([+-]?+(?:\d++\.?+\d*+|\.\d++))[eE]([+-]?+\d++)\z/';
+
+    private const int EXPONENT_OVERFLOW = 1_000_000_000;
 
     /**
      * @return ($value is numeric-string ? numeric-string : string)
      */
     public static function normalize(string $value): string
     {
+        if (\is_numeric($value)) {
+            $value = \trim($value, self::WHITESPACE_CHARACTERS);
+        }
+
         if (\strpbrk($value, 'eE') === false) {
             return $value;
         }
@@ -25,10 +33,14 @@ final class NumericStringHelper
         }
 
         $mantissa = $matches[1];
-        $exponent = (int) $matches[2];
+        $exponent = self::parseExponent($matches[2]);
 
-        if (\is_numeric($mantissa) === false || \abs($exponent) > self::EXPONENT_LIMIT) {
+        if (\is_numeric($mantissa) === false) {
             return $value;
+        }
+
+        if (\abs($exponent) > self::EXPONENT_LIMIT) {
+            return \trim(\ltrim($mantissa, '+-'), '0.') === '' ? '0' : $value;
         }
 
         $decimalPointPosition = \strpos($mantissa, '.');
@@ -47,14 +59,22 @@ final class NumericStringHelper
      */
     public static function normalizeForRounding(string $value, int $precision): string
     {
+        if (\is_numeric($value)) {
+            $value = \trim($value, self::WHITESPACE_CHARACTERS);
+        }
+
         $normalized = self::normalize($value);
 
-        if ($normalized !== $value || \preg_match(self::EXPONENT_NOTATION_PATTERN, $value, $matches) !== 1) {
+        if (
+            $normalized !== $value
+            || \strpbrk($value, 'eE') === false
+            || \preg_match(self::EXPONENT_NOTATION_PATTERN, $value, $matches) !== 1
+        ) {
             return $normalized;
         }
 
         $mantissa = $matches[1];
-        $exponent = (int) $matches[2];
+        $exponent = self::parseExponent($matches[2]);
 
         if ($exponent >= 0) {
             return $normalized;
@@ -62,10 +82,6 @@ final class NumericStringHelper
 
         $isNegative = \str_starts_with($mantissa, '-');
         $unsignedMantissa = \ltrim($mantissa, '+-');
-
-        if (\trim($unsignedMantissa, '0.') === '') {
-            return '0';
-        }
 
         $mantissaParts = \explode('.', $unsignedMantissa, 2);
         $integerDigitCount = \strlen(\ltrim($mantissaParts[0], '0'));
@@ -90,9 +106,23 @@ final class NumericStringHelper
             };
         }
 
-        $roundingScale = \max(0, $precision + 1);
-        $substitute = \bcmul($digit, \bcpow('10', (string) -($precision + 1), $roundingScale), $roundingScale);
+        $substitute = match (true) {
+            $precision >= 0 => '0.' . \str_repeat('0', $precision) . $digit,
+            $digit === '1' => '0.1',
+            default => $digit . \str_repeat('0', -($precision + 1)),
+        };
 
         return $isNegative ? '-' . $substitute : $substitute;
+    }
+
+    private static function parseExponent(string $exponent): int
+    {
+        $digits = \ltrim(\ltrim($exponent, '+-'), '0');
+
+        if (\strlen($digits) > self::EXPONENT_DIGIT_LIMIT) {
+            return \str_starts_with($exponent, '-') ? -self::EXPONENT_OVERFLOW : self::EXPONENT_OVERFLOW;
+        }
+
+        return (int) $exponent;
     }
 }
