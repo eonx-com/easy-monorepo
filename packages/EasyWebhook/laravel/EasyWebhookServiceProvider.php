@@ -38,6 +38,7 @@ use EonX\EasyWebhook\Common\Middleware\StatusAndAttemptMiddleware;
 use EonX\EasyWebhook\Common\Middleware\StoreMiddleware;
 use EonX\EasyWebhook\Common\Middleware\SyncRetryMiddleware;
 use EonX\EasyWebhook\Common\Signer\HmacSha256WebhookSigner;
+use EonX\EasyWebhook\Common\Signer\Rs256WebhookSigner;
 use EonX\EasyWebhook\Common\Signer\WebhookSignerInterface;
 use EonX\EasyWebhook\Common\Stack\Stack;
 use EonX\EasyWebhook\Common\Stack\StackInterface;
@@ -294,10 +295,17 @@ final class EasyWebhookServiceProvider extends ServiceProvider
             ));
         }
 
-        $this->app->singleton(
-            WebhookSignerInterface::class,
-            \config('easy-webhook.signature.signer', HmacSha256WebhookSigner::class)
-        );
+        $signer = \config('easy-webhook.signature.signer', HmacSha256WebhookSigner::class);
+
+        if ($signer === Rs256WebhookSigner::class) {
+            @\trigger_error(\sprintf(
+                'Since eonx-com/easy-webhook 7.2: The "%s" signer is deprecated, use "%s" instead.',
+                Rs256WebhookSigner::class,
+                HmacSha256WebhookSigner::class
+            ), \E_USER_DEPRECATED);
+        }
+
+        $this->app->singleton(WebhookSignerInterface::class, $signer);
 
         $this->app->singleton(
             SignatureHeaderMiddleware::class,

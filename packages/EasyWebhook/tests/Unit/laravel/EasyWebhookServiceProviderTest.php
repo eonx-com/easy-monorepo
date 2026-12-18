@@ -16,6 +16,7 @@ use EonX\EasyWebhook\Common\Signer\WebhookSignerInterface;
 use EonX\EasyWebhook\Common\Stack\Stack;
 use EonX\EasyWebhook\Laravel\EasyWebhookServiceProvider;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
@@ -35,29 +36,6 @@ final class EasyWebhookServiceProviderTest extends AbstractLaravelTestCase
             ],
             'null',
             1,
-        ];
-    }
-
-    /**
-     * @see testSignerFollowsSignatureConfig
-     */
-    public static function provideSignerData(): iterable
-    {
-        yield 'Default signer' => [
-            [
-                'easy-webhook.signature.enabled' => true,
-                'easy-webhook.signature.secret' => 'own-secret',
-            ],
-            HmacSha256WebhookSigner::class,
-        ];
-
-        yield 'Deprecated signer' => [
-            [
-                'easy-webhook.signature.enabled' => true,
-                'easy-webhook.signature.secret' => 'own-secret',
-                'easy-webhook.signature.signer' => Rs256WebhookSigner::class,
-            ],
-            Rs256WebhookSigner::class,
         ];
     }
 
@@ -84,6 +62,37 @@ final class EasyWebhookServiceProviderTest extends AbstractLaravelTestCase
             'easy-webhook.signature.enabled' => true,
             'easy-webhook.signature.secret' => EasyWebhookServiceProvider::DEFAULT_SIGNATURE_SECRET,
         ]);
+    }
+
+    public function testDefaultSignerIsHmacSha256(): void
+    {
+        $app = $this->getApplication(null, [
+            'easy-webhook.signature.enabled' => true,
+            'easy-webhook.signature.secret' => 'own-secret',
+        ]);
+
+        $result = $app->make(WebhookSignerInterface::class);
+
+        self::assertInstanceOf(HmacSha256WebhookSigner::class, $result);
+    }
+
+    #[IgnoreDeprecations]
+    public function testDeprecatedSignerTriggersDeprecation(): void
+    {
+        $this->expectUserDeprecationMessage(\sprintf(
+            'Since eonx-com/easy-webhook 7.2: The "%s" signer is deprecated, use "%s" instead.',
+            Rs256WebhookSigner::class,
+            HmacSha256WebhookSigner::class
+        ));
+        $app = $this->getApplication(null, [
+            'easy-webhook.signature.enabled' => true,
+            'easy-webhook.signature.secret' => 'own-secret',
+            'easy-webhook.signature.signer' => Rs256WebhookSigner::class,
+        ]);
+
+        $result = $app->make(WebhookSignerInterface::class);
+
+        self::assertInstanceOf(Rs256WebhookSigner::class, $result);
     }
 
     public function testNullSignatureSecretIsAcceptedWhenSignatureIsEnabled(): void
@@ -137,19 +146,6 @@ final class EasyWebhookServiceProviderTest extends AbstractLaravelTestCase
 
         self::assertSame($expectedThrowable, \get_debug_type($result->getThrowable()));
         self::assertSame($expectedRequestsCount, $httpClient->getRequestsCount());
-    }
-
-    /**
-     * @param class-string<\EonX\EasyWebhook\Common\Signer\WebhookSignerInterface> $expectedSigner
-     */
-    #[DataProvider('provideSignerData')]
-    public function testSignerFollowsSignatureConfig(array $config, string $expectedSigner): void
-    {
-        $app = $this->getApplication(null, $config);
-
-        $result = $app->make(WebhookSignerInterface::class);
-
-        self::assertInstanceOf($expectedSigner, $result);
     }
 
     public function testSsrfAllowedHostsAreWiredIntoHttpClient(): void
