@@ -10,6 +10,18 @@ return App::config([
                 'default' => [
                     'schema_filter' => '~^(?!app_sessions$)~',
                 ],
+                'other' => [
+                    'driver' => 'pdo_sqlite',
+                    'schema_filter' => '~^(?!app_sessions$)~',
+                    'url' => 'sqlite:///:memory:',
+                ],
+            ],
+        ],
+        'orm' => [
+            'entity_managers' => [
+                'other' => [
+                    'connection' => 'other',
+                ],
             ],
         ],
     ],

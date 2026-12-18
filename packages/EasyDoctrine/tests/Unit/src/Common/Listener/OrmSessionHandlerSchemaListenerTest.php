@@ -47,13 +47,49 @@ final class OrmSessionHandlerSchemaListenerTest extends AbstractUnitTestCase
         );
     }
 
+    public function testItAddsSessionTableWithoutWritingToDatabaseWhenSessionHandlerUsesSameConnection(): void
+    {
+        self::bootKernel(['environment' => self::ENVIRONMENT]);
+        $entityManager = self::getEntityManager();
+        self::makeConnectionReadOnly($entityManager);
+
+        $schema = self::getSchemaFromMetadata($entityManager);
+
+        self::assertTrue($schema->hasTable(self::SESSION_TABLE));
+    }
+
     public function testItDoesNotAddSessionTableWhenSchemaFilterExcludesIt(): void
     {
         self::bootKernel(['environment' => 'orm_session_handler_schema_filter']);
+        $entityManager = self::getEntityManager();
+        self::makeConnectionReadOnly($entityManager);
 
-        $schema = self::getSchemaFromMetadata(self::getEntityManager());
+        $schema = self::getSchemaFromMetadata($entityManager);
 
         self::assertFalse($schema->hasTable(self::SESSION_TABLE));
+    }
+
+    public function testItDoesNotAddSessionTableWhenSchemaIsForSomeEntitiesOnly(): void
+    {
+        self::bootKernel(['environment' => self::ENVIRONMENT]);
+        $entityManager = self::getEntityManager();
+        self::enableSchemaEditorApi($entityManager);
+        $schemaTool = new SchemaTool($entityManager);
+        $allMetadata = $entityManager->getMetadataFactory()
+            ->getAllMetadata();
+        $schemaTool->dropDatabase();
+        $schemaTool->createSchema($allMetadata);
+
+        $statements = $schemaTool->getDropSchemaSQL([$allMetadata[0]]);
+
+        self::assertNotSame([], $statements);
+        self::assertSame(
+            [],
+            \array_values(\array_filter(
+                $statements,
+                static fn(string $sql): bool => \str_contains($sql, self::SESSION_TABLE)
+            ))
+        );
     }
 
     public function testItDoesNotAddSessionTableWhenSessionHandlerIsNotOrmSessionHandler(): void
@@ -111,6 +147,20 @@ final class OrmSessionHandlerSchemaListenerTest extends AbstractUnitTestCase
         );
     }
 
+    public function testItDoesNotWriteToOtherDatabaseWhenSchemaFilterExcludesSessionTable(): void
+    {
+        self::bootKernel(['environment' => 'orm_session_handler_schema_filter']);
+        /** @var \Doctrine\Persistence\ManagerRegistry $managerRegistry */
+        $managerRegistry = self::getService(ManagerRegistry::class);
+        /** @var \Doctrine\ORM\EntityManagerInterface $otherEntityManager */
+        $otherEntityManager = $managerRegistry->getManager('other');
+        self::makeConnectionReadOnly($otherEntityManager);
+
+        $schema = self::getSchemaFromMetadata($otherEntityManager);
+
+        self::assertFalse($schema->hasTable(self::SESSION_TABLE));
+    }
+
     private static function getNativePdo(EntityManagerInterface $entityManager): PDO
     {
         $nativeConnection = $entityManager->getConnection()
@@ -129,5 +179,11 @@ final class OrmSessionHandlerSchemaListenerTest extends AbstractUnitTestCase
             $entityManager->getMetadataFactory()
                 ->getAllMetadata()
         );
+    }
+
+    private static function makeConnectionReadOnly(EntityManagerInterface $entityManager): void
+    {
+        $entityManager->getConnection()
+            ->executeStatement('PRAGMA query_only = ON');
     }
 }
