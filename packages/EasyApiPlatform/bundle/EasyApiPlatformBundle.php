@@ -107,7 +107,10 @@ final class EasyApiPlatformBundle extends AbstractBundle
             }
 
             $easyErrorHandlerConfig = \is_string($config['easy_error_handler'])
-                ? $this->resolveParameterSafely($builder, $config['easy_error_handler'])
+                ? $this->resolveParameterSafely(
+                    new ContainerBuilder(clone $builder->getParameterBag()),
+                    $config['easy_error_handler']
+                )
                 : $config['easy_error_handler'];
 
             if (\is_array($easyErrorHandlerConfig) && \array_key_exists('enabled', $easyErrorHandlerConfig) === false) {
@@ -159,14 +162,15 @@ final class EasyApiPlatformBundle extends AbstractBundle
 
     private function resolveEnabledSafely(ContainerBuilder $builder, mixed $value): mixed
     {
-        $value = $this->resolveParameterSafely($builder, $value);
+        $resolvingBuilder = new ContainerBuilder(clone $builder->getParameterBag());
+        $value = $this->resolveParameterSafely($resolvingBuilder, $value);
 
         if (\method_exists(ContainerBuilder::class, 'setExtensionConfig') === false) {
             return $value;
         }
 
         try {
-            return $builder->resolveEnvPlaceholders($value, true);
+            return $resolvingBuilder->resolveEnvPlaceholders($value, true);
         } catch (EnvNotFoundException|ParameterNotFoundException|RuntimeException) {
             return $value;
         }

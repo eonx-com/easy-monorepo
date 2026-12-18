@@ -10,6 +10,7 @@ use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
+use Symfony\Component\DependencyInjection\ParameterBag\EnvPlaceholderParameterBag;
 use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
 
 final class EasyApiPlatformBundleTest extends AbstractUnitTestCase
@@ -129,6 +130,39 @@ final class EasyApiPlatformBundleTest extends AbstractUnitTestCase
         array $configs,
         bool $expectedCollectDenormalizationErrors,
     ): void {
+        $builder = self::prependExtension($configs);
+
+        $collectDenormalizationErrorsConfig = [
+            'defaults' => [
+                'denormalization_context' => [
+                    DenormalizerInterface::COLLECT_DENORMALIZATION_ERRORS => true,
+                ],
+            ],
+        ];
+        self::assertSame(
+            $expectedCollectDenormalizationErrors,
+            \in_array($collectDenormalizationErrorsConfig, $builder->getExtensionConfig('api_platform'), true)
+        );
+    }
+
+    public function testPrependExtensionDoesNotAddEnvPlaceholdersToContainer(): void
+    {
+        $builder = self::prependExtension([
+            ['easy_error_handler' => ['enabled' => '%env(bool:EASY_ERROR_HANDLER_DISABLED)%']],
+        ]);
+
+        $parameterBag = $builder->getParameterBag();
+        self::assertInstanceOf(EnvPlaceholderParameterBag::class, $parameterBag);
+        self::assertSame([], $parameterBag->getEnvPlaceholders());
+    }
+
+    private static function isEnabledEnvResolvedAtCompileTime(): bool
+    {
+        return \method_exists(ContainerBuilder::class, 'setExtensionConfig');
+    }
+
+    private static function prependExtension(array $configs): ContainerBuilder
+    {
         $builder = new ContainerBuilder();
         $builder->setParameter('kernel.bundles', ['EasyErrorHandlerBundle' => 'EasyErrorHandlerBundle']);
         $builder->setParameter('app.easy_error_handler_enabled', false);
@@ -156,21 +190,6 @@ final class EasyApiPlatformBundleTest extends AbstractUnitTestCase
 
         $bundle->prependExtension($containerConfigurator, $builder);
 
-        $collectDenormalizationErrorsConfig = [
-            'defaults' => [
-                'denormalization_context' => [
-                    DenormalizerInterface::COLLECT_DENORMALIZATION_ERRORS => true,
-                ],
-            ],
-        ];
-        self::assertSame(
-            $expectedCollectDenormalizationErrors,
-            \in_array($collectDenormalizationErrorsConfig, $builder->getExtensionConfig('api_platform'), true)
-        );
-    }
-
-    private static function isEnabledEnvResolvedAtCompileTime(): bool
-    {
-        return \method_exists(ContainerBuilder::class, 'setExtensionConfig');
+        return $builder;
     }
 }
