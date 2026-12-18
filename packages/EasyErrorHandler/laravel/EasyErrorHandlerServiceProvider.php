@@ -32,7 +32,7 @@ use EonX\EasyErrorHandler\ErrorCodes\Provider\ErrorCodesFromEnumProvider;
 use EonX\EasyErrorHandler\ErrorCodes\Provider\ErrorCodesFromInterfaceProvider;
 use EonX\EasyErrorHandler\ErrorCodes\Provider\ErrorCodesProviderInterface;
 use EonX\EasyErrorHandler\Laravel\Commands\AnalyzeErrorCodesCommand;
-use EonX\EasyErrorHandler\Laravel\Enums\TranslationParam;
+use EonX\EasyErrorHandler\Laravel\Enums\TranslationNamespace;
 use EonX\EasyErrorHandler\Laravel\ExceptionHandlers\LaravelExceptionHandler;
 use EonX\EasyErrorHandler\Laravel\Translators\LaravelTranslator;
 use EonX\EasyWebhook\Common\Event\FinalFailedWebhookEvent;
@@ -56,7 +56,7 @@ final class EasyErrorHandlerServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        $this->loadTranslationsFrom(__DIR__ . '/translations', TranslationParam::Namespace->value);
+        $this->loadTranslationsFrom(__DIR__ . '/translations', TranslationNamespace::EasyErrorHandler->value);
 
         $this->publishes([
             __DIR__ . '/config/easy-error-handler.php' => \base_path('config/easy-error-handler.php'),

@@ -182,12 +182,12 @@ final class AwsCloudHsmEncryptor extends AbstractEncryptor implements AwsCloudHs
             return $this->keys[$keyName];
         }
 
-        /** @var \Pkcs11\Key[]|null $objects */
+        /** @var \Pkcs11\Key[] $objects */
         $objects = $this->session?->findObjects([
             CKA_LABEL => $keyName,
         ]) ?? [];
 
-        if (\is_array($objects) && \count($objects) > 0) {
+        if (\count($objects) > 0) {
             return $this->keys[$keyName] = $objects[0];
         }
 

@@ -26,7 +26,7 @@ final class DecisionFactory implements DecisionFactoryInterface
     private array $configuredDecisions = [];
 
     /**
-     * @var array<string, \EonX\EasyDecision\Configurator\DecisionConfiguratorInterface[]>
+     * @var array<int, \EonX\EasyDecision\Configurator\DecisionConfiguratorInterface[]>
      */
     private array $decisionConfigurators = [];
 
@@ -72,7 +72,7 @@ final class DecisionFactory implements DecisionFactoryInterface
 
     public function getConfiguratorsByDecision(DecisionInterface $decision): array
     {
-        return $this->decisionConfigurators[\spl_object_hash($decision)] ?? [];
+        return $this->decisionConfigurators[\spl_object_id($decision)] ?? [];
     }
 
     public function getConfiguredDecisions(): array
@@ -91,7 +91,7 @@ final class DecisionFactory implements DecisionFactoryInterface
      */
     private function addConfiguredDecision(DecisionInterface $decision, array $configurators): void
     {
-        $this->decisionConfigurators[\spl_object_hash($decision)] = $configurators;
+        $this->decisionConfigurators[\spl_object_id($decision)] = $configurators;
         $this->configuredDecisions[] = $decision;
     }
 
