@@ -44,7 +44,7 @@ final readonly class MathComparisonHelper implements MathComparisonHelperInterfa
      */
     private function comp(string $leftOperand, string $rightOperand): int
     {
-        return \bccomp(
+        return BcMathHelper::comp(
             NumericStringHelper::normalize($leftOperand),
             NumericStringHelper::normalize($rightOperand),
             $this->scale

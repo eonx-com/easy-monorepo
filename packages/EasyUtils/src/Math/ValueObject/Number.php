@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace EonX\EasyUtils\Math\ValueObject;
 
+use EonX\EasyUtils\Math\Helper\BcMathHelper;
 use EonX\EasyUtils\Math\Helper\NumericStringHelper;
 use RoundingMode;
 use Stringable;
@@ -77,7 +78,7 @@ final readonly class Number implements Stringable
     public function add(int|string|float|self $addition): self
     {
         $sum = $this->round(
-            \bcadd($this->getNormalizedValue(), self::toOperand($addition), self::SCALE),
+            BcMathHelper::add($this->getNormalizedValue(), self::toOperand($addition), self::SCALE),
             RoundingMode::HalfAwayFromZero
         );
 
@@ -89,13 +90,13 @@ final readonly class Number implements Stringable
      */
     public function compare(int|string|float|self $operand): int
     {
-        return \bccomp($this->getNormalizedValue(), self::toOperand($operand), self::SCALE);
+        return BcMathHelper::comp($this->getNormalizedValue(), self::toOperand($operand), self::SCALE);
     }
 
     public function divide(int|string|float|self $divisor): self
     {
         $quotient = $this->round(
-            \bcdiv($this->getNormalizedValue(), self::toOperand($divisor), self::SCALE),
+            BcMathHelper::divide($this->getNormalizedValue(), self::toOperand($divisor), self::SCALE, $this->precision),
             RoundingMode::HalfAwayFromZero
         );
 
@@ -160,7 +161,7 @@ final readonly class Number implements Stringable
     public function multiply(int|string|float|self $multiplier): self
     {
         $product = $this->round(
-            \bcmul($this->getNormalizedValue(), self::toOperand($multiplier), self::SCALE),
+            BcMathHelper::mul($this->getNormalizedValue(), self::toOperand($multiplier), self::SCALE),
             RoundingMode::HalfAwayFromZero
         );
 
@@ -170,7 +171,7 @@ final readonly class Number implements Stringable
     public function subtract(int|string|float|self $subtrahend): self
     {
         $difference = $this->round(
-            \bcsub($this->getNormalizedValue(), self::toOperand($subtrahend), self::SCALE),
+            BcMathHelper::sub($this->getNormalizedValue(), self::toOperand($subtrahend), self::SCALE),
             RoundingMode::HalfAwayFromZero
         );
 

@@ -12,6 +12,16 @@ final class NumericStringHelper
     private const string EXPONENT_NOTATION_PATTERN = '/^([+-]?(?:\d+\.?\d*|\.\d+))[eE]([+-]?\d+)\z/';
 
     /**
+     * Returns the number of digits after the decimal point of a value in plain (not exponent) notation.
+     */
+    public static function getFractionLength(string $value): int
+    {
+        $decimalPointPosition = \strpos($value, '.');
+
+        return $decimalPointPosition === false ? 0 : \strlen($value) - $decimalPointPosition - 1;
+    }
+
+    /**
      * @return ($value is numeric-string ? numeric-string : string)
      */
     public static function normalize(string $value): string

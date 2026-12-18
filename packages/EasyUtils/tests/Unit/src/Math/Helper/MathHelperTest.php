@@ -13,6 +13,172 @@ use ValueError;
 final class MathHelperTest extends AbstractMathHelperTestCase
 {
     /**
+     * @see testMathOperationSucceedsWithFractionBeyondConfiguredScale
+     */
+    public static function provideFractionBeyondConfiguredScaleData(): iterable
+    {
+        yield 'Add' => [
+            'function' => 'add',
+            'leftOperand' => '1',
+            'rightOperand' => '0.125',
+            'expected' => '1.125',
+        ];
+        yield 'Subtract' => [
+            'function' => 'sub',
+            'leftOperand' => '1',
+            'rightOperand' => '0.125',
+            'expected' => '0.875',
+        ];
+        yield 'Multiply' => [
+            'function' => 'multiply',
+            'leftOperand' => '0.25',
+            'rightOperand' => '0.5',
+            'expected' => '0.125',
+        ];
+        yield 'Divide' => [
+            'function' => 'divide',
+            'leftOperand' => '1',
+            'rightOperand' => '8',
+            'expected' => '0.125',
+        ];
+    }
+
+    /**
+     * @see testMathOperationSucceedsWithFractionBeyondDefaultScale
+     */
+    public static function provideFractionBeyondDefaultScaleData(): iterable
+    {
+        yield 'Add above the half, half to even' => [
+            'function' => 'add',
+            'leftOperand' => '2.5',
+            'rightOperand' => '1e-100',
+            'precision' => 0,
+            'mode' => \PHP_ROUND_HALF_EVEN,
+            'expected' => '3',
+        ];
+        yield 'Add below the half, half up' => [
+            'function' => 'add',
+            'leftOperand' => '2.5',
+            'rightOperand' => '-1e-100',
+            'precision' => 0,
+            'mode' => \PHP_ROUND_HALF_UP,
+            'expected' => '2',
+        ];
+        yield 'Add above a whole number, ceiling' => [
+            'function' => 'add',
+            'leftOperand' => '1',
+            'rightOperand' => '1e-100',
+            'precision' => 0,
+            'mode' => 5,
+            'expected' => '2',
+        ];
+        yield 'Add below a negative whole number, floor' => [
+            'function' => 'add',
+            'leftOperand' => '-1',
+            'rightOperand' => '-1e-100',
+            'precision' => 0,
+            'mode' => 6,
+            'expected' => '-2',
+        ];
+        yield 'Subtract to above the half, half down' => [
+            'function' => 'sub',
+            'leftOperand' => '2.5',
+            'rightOperand' => '-1e-100',
+            'precision' => 0,
+            'mode' => \PHP_ROUND_HALF_DOWN,
+            'expected' => '3',
+        ];
+        yield 'Subtract to below a whole number, floor' => [
+            'function' => 'sub',
+            'leftOperand' => '1',
+            'rightOperand' => '1e-100',
+            'precision' => 0,
+            'mode' => 6,
+            'expected' => '0',
+        ];
+        yield 'Multiply to above the half, half to even' => [
+            'function' => 'multiply',
+            'leftOperand' => '2.5',
+            'rightOperand' => '1.' . \str_repeat('0', 99) . '1',
+            'precision' => 0,
+            'mode' => \PHP_ROUND_HALF_EVEN,
+            'expected' => '3',
+        ];
+        yield 'Multiply to a value below the scale, ceiling' => [
+            'function' => 'multiply',
+            'leftOperand' => '1e-50',
+            'rightOperand' => '1e-51',
+            'precision' => 2,
+            'mode' => 5,
+            'expected' => '0.01',
+        ];
+        yield 'Divide to above the half, half to even' => [
+            'function' => 'divide',
+            'leftOperand' => '2.5' . \str_repeat('0', 99) . '1',
+            'rightOperand' => '1',
+            'precision' => 0,
+            'mode' => \PHP_ROUND_HALF_EVEN,
+            'expected' => '3',
+        ];
+        yield 'Divide to above the half, half down' => [
+            'function' => 'divide',
+            'leftOperand' => '5.' . \str_repeat('0', 99) . '1',
+            'rightOperand' => '2',
+            'precision' => 0,
+            'mode' => \PHP_ROUND_HALF_DOWN,
+            'expected' => '3',
+        ];
+        yield 'Divide to below the negative half, half down' => [
+            'function' => 'divide',
+            'leftOperand' => '5.' . \str_repeat('0', 99) . '1',
+            'rightOperand' => '-2',
+            'precision' => 0,
+            'mode' => \PHP_ROUND_HALF_DOWN,
+            'expected' => '-3',
+        ];
+        yield 'Divide to above a whole number, ceiling' => [
+            'function' => 'divide',
+            'leftOperand' => '1.' . \str_repeat('0', 99) . '1',
+            'rightOperand' => '1',
+            'precision' => 0,
+            'mode' => 5,
+            'expected' => '2',
+        ];
+        yield 'Divide to a negative value below the scale, away from zero' => [
+            'function' => 'divide',
+            'leftOperand' => '-1e-101',
+            'rightOperand' => '1',
+            'precision' => 2,
+            'mode' => 8,
+            'expected' => '-0.01',
+        ];
+        yield 'Divide to a non-terminating quotient, ceiling' => [
+            'function' => 'divide',
+            'leftOperand' => '1',
+            'rightOperand' => '3',
+            'precision' => 2,
+            'mode' => 5,
+            'expected' => '0.34',
+        ];
+        yield 'Divide to an exact quotient, ceiling' => [
+            'function' => 'divide',
+            'leftOperand' => '1',
+            'rightOperand' => '4',
+            'precision' => 2,
+            'mode' => 5,
+            'expected' => '0.25',
+        ];
+        yield 'Divide to an exact half, half to even' => [
+            'function' => 'divide',
+            'leftOperand' => '5',
+            'rightOperand' => '2',
+            'precision' => 0,
+            'mode' => \PHP_ROUND_HALF_EVEN,
+            'expected' => '2',
+        ];
+    }
+
+    /**
      * @see testAbsThrowsExceptionWithInvalidValue
      */
     public static function provideInvalidAbsValueData(): iterable
@@ -181,6 +347,44 @@ final class MathHelperTest extends AbstractMathHelperTestCase
         $math->abs($value);
     }
 
+    public function testCompSucceedsWithFractionBeyondConfiguredScale(): void
+    {
+        $math = new MathHelper(scale: 2);
+
+        $result = $math->comp('0.001', '0.002');
+
+        self::assertSame(-1, $result);
+    }
+
+    public function testCompSucceedsWithFractionBeyondScale(): void
+    {
+        $math = new MathHelper();
+
+        $result = $math->comp('1', '1.' . \str_repeat('0', 99) . '1');
+
+        self::assertSame(-1, $result);
+    }
+
+    public function testCompareThatSucceedsWithFractionBeyondConfiguredScale(): void
+    {
+        $math = new MathHelper(scale: 2);
+
+        $result = $math->compareThat('0.001')
+            ->lessThan('0.002');
+
+        self::assertTrue($result);
+    }
+
+    public function testCompareThatSucceedsWithFractionBeyondScale(): void
+    {
+        $math = new MathHelper();
+
+        $result = $math->compareThat('1')
+            ->lessThan('1.' . \str_repeat('0', 99) . '1');
+
+        self::assertTrue($result);
+    }
+
     public function testDivideThrowsExceptionWithZeroInExponentNotation(): void
     {
         $math = new MathHelper();
@@ -188,6 +392,44 @@ final class MathHelperTest extends AbstractMathHelperTestCase
         $this->expectException(InvalidDivisionByZeroException::class);
 
         $math->divide('1', '0e5');
+    }
+
+    /**
+     * @param numeric-string $leftOperand
+     * @param numeric-string $rightOperand
+     */
+    #[DataProvider('provideFractionBeyondConfiguredScaleData')]
+    public function testMathOperationSucceedsWithFractionBeyondConfiguredScale(
+        string $function,
+        string $leftOperand,
+        string $rightOperand,
+        string $expected,
+    ): void {
+        $math = new MathHelper(scale: 2);
+
+        $actual = $math->{$function}($leftOperand, $rightOperand, 3);
+
+        self::assertSame($expected, $actual);
+    }
+
+    /**
+     * @param numeric-string $leftOperand
+     * @param numeric-string $rightOperand
+     */
+    #[DataProvider('provideFractionBeyondDefaultScaleData')]
+    public function testMathOperationSucceedsWithFractionBeyondDefaultScale(
+        string $function,
+        string $leftOperand,
+        string $rightOperand,
+        int $precision,
+        int $mode,
+        string $expected,
+    ): void {
+        $math = new MathHelper();
+
+        $actual = $math->{$function}($leftOperand, $rightOperand, $precision, $mode);
+
+        self::assertSame($expected, $actual);
     }
 
     /**
