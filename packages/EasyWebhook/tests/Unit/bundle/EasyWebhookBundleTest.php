@@ -71,7 +71,7 @@ final class EasyWebhookBundleTest extends AbstractSymfonyTestCase
             },
         ];
 
-        yield 'Signature with deprecated signer' => [
+        yield 'Signature Deprecated Signer' => [
             [__DIR__ . '/../../Fixture/config/signature_deprecated_signer.php'],
             static function (ContainerInterface $container): void {
                 self::assertInstanceOf(Rs256WebhookSigner::class, $container->get(ConfigServiceId::Signer->value));
