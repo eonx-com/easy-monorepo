@@ -11,6 +11,8 @@ enum ConfigParam: string
 
     case AssetsSeparateDomainUrl = 'easy_serverless.assets_separate_domain.url';
 
+    case EasyLockTtlMarginSeconds = 'easy_serverless.easy_lock.ttl_margin_seconds';
+
     case SnapStartClassMapWarmerNamespaces = 'easy_serverless.snap_start.warmers.class_map.namespaces';
 
     case SnapStartHttpRequestWarmerHost = 'easy_serverless.snap_start.warmers.http_request.host';

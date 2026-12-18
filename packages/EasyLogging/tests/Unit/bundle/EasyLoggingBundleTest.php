@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace EonX\EasyLogging\Tests\Unit\Bundle;
 
+use Bugsnag\Client;
 use DateTimeImmutable;
 use EonX\EasyLogging\Bundle\EasyLoggingBundle;
 use EonX\EasyLogging\Bundle\Enum\ConfigServiceId;
@@ -12,6 +13,7 @@ use EonX\EasyLogging\MonologHandler\BugsnagMonologHandler;
 use EonX\EasyLogging\Processor\SensitiveDataSanitizerProcessor;
 use EonX\EasyLogging\Provider\HandlerConfigProviderInterface;
 use EonX\EasyLogging\Provider\ProcessorConfigProviderInterface;
+use EonX\EasyLogging\Tests\Stub\Factory\BugsnagClientFactoryStub;
 use EonX\EasyLogging\Tests\Stub\Kernel\KernelStub;
 use EonX\EasyLogging\Tests\Stub\Processor\SelfConfigProvidingProcessorStub;
 use EonX\EasyLogging\Tests\Unit\AbstractUnitTestCase;
@@ -30,6 +32,53 @@ use Symfony\Component\DependencyInjection\Exception\LogicException;
 final class EasyLoggingBundleTest extends AbstractUnitTestCase
 {
     private const string FIXTURE_DIR = __DIR__ . '/../../Fixture/config/';
+
+    protected function tearDown(): void
+    {
+        BugsnagClientFactoryStub::reset();
+
+        parent::tearDown();
+    }
+
+    /**
+     * The Bugsnag client needs a logger through its configurators, and the loggers need the client through the Bugsnag
+     * handler: whatever service is built first, the container must build one client only, otherwise the shutdown
+     * strategy flushes a client that is not the one the handler reports to.
+     *
+     * @see testBugsnagClientIsBuiltOnceWhenItDependsOnLogger
+     */
+    public static function provideBugsnagClientIsBuiltOnceWhenItDependsOnLoggerData(): iterable
+    {
+        yield 'Bugsnag client built first' => [
+            'firstServiceId' => Client::class,
+            'fixtures' => [],
+        ];
+        yield 'Logger of the "app" channel built first' => [
+            'firstServiceId' => 'logger',
+            'fixtures' => [],
+        ];
+        yield 'Logger of the "other" channel built first' => [
+            'firstServiceId' => 'monolog.logger.other',
+            'fixtures' => [],
+        ];
+        yield 'Bugsnag client built first, handler declared by the application with autowiring' => [
+            'firstServiceId' => Client::class,
+            'fixtures' => ['bugsnag_handler_formatter.php'],
+        ];
+        yield 'Logger built first, handler declared by the application with autowiring' => [
+            'firstServiceId' => 'logger',
+            'fixtures' => ['bugsnag_handler_formatter.php'],
+        ];
+    }
+
+    /**
+     * @see testItSucceedsWithApplicationBugsnagClient
+     */
+    public static function provideBugsnagClientOverrides(): iterable
+    {
+        yield 'Named alias' => ['bugsnag_client_alias.php'];
+        yield 'Default binding' => ['bugsnag_client_binding.php'];
+    }
 
     /**
      * prependExtension() reads the raw "bugsnag_handler" node before the config tree processes it: it must decide like
@@ -91,6 +140,50 @@ final class EasyLoggingBundleTest extends AbstractUnitTestCase
             'fixture' => 'legacy_processor_config_provider.php',
             'interface' => ProcessorConfigProviderInterface::class,
         ];
+    }
+
+    /**
+     * @param string[] $fixtures
+     */
+    #[DataProvider('provideBugsnagClientIsBuiltOnceWhenItDependsOnLoggerData')]
+    public function testBugsnagClientIsBuiltOnceWhenItDependsOnLogger(string $firstServiceId, array $fixtures): void
+    {
+        // The handler is attached to both the "app" channel (the logger the configurator gets) and the "other" channel
+        $container = $this->bootKernel(
+            [
+                self::FIXTURE_DIR . 'bugsnag_client.php',
+                self::FIXTURE_DIR . 'bugsnag_handler.php',
+                self::FIXTURE_DIR . 'bugsnag_handler_channels.php',
+                self::FIXTURE_DIR . 'bugsnag_handler_more_channels.php',
+                self::FIXTURE_DIR . 'bugsnag_client_depending_on_logger.php',
+                ...\array_map(static fn(string $fixture): string => self::FIXTURE_DIR . $fixture, $fixtures),
+            ],
+            'test_bugsnag_client_depending_on_logger_' . \md5(\implode(',', $fixtures))
+        );
+
+        $container->get($firstServiceId);
+        $expectedClientsCount = $firstServiceId === Client::class ? 1 : 0;
+        self::assertSame($expectedClientsCount, BugsnagClientFactoryStub::getCreatedClientsCount());
+
+        /** @var \Psr\Log\LoggerInterface $logger */
+        $logger = $container->get($firstServiceId === Client::class ? 'logger' : $firstServiceId);
+        $logger->info('Below the handler level');
+        self::assertSame($expectedClientsCount, BugsnagClientFactoryStub::getCreatedClientsCount());
+        $logger->warning('Already reported', ['exception_reported_by_error_handler' => true]);
+        self::assertSame($expectedClientsCount, BugsnagClientFactoryStub::getCreatedClientsCount());
+
+        $logger->warning('First warning');
+        self::assertSame(1, BugsnagClientFactoryStub::getCreatedClientsCount());
+        $logger->warning('Second warning');
+        self::assertSame(1, BugsnagClientFactoryStub::getCreatedClientsCount());
+
+        /** @var \Bugsnag\Client $client */
+        $client = $container->get(Client::class);
+        $reports = $this->getReports($client);
+        self::assertCount(2, $reports);
+        self::assertSame('First warning', $reports[0]->getName());
+        self::assertSame('Second warning', $reports[1]->getName());
+        self::assertSame($logger::class, $reports[0]->getMetaData()['logger']['class'] ?? null);
     }
 
     public function testBugsnagHandlerChannelsAreMergedAcrossConfigs(): void
@@ -333,6 +426,29 @@ final class EasyLoggingBundleTest extends AbstractUnitTestCase
         self::assertFalse($container->has(BugsnagMonologHandler::class));
     }
 
+    #[DataProvider('provideBugsnagClientOverrides')]
+    public function testItSucceedsWithApplicationBugsnagClient(string $fixture): void
+    {
+        $container = $this->bootKernel(
+            [
+                self::FIXTURE_DIR . 'bugsnag_client.php',
+                self::FIXTURE_DIR . 'bugsnag_handler.php',
+                self::FIXTURE_DIR . 'bugsnag_client_depending_on_logger.php',
+                self::FIXTURE_DIR . $fixture,
+            ],
+            'test_bugsnag_client_override_' . \md5($fixture)
+        );
+
+        /** @var \Psr\Log\LoggerInterface $logger */
+        $logger = $container->get('logger');
+        $logger->warning('Some message');
+
+        /** @var \Bugsnag\Client $client */
+        $client = $container->get('app.bugsnag_client');
+        self::assertCount(1, $this->getReports($client));
+        self::assertFalse($container->initialized(Client::class));
+    }
+
     public function testLegacyProcessorConfigProviderIsAllowedWhenAutoconfigured(): void
     {
         /** @var \Monolog\Logger $logger */
@@ -463,6 +579,19 @@ final class EasyLoggingBundleTest extends AbstractUnitTestCase
         }
 
         self::fail('The Bugsnag handler is not attached to the "app" channel.');
+    }
+
+    /**
+     * @return \Bugsnag\Report[]
+     */
+    private function getReports(Client $client): array
+    {
+        /** @var object $clientHttp */
+        $clientHttp = self::getPrivatePropertyValue($client, 'http');
+        /** @var \Bugsnag\Report[] $reports */
+        $reports = self::getPrivatePropertyValue($clientHttp, 'queue');
+
+        return $reports;
     }
 
     /**

@@ -32,18 +32,19 @@ To turn a listener off in Symfony:
 
 ```php
 // config/packages/easy_http_client.php
+
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-return static function (ContainerConfigurator $containerConfigurator): void {
-    $containerConfigurator->extension('easy_http_client', [
+return App::config([
+    'easy_http_client' => [
         'easy_bugsnag' => [
             'enabled' => false,
         ],
         'psr_logger' => [
             'enabled' => false,
         ],
-    ]);
-};
+    ],
+]);
 ```
 
 The `easy_bugsnag` listener needs `EasyBugsnagBundle`. Set `easy_bugsnag.enabled` to `false` when the application

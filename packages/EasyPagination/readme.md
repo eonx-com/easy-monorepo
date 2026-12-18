@@ -1,9 +1,7 @@
-<div align="center">
-    <h1>EonX - EasyPagination</h1>
-    <p>Provides a generic way to handle pagination data from clients.</p>
-</div>
-
----
+---eonx_docs---
+title: Introduction
+weight: 0
+---eonx_docs---
 
 You are wondering if this package could be useful to you, right? Here are some points to help you find out:
 
@@ -16,9 +14,9 @@ You are wondering if this package could be useful to you, right? Here are some p
 This package provides you with out-the-box tools to implement a generic, centralised and consistent pagination data
 handling system to keep you away from any troubles :)
 
-# Documentation
+## Documentation
 
-## Installation
+### Installation
 
 The recommended way to install this package is to use [Composer][1].
 
@@ -26,17 +24,17 @@ The recommended way to install this package is to use [Composer][1].
 $ composer require eonx-com/easy-pagination
 ```
 
-## How it works
+### How it works
 
 This package provides different "resolvers" which will extract the pagination data from a request according to your
 configuration. To guarantee interoperability, the resolvers expect a [PSR7 ServerRequestInterface][2], if your project
 uses it too then perfect!
 
-## Resolvers
+### Resolvers
 
 Can't you find your happiness in the existing resolvers? Please let us know or even better create a PR :)
 
-### Resolvers List
+#### Resolvers List
 
 - [FromHttpFoundationRequestPaginationResolver](docs/resolvers/from_http_foundation_request_pagination_resolver.md)
 

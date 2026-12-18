@@ -4,6 +4,9 @@ on:
         branches:
             - master
             - 7.x
+concurrency:
+    group: 'split-packages-${{ github.ref }}'
+    cancel-in-progress: false
 jobs:
     provide_packages_json:
         runs-on: ubuntu-latest
@@ -17,7 +20,7 @@ jobs:
             -
                 name: 'Setup cache environment'
                 id: cache-extensions
-                uses: shivammathur/cache-extensions@v1
+                uses: shivammathur/cache-extensions@0769e8b0c165c62888174c0fe66557ca1616ae45
                 with:
                     php-version: 8.4
                     extensions: '${{ env.PHP_EXTENSIONS }}'
@@ -51,7 +54,7 @@ jobs:
             matrix:
                 mapping: '${{ fromJson(needs.provide_packages_json.outputs.matrix) }}'
                 tag:
-                    - 7.0.0
+                    - 7.1.1
         name: 'Split ${{ matrix.mapping.dir }}'
         env:
             DIR: 'packages/${{ matrix.mapping.dir }}'

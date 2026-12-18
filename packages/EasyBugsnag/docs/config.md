@@ -16,9 +16,8 @@ The only configuration required is the Bugsnag Integration API Key for your proj
 For Laravel applications, the EasyBugsnag configuration file must be called `easy-bugsnag.php` and be located in the
 `config` directory.
 
-For Symfony applications, the EasyBugsnag configuration file can be a YAML, XML or PHP file located under the
-`config/packages` directory, with a name like `easy_bugsnag.<format>`. The root node of the configuration must be called
-`easy_bugsnag`.
+For Symfony applications, write the configuration in PHP in `config/packages/easy_bugsnag.php`.
+YAML also works. The root node must be `easy_bugsnag`.
 
 ## Configuration options
 
@@ -81,8 +80,7 @@ For HTTP requests the report contains:
 In Symfony, you could have a configuration file called `easy_bugsnag.php` that looks like the following:
 
 ```php
-<?php
-declare(strict_types=1);
+// config/packages/easy_bugsnag.php
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
@@ -117,16 +115,14 @@ return App::config([
         'use_default_configurators' => true,
     ],
 ]);
-
 ```
 
 ### Laravel
 
 In Laravel, the `easy-bugsnag.php` configuration file could look like the following:
 
-``` php
-<?php
-declare(strict_types=1);
+```php
+// config/easy-bugsnag.php
 
 return [
     'enabled' => true,

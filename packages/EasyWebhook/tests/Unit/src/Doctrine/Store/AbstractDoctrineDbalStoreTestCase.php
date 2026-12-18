@@ -6,7 +6,9 @@ namespace EonX\EasyWebhook\Tests\Unit\Doctrine\Store;
 use DateTimeInterface;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
+use Doctrine\DBAL\Schema\Column;
 use Doctrine\DBAL\Schema\Table;
+use Doctrine\DBAL\Types\Types;
 use EonX\EasyWebhook\Common\Entity\Webhook;
 use EonX\EasyWebhook\Common\Entity\WebhookInterface;
 use EonX\EasyWebhook\Common\Enum\WebhookStatus;
@@ -24,10 +26,25 @@ abstract class AbstractDoctrineDbalStoreTestCase extends AbstractUnitTestCase
         $connection = $this->getDoctrineDbalConnection();
 
         $stmtsProvider = $this->getStmtsProvider();
-        $stmtsProvider->extendWebhooksTable(static function (Table $table): void {
-            $table->addColumn('extra_column', 'string', [
-                'notNull' => false,
-            ]);
+        $stmtsProvider->extendWebhooksTable(static function (Table $table): Table {
+            // @todo Remove this compatibility layer when Doctrine DBAL < 4.5 support is dropped
+            if (\class_exists('Doctrine\\DBAL\\Schema\\SchemaEditor') === false) {
+                $table->addColumn('extra_column', Types::STRING, [
+                    'notNull' => false,
+                ]);
+
+                return $table;
+            }
+
+            return $table->edit()
+                ->addColumn(
+                    Column::editor()
+                        ->setUnquotedName('extra_column')
+                        ->setTypeName(Types::STRING)
+                        ->setNotNull(false)
+                        ->create()
+                )
+                ->create();
         });
 
         foreach ($stmtsProvider->migrateStatements() as $statement) {

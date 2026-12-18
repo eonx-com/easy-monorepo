@@ -269,7 +269,7 @@ The Math helper provides the following methods:
 
 [2]: https://tomasvotruba.com/blog/2018/06/14/collector-pattern-for-dummies/
 
-[3]: https://book.cakephp.org/4.next/en/development/dependency-injection.html#tagging-services
+[3]: https://book.cakephp.org/5.x/development/dependency-injection.html#tagging-services
 
 [4]: https://symfony.com/doc/current/service_container/tags.html
 

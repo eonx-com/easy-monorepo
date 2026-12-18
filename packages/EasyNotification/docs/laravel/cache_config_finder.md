@@ -1,5 +1,5 @@
 ---eonx_docs---
-title: CacheConfigFinder In Laravel
+title: CachedConfigProvider In Laravel
 weight: 2001
 ---eonx_docs---
 

@@ -17,6 +17,7 @@
         "doctrine/dbal": "^3.8 || ^4.4",
         "doctrine/doctrine-bundle": "^2.12 || ^3.2",
         "doctrine/persistence": "^3.3 || ^4.1",
+        "eonx-com/easy-lock": "^7.2",
         "laravel/framework": "^13.0",
         "monolog/monolog": "^3.9",
         "phpunit/phpunit": "^12.5|^13.0",
@@ -29,7 +30,8 @@
         "symfony/yaml": "^7.4 || ^8.0"
     },
     "conflict": {
-        "easycorp/easyadmin-bundle": "<4.13.1"
+        "easycorp/easyadmin-bundle": "<4.13.1",
+        "eonx-com/easy-lock": "<6.28"
     },
     "autoload": {
         "psr-4": {
@@ -47,6 +49,7 @@
         }
     },
     "suggest": {
+        "eonx-com/easy-lock": "To limit the lock TTL to the remaining time of the Lambda invocation",
         "ext-ddtrace": "To add PHP runtime information to the Datadog root span",
         "monolog/monolog": "^3.0 to send app metrics through a dedicated logger, independent of the application logging configuration"
     },
@@ -57,7 +60,7 @@
     },
     "extra": {
         "branch-alias": {
-            "dev-master": "7.1-dev"
+            "dev-master": "7.2-dev"
         }
     }
 }

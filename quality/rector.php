@@ -90,6 +90,10 @@ return RectorConfig::configure()
             'packages/EasyDoctrine/tests/Unit/AbstractUnitTestCase.php',
             'packages/EasyPagination/src/Paginator/DoctrineCommonPaginatorTrait.php',
             'packages/EasyPagination/tests/Unit/src/Paginator/DoctrineDbalLengthAwarePaginatorTest.php',
+            // @todo Remove when Doctrine DBAL < 4.5 support is dropped
+            'packages/EasyWebhook/src/Doctrine/Provider/DoctrineDbalStatementProvider.php',
+            'packages/EasyWebhook/tests/Unit/src/Doctrine/Provider/DoctrineDbalStatementProviderTest.php',
+            'packages/EasyWebhook/tests/Unit/src/Doctrine/Store/AbstractDoctrineDbalStoreTestCase.php',
         ],
         'packages/*/tests/*/config/*',
         'packages/*/var/*',

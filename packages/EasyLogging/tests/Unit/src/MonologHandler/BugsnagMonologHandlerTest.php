@@ -3,11 +3,10 @@ declare(strict_types=1);
 
 namespace EonX\EasyLogging\Tests\Unit\MonologHandler;
 
-use Bugsnag\Client;
-use Bugsnag\Configuration;
 use DateTimeImmutable;
 use EonX\EasyLogging\MonologHandler\BugsnagMonologHandler;
 use EonX\EasyLogging\Resolver\BugsnagSeverityResolver;
+use EonX\EasyLogging\Tests\Stub\Factory\BugsnagClientFactoryStub;
 use EonX\EasyLogging\Tests\Unit\AbstractSymfonyTestCase;
 use Monolog\Formatter\LineFormatter;
 use Monolog\Level;
@@ -17,7 +16,7 @@ final class BugsnagMonologHandlerTest extends AbstractSymfonyTestCase
 {
     public function testItFormatsReportMessageWithoutContextAndExtraByDefault(): void
     {
-        $client = new Client(new Configuration('some-api-key'));
+        $client = BugsnagClientFactoryStub::createWithoutShutdown();
         $sut = new BugsnagMonologHandler(new BugsnagSeverityResolver(), $client);
 
         $sut->handle(new LogRecord(
@@ -56,7 +55,7 @@ final class BugsnagMonologHandlerTest extends AbstractSymfonyTestCase
 
     public function testItSucceeds(): void
     {
-        $client = new Client(new Configuration('some-api-key'));
+        $client = BugsnagClientFactoryStub::createWithoutShutdown();
         $sut = new BugsnagMonologHandler(new BugsnagSeverityResolver(), $client);
         $sut->setFormatter(new LineFormatter('formatted'));
 
@@ -83,7 +82,7 @@ final class BugsnagMonologHandlerTest extends AbstractSymfonyTestCase
 
     public function testItSucceedsAndDoNothingWithExceptionHandledByEasyErrorHandler(): void
     {
-        $client = new Client(new Configuration('some-api-key'));
+        $client = BugsnagClientFactoryStub::createWithoutShutdown();
         $sut = new BugsnagMonologHandler(new BugsnagSeverityResolver(), $client);
         $sut->setFormatter(new LineFormatter('formatted'));
 

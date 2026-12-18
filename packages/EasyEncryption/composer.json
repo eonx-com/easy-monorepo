@@ -6,7 +6,7 @@
     "require": {
         "php": "^8.4",
         "ext-sodium": "*",
-        "eonx-com/easy-utils": "^7.1",
+        "eonx-com/easy-utils": "^7.2",
         "paragonie/halite": "^5.1",
         "symfony/config": "^7.4 || ^8.0",
         "symfony/dependency-injection": "^7.4 || ^8.0",
@@ -14,7 +14,7 @@
     },
     "require-dev": {
         "aws/aws-sdk-php": "^3.371.4",
-        "eonx-com/easy-test": "^7.1",
+        "eonx-com/easy-test": "^7.2",
         "laravel/framework": "^13.0",
         "phpunit/phpunit": "^12.5|^13.0",
         "symfony/filesystem": "^7.4 || ^8.0",
@@ -45,7 +45,7 @@
     },
     "extra": {
         "branch-alias": {
-            "dev-master": "7.1-dev"
+            "dev-master": "7.2-dev"
         }
     }
 }

@@ -46,9 +46,8 @@ final class DateIntervalValidatorTest extends AbstractUnitTestCase
         $constraint = new DateInterval();
         $violationBuilder = $this->mockConstraintViolationBuilder(DateInterval::INVALID_DATE_INTERVAL_ERROR);
         $context = $this->mockExecutionContextWithBuildViolation($constraint->message, $violationBuilder);
-        $validator->initialize($context);
 
-        $validator->validate($dateInterval, $constraint);
+        self::validateWithContext($validator, $dateInterval, $constraint, $context);
 
         $this->expectNotToPerformAssertions();
     }
@@ -59,9 +58,8 @@ final class DateIntervalValidatorTest extends AbstractUnitTestCase
         $validator = new DateIntervalValidator();
         $constraint = new DateInterval();
         $context = $this->mockExecutionContextWithoutCalls();
-        $validator->initialize($context);
 
-        $validator->validate($dateInterval, $constraint);
+        self::validateWithContext($validator, $dateInterval, $constraint, $context);
 
         $this->expectNotToPerformAssertions();
     }
@@ -95,11 +93,6 @@ final class DateIntervalValidatorTest extends AbstractUnitTestCase
         return $this->mock(
             ConstraintViolationBuilderInterface::class,
             static function (MockInterface $mock) use ($code): void {
-                $mock->shouldReceive('setParameter')
-                    ->once()
-                    ->withNoArgs()
-                    ->andReturnSelf();
-
                 $mock->shouldReceive('setCode')
                     ->once()
                     ->with($code)

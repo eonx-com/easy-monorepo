@@ -33,8 +33,7 @@ final class AbnValidatorTest extends AbstractUnitTestCase
     {
         yield 'Invalid Abn #1' => ['10043145470'];
         yield 'Invalid Abn #2' => ['53004085615'];
-        yield 'Invalid Abn #3' => ['53004085615'];
-        yield 'Invalid Abn #4' => ['10000000001'];
+        yield 'Invalid Abn #3' => ['10000000001'];
     }
 
     /**
@@ -66,9 +65,8 @@ final class AbnValidatorTest extends AbstractUnitTestCase
         $constraint = new Abn();
         $violationBuilder = $this->mockConstraintViolationBuilder(Abn::INVALID_CHARACTERS_ERROR);
         $context = $this->mockExecutionContextWithBuildViolation($constraint->message, $violationBuilder);
-        $validator->initialize($context);
 
-        $validator->validate($abn, $constraint);
+        self::validateWithContext($validator, $abn, $constraint, $context);
 
         $this->expectNotToPerformAssertions();
     }
@@ -80,9 +78,8 @@ final class AbnValidatorTest extends AbstractUnitTestCase
         $abn = '1234567890';
         $violationBuilder = $this->mockConstraintViolationBuilder(Abn::INVALID_LENGTH_ERROR);
         $context = $this->mockExecutionContextWithBuildViolation($constraint->message, $violationBuilder);
-        $validator->initialize($context);
 
-        $validator->validate($abn, $constraint);
+        self::validateWithContext($validator, $abn, $constraint, $context);
 
         $this->expectNotToPerformAssertions();
     }
@@ -94,9 +91,8 @@ final class AbnValidatorTest extends AbstractUnitTestCase
         $constraint = new Abn();
         $violationBuilder = $this->mockConstraintViolationBuilder(Abn::LEADING_ZERO_ERROR);
         $context = $this->mockExecutionContextWithBuildViolation($constraint->message, $violationBuilder);
-        $validator->initialize($context);
 
-        $validator->validate($abn, $constraint);
+        self::validateWithContext($validator, $abn, $constraint, $context);
 
         $this->expectNotToPerformAssertions();
     }
@@ -108,9 +104,8 @@ final class AbnValidatorTest extends AbstractUnitTestCase
         $constraint = new Abn();
         $violationBuilder = $this->mockConstraintViolationBuilder(Abn::MODULUS_CALCULATION_FAILED_ERROR);
         $context = $this->mockExecutionContextWithBuildViolation($constraint->message, $violationBuilder);
-        $validator->initialize($context);
 
-        $validator->validate($abn, $constraint);
+        self::validateWithContext($validator, $abn, $constraint, $context);
 
         $this->expectNotToPerformAssertions();
     }
@@ -127,9 +122,8 @@ final class AbnValidatorTest extends AbstractUnitTestCase
         $validator = new AbnValidator();
         $constraint = new Abn();
         $context = $this->mockExecutionContextWithoutCalls();
-        $validator->initialize($context);
 
-        $validator->validate($class, $constraint);
+        self::validateWithContext($validator, $class, $constraint, $context);
 
         $this->expectNotToPerformAssertions();
     }
@@ -140,9 +134,8 @@ final class AbnValidatorTest extends AbstractUnitTestCase
         $validator = new AbnValidator();
         $constraint = new Abn();
         $context = $this->mockExecutionContextWithoutCalls();
-        $validator->initialize($context);
 
-        $validator->validate($abn, $constraint);
+        self::validateWithContext($validator, $abn, $constraint, $context);
 
         $this->expectNotToPerformAssertions();
     }
@@ -176,11 +169,6 @@ final class AbnValidatorTest extends AbstractUnitTestCase
         return $this->mock(
             ConstraintViolationBuilderInterface::class,
             static function (MockInterface $mock) use ($code): void {
-                $mock->shouldReceive('setParameter')
-                    ->once()
-                    ->withNoArgs()
-                    ->andReturnSelf();
-
                 $mock->shouldReceive('setCode')
                     ->once()
                     ->with($code)

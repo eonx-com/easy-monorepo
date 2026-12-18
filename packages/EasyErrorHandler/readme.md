@@ -17,17 +17,17 @@ Using the EasyErrorHandler package, you can:
 
 ## Usage overview
 
-The package will work with any PHP exception, but it provides several tailored **[Exceptions](exceptions.md)** for
+The package will work with any PHP exception, but it provides several tailored **[Exceptions](docs/exceptions.md)** for
 common error conditions, e.g. 404 Not Found errors.
 
-The **[ErrorHandler](error-handler.md)** provides the main methods to build HTTP responses for exceptions and to report
+The **[ErrorHandler](docs/error-handler.md)** provides the main methods to build HTTP responses for exceptions and to report
 on exceptions (e.g. logging).
 
-HTTP responses are built with **[error response builders](response-builders.md)**. These builders progressively build
+HTTP responses are built with **[error response builders](docs/response-builders.md)**. These builders progressively build
 the response body, status code and headers. You can implement your own error response builders. The HTTP response body
-is formatted as JSON by default, but you can implement your own formatter (see [Response format](response-format.md)).
+is formatted as JSON by default, but you can implement your own formatter (see [Response format](docs/response-format.md)).
 
-**[Error reporters](reporters.md)** report on exceptions. The default error reporter logs to the main logging channel of
+**[Error reporters](docs/reporters.md)** report on exceptions. The default error reporter logs to the main logging channel of
 your application, but you can implement custom error reporters, e.g. to send email.
 
 [1]: https://packages.eonx.com/packages/easy-bugsnag/

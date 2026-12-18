@@ -13,9 +13,8 @@ properties.
 
 ## Configuration files
 
-For Symfony applications, the EasyActivity configuration file can be a YAML, XML or PHP file located under the
-`config/packages` directory, with a name like `easy_activity.<format>`. The root node of the configuration must be
-called `easy_activity`.
+For Symfony applications, write the configuration in PHP in `config/packages/easy_activity.php`.
+YAML also works. The root node must be `easy_activity`.
 
 ## Configuration options
 
@@ -42,8 +41,7 @@ The configuration options are as follows:
 In Symfony, you could have a configuration file called `easy_activity.php` that looks like the following:
 
 ```php
-<?php
-declare(strict_types=1);
+// config/packages/easy_activity.php
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
@@ -80,5 +78,4 @@ return App::config([
         ],
     ],
 ]);
-
 ```

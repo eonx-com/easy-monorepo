@@ -16,7 +16,7 @@ the username and password provided on the request.
 ### User ApiKey
 
 This decoder will handle an ApiKey passed as the BasicAuth username in the Authorization header and return a
-`\EonX\EasyApiToken\Common\ValueObject\ApiToken` instance.
+`\EonX\EasyApiToken\Common\ValueObject\ApiKey` instance.
 This interface allows you to retrieve the ApiKey given on the request.
 
 <p style="display: none">Required otherwise it breaks the warning format below</p>

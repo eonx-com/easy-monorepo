@@ -8,6 +8,9 @@ use Bref\Listener\EventDispatcher;
 use Bref\Symfony\Messenger\BrefMessengerBundle;
 use Closure;
 use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
+use EonX\EasyLock\Bundle\EasyLockBundle;
+use EonX\EasyLock\Common\Locker\Locker;
+use EonX\EasyLock\Common\Locker\LockerInterface;
 use EonX\EasyServerless\AppMetric\Client\AppMetricClient;
 use EonX\EasyServerless\AppMetric\Client\AppMetricClientInterface;
 use EonX\EasyServerless\AppMetric\Factory\AppMetricLoggerFactory;
@@ -19,6 +22,7 @@ use EonX\EasyServerless\Datadog\Listener\PhpRuntimeInfoListener;
 use EonX\EasyServerless\Datadog\Tracer\EnvelopeTracer;
 use EonX\EasyServerless\Doctrine\Warmer\ConnectionsWarmer;
 use EonX\EasyServerless\Doctrine\Warmer\EntityMetadataWarmer;
+use EonX\EasyServerless\EasyLock\Locker\LambdaDeadlineLocker;
 use EonX\EasyServerless\Health\Loader\HealthCheckRouteLoader;
 use EonX\EasyServerless\Messenger\Listener\ResetServicesListener;
 use EonX\EasyServerless\Messenger\SqsHandler\SqsHandler;
@@ -194,6 +198,17 @@ final class EasyServerlessBundleTest extends AbstractSymfonyTestCase
         self::assertFalse($container->has(EnvelopeTracer::class));
     }
 
+    public function testDisableEasyLockKeepsLockerOfEasyLock(): void
+    {
+        $container = $this->getKernel(
+            configs: [__DIR__ . '/../../Fixture/config/easy_lock_disabled.php'],
+            bundles: [new EasyLockBundle()]
+        )->getContainer();
+
+        self::assertFalse($container->has(LambdaDeadlineLocker::class));
+        self::assertInstanceOf(Locker::class, $container->get(LockerInterface::class));
+    }
+
     public function testDisableMonologSucceeds(): void
     {
         $container = $this->getKernel(
@@ -211,6 +226,41 @@ final class EasyServerlessBundleTest extends AbstractSymfonyTestCase
         )->getContainer();
 
         self::assertFalse($container->has(ResetServicesListener::class));
+    }
+
+    public function testEasyLockTtlMarginSecondsIsApplied(): void
+    {
+        $container = $this->getKernel(
+            configs: [__DIR__ . '/../../Fixture/config/easy_lock_ttl_margin.php'],
+            bundles: [new EasyLockBundle()]
+        )->getContainer();
+
+        $locker = $container->get(LockerInterface::class);
+
+        self::assertInstanceOf(LambdaDeadlineLocker::class, $locker);
+        self::assertSame(
+            30,
+            new ReflectionProperty(LambdaDeadlineLocker::class, 'ttlMarginSeconds')->getValue($locker)
+        );
+    }
+
+    public function testLockerIsDecoratedWhenEasyLockBundleIsEnabled(): void
+    {
+        $container = $this->getKernel(
+            bundles: [new EasyLockBundle()]
+        )->getContainer();
+
+        $locker = $container->get(LockerInterface::class);
+
+        self::assertInstanceOf(LambdaDeadlineLocker::class, $locker);
+        self::assertInstanceOf(
+            Locker::class,
+            new ReflectionProperty(LambdaDeadlineLocker::class, 'decorated')->getValue($locker)
+        );
+        self::assertSame(
+            5,
+            new ReflectionProperty(LambdaDeadlineLocker::class, 'ttlMarginSeconds')->getValue($locker)
+        );
     }
 
     public function testResetServicesEnabledByDefault(): void
@@ -231,6 +281,8 @@ final class EasyServerlessBundleTest extends AbstractSymfonyTestCase
         self::assertTrue($container->has(PhpRuntimeInfoListener::class));
         self::assertTrue($container->has(EnvelopeTracer::class));
         self::assertTrue($container->hasParameter(ConfigParam::AssetsSeparateDomainEnabled->value));
+        self::assertFalse($container->has(LambdaDeadlineLocker::class));
+        self::assertFalse($container->hasParameter(ConfigParam::EasyLockTtlMarginSeconds->value));
     }
 
     public function testSnapStartCollectsApplicationWarmersAndAfterRestoreHooks(): void

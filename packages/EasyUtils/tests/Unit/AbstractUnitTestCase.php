@@ -7,6 +7,9 @@ use EonX\EasyTest\Common\Trait\PrivatePropertyAccessTrait;
 use Mockery;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Validator\Constraint;
+use Symfony\Component\Validator\ConstraintValidator;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 abstract class AbstractUnitTestCase extends TestCase
 {
@@ -21,7 +24,25 @@ abstract class AbstractUnitTestCase extends TestCase
             $filesystem->remove($var);
         }
 
+        Mockery::close();
+
         parent::tearDown();
+    }
+
+    protected static function validateWithContext(
+        ConstraintValidator $validator,
+        mixed $value,
+        Constraint $constraint,
+        ExecutionContextInterface $context,
+    ): void {
+        if (\method_exists($validator, 'validateInContext')) {
+            $validator->validateInContext($value, $constraint, $context);
+
+            return;
+        }
+
+        $validator->initialize($context);
+        $validator->validate($value, $constraint);
     }
 
     /**

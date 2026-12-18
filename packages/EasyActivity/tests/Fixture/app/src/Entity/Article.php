@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 namespace EonX\EasyActivity\Tests\Fixture\App\Entity;
 
-use Carbon\Carbon;
-use DateTimeInterface;
+use Carbon\CarbonImmutable;
+use DateTimeImmutable;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
@@ -25,8 +25,8 @@ class Article
     #[ORM\Column(type: Types::STRING, length: 255)]
     private string $content;
 
-    #[ORM\Column(type: Types::DATETIMETZ_MUTABLE)]
-    private DateTimeInterface $createdAt;
+    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE)]
+    private DateTimeImmutable $createdAt;
 
     #[ORM\Column(type: Types::GUID)]
     #[ORM\CustomIdGenerator(class: 'doctrine.uuid_generator')]
@@ -40,7 +40,7 @@ class Article
     public function __construct()
     {
         $this->comments = new ArrayCollection();
-        $this->createdAt = Carbon::now();
+        $this->createdAt = CarbonImmutable::now();
     }
 
     public function addComment(Comment $comment): self
@@ -71,7 +71,7 @@ class Article
         return $this->content;
     }
 
-    public function getCreatedAt(): DateTimeInterface
+    public function getCreatedAt(): DateTimeImmutable
     {
         return $this->createdAt;
     }
@@ -100,7 +100,7 @@ class Article
         return $this;
     }
 
-    public function setCreatedAt(DateTimeInterface $createdAt): self
+    public function setCreatedAt(DateTimeImmutable $createdAt): self
     {
         $this->createdAt = $createdAt;
 

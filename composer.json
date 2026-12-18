@@ -71,19 +71,19 @@
         "twig/twig": "^3.31.1"
     },
     "require-dev": {
-        "api-platform/doctrine-common": "^4.4 || ^5.0.1",
-        "api-platform/doctrine-orm": "^4.4 || ^5.0.1",
-        "api-platform/documentation": "^4.4 || ^5.0.1",
-        "api-platform/http-cache": "^4.4 || ^5.0.1",
-        "api-platform/hydra": "^4.4 || ^5.0.1",
-        "api-platform/json-schema": "^4.4 || ^5.0.1",
-        "api-platform/jsonld": "^4.4 || ^5.0.1",
-        "api-platform/metadata": "^4.4 || ^5.0.1",
-        "api-platform/openapi": "^4.4 || ^5.0.1",
-        "api-platform/serializer": "^4.4 || ^5.0.1",
-        "api-platform/state": "^4.4 || ^5.0.1",
-        "api-platform/symfony": "^4.4 || ^5.0.1",
-        "api-platform/validator": "^4.4 || ^5.0.1",
+        "api-platform/doctrine-common": "^4.4.11 || ^5.0.11",
+        "api-platform/doctrine-orm": "^4.4.11 || ^5.0.11",
+        "api-platform/documentation": "^4.4.11 || ^5.0.11",
+        "api-platform/http-cache": "^4.4.11 || ^5.0.11",
+        "api-platform/hydra": "^4.4.11 || ^5.0.11",
+        "api-platform/json-schema": "^4.4.11 || ^5.0.11",
+        "api-platform/jsonld": "^4.4.11 || ^5.0.11",
+        "api-platform/metadata": "^4.4.11 || ^5.0.11",
+        "api-platform/openapi": "^4.4.11 || ^5.0.11",
+        "api-platform/serializer": "^4.4.11 || ^5.0.11",
+        "api-platform/state": "^4.4.11 || ^5.0.11",
+        "api-platform/symfony": "^4.4.11 || ^5.0.11",
+        "api-platform/validator": "^4.4.11 || ^5.0.11",
         "auth0/auth0-php": "^8.19",
         "async-aws/dynamo-db": "^3.6",
         "async-aws/sqs": "^2.7",
@@ -92,7 +92,7 @@
         "bref/symfony-bridge": "^1.0.3 || ^2.0 || ^3.0",
         "bref/symfony-messenger": "^1.4.1",
         "composer/semver": "^3.4",
-        "doctrine/doctrine-migrations-bundle": "^3.3",
+        "doctrine/doctrine-migrations-bundle": "^3.3 || ^4.0",
         "easycorp/easyadmin-bundle": "^4.29.11",
         "fakerphp/faker": "^1.19",
         "firebase/php-jwt": "^7.0",
@@ -381,23 +381,7 @@
         "platform": {
             "ext-openswoole": "22.0"
         },
-        "process-timeout": 0,
-        "policy": {
-            "cooldown": {
-                "period": "1 day",
-                "ignore": {
-                    "eonx-com/*": "Own packages",
-                    "twig/html-extra": {
-                        "constraint": "3.31.1",
-                        "reason": "Security fix for PKSA-b7yd-vc3m-dv17, no-op once the cooldown period passes"
-                    },
-                    "twig/twig": {
-                        "constraint": "3.31.1",
-                        "reason": "Security fixes for new twig/twig advisories, no-op once the cooldown period passes"
-                    }
-                }
-            }
-        }
+        "process-timeout": 0
     },
     "extra": {
         "eonx_docs": {
