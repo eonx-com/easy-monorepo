@@ -26,7 +26,7 @@ final class IlluminatePipelineFactoryTest extends AbstractLaravelTestCase
         $pipeline = $factory->create('pipeline');
 
         self::assertInstanceOf(PipelineInterface::class, $pipeline);
-        self::assertEquals(\spl_object_hash($pipeline), \spl_object_hash($factory->create('pipeline')));
+        self::assertSame($pipeline, $factory->create('pipeline'));
     }
 
     public function testInvalidMiddlewareProviderForInvalidInterface(): void

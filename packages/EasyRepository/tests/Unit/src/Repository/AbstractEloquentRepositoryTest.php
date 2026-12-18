@@ -39,9 +39,7 @@ final class AbstractEloquentRepositoryTest extends AbstractUnitTestCase
 
         $found = $repo->find('identifier');
 
-        if ($found !== null) {
-            self::assertEquals(\spl_object_hash($object), \spl_object_hash($found));
-        }
+        self::assertSame($object, $found);
     }
 
     public function testSaveUsesGivenModel(): void

@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace EonX\EasyErrorHandler\Laravel\Translators;
 
 use EonX\EasyErrorHandler\Common\Translator\TranslatorInterface;
-use EonX\EasyErrorHandler\Laravel\Enums\TranslationParam;
+use EonX\EasyErrorHandler\Laravel\Enums\TranslationNamespace;
 use Illuminate\Contracts\Translation\Translator as IlluminateTranslatorInterface;
 
 final readonly class LaravelTranslator implements TranslatorInterface
@@ -21,7 +21,7 @@ final readonly class LaravelTranslator implements TranslatorInterface
             return $translation;
         }
 
-        $namespacedMessage = \sprintf('%s::%s', TranslationParam::Namespace->value, \trim($message));
+        $namespacedMessage = \sprintf('%s::%s', TranslationNamespace::EasyErrorHandler->value, \trim($message));
         $translation = $this->doTranslate($namespacedMessage, $parameters, $locale);
 
         // If translation is finally different we return it otherwise default to original message

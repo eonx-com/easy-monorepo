@@ -8,7 +8,7 @@ use Symfony\Component\HttpKernel\Kernel;
 
 final class MonorepoKernel extends Kernel
 {
-    public const string NAMESPACE = 'EonX\\EasyMonorepo\\';
+    public const string ROOT_NAMESPACE = 'EonX\\EasyMonorepo\\';
 
     /**
      * @return \Symfony\Component\HttpKernel\Bundle\BundleInterface[]

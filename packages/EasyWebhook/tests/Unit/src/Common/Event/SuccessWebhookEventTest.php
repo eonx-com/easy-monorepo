@@ -15,6 +15,6 @@ final class SuccessWebhookEventTest extends AbstractUnitTestCase
         $result = new WebhookResult(new Webhook());
         $event = new SuccessWebhookEvent($result);
 
-        self::assertEquals(\spl_object_hash($result), \spl_object_hash($event->getResult()));
+        self::assertSame($result, $event->getResult());
     }
 }
