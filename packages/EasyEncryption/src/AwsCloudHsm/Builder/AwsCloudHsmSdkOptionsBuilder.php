@@ -64,7 +64,7 @@ final readonly class AwsCloudHsmSdkOptionsBuilder
         $options['--hsm-ca-cert'] = $this->caCertFile;
         $options['--region'] = $this->region;
 
-        if ($isSetServerClientCertFile && $isSetServerClientKeyFile) {
+        if ($isSetServerClientCertFile) {
             $sslFiles = [
                 '--server-client-cert-file' => $this->serverClientCertFile,
                 '--server-client-key-file' => $this->serverClientKeyFile,

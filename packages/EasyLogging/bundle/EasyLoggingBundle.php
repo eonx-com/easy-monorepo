@@ -127,7 +127,7 @@ final class EasyLoggingBundle extends AbstractBundle
         $bugsnagHandlerConfigs = [];
 
         foreach ($builder->getExtensionConfig($this->extensionAlias) as $config) {
-            if (\array_key_exists('bugsnag_handler', $config)) {
+            if (\is_array($config) && \array_key_exists('bugsnag_handler', $config)) {
                 /** @var array|scalar|null $bugsnagHandlerConfig */
                 $bugsnagHandlerConfig = $this->resolveParameterSafely($builder, $config['bugsnag_handler']);
 

@@ -10,7 +10,6 @@ use Rector\CodingStyle\Rector\Closure\ClosureDelegatingCallToFirstClassCallableR
 use Rector\Config\RectorConfig;
 use Rector\Php55\Rector\String_\StringClassNameToClassConstantRector;
 use Rector\Php71\Rector\FuncCall\RemoveExtraParametersRector;
-use Rector\Php74\Rector\Closure\ClosureToArrowFunctionRector;
 use Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector;
 use Rector\Php80\Rector\ClassMethod\AddParamBasedOnParentClassMethodRector;
 use Rector\Php81\Rector\Array_\ArrayToFirstClassCallableRector;
@@ -68,10 +67,6 @@ return RectorConfig::configure()
         ],
         ClosureDelegatingCallToFirstClassCallableRector::class => [
             // The closure narrows $entityClass to class-string for the callable(string, string, string) shape
-            'packages/EasyEncryption/tests/Unit/src/Encryptable/Encryptable/EncryptableTraitEncryptableTest.php',
-        ],
-        ClosureToArrowFunctionRector::class => [
-            'packages/EasyEncryption/src/Encryptable/Encryptor/ObjectEncryptor.php',
             'packages/EasyEncryption/tests/Unit/src/Encryptable/Encryptable/EncryptableTraitEncryptableTest.php',
         ],
         ReadOnlyPropertyRector::class => [
