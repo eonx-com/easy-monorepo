@@ -172,7 +172,7 @@ final class ConnectionsWarmerTest extends AbstractUnitTestCase
                 'memory' => true,
             ],
             new Configuration()
-->setMiddlewares([new Middleware(new Logger('default', [$defaultTestHandler]))])
+                ->setMiddlewares([new Middleware(new Logger('default', [$defaultTestHandler]))])
         );
         $otherTestHandler = new TestHandler();
         $otherConnection = DriverManager::getConnection(
@@ -181,7 +181,7 @@ final class ConnectionsWarmerTest extends AbstractUnitTestCase
                 'memory' => true,
             ],
             new Configuration()
-->setMiddlewares([new Middleware(new Logger('other', [$otherTestHandler]))])
+                ->setMiddlewares([new Middleware(new Logger('other', [$otherTestHandler]))])
         );
         $connections = [
             'default' => $defaultConnection,
