@@ -76,8 +76,9 @@ final class EasyApiPlatformBundle extends AbstractBundle
         if ($this->isBundleEnabled('EasyErrorHandlerBundle', $builder)) {
             $easyErrorHandlerEnabled = \array_all(
                 $builder->getExtensionConfig('easy_api_platform'),
-                // @phpstan-ignore offsetAccess.nonOffsetAccessible
-                static fn(array $config): bool => ($config['easy_error_handler']['enabled'] ?? true) === true
+                static fn(mixed $config): bool => \is_array($config) === false
+                    // @phpstan-ignore offsetAccess.nonOffsetAccessible
+                    || ($config['easy_error_handler']['enabled'] ?? true) === true
             );
             if ($easyErrorHandlerEnabled) {
                 $builder->prependExtensionConfig('api_platform', [
