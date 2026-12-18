@@ -21,8 +21,6 @@ final readonly class MathHelper implements MathHelperInterface
 
     private const int SCALE = 99;
 
-    private const string WHITESPACE_CHARACTERS = " \t\n\r\v\f";
-
     private string $decimalSeparator;
 
     private int $roundMode;
@@ -121,9 +119,10 @@ final readonly class MathHelper implements MathHelperInterface
     public function round(string $value, ?int $precision = null, ?int $mode = null): string
     {
         $precision ??= $this->roundPrecision;
+        $value = \trim($value, NumericStringHelper::WHITESPACE_CHARACTERS);
 
         $rounded = \bcround(
-            NumericStringHelper::normalize(\trim($value, self::WHITESPACE_CHARACTERS)),
+            NumericStringHelper::normalizeForRounding($value, $precision),
             $precision,
             $this->resolveRoundingMode($mode ?? $this->roundMode)
         );

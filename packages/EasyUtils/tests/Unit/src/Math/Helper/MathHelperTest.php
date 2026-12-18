@@ -32,9 +32,74 @@ final class MathHelperTest extends AbstractMathHelperTestCase
     {
         yield 'Letters' => [
             'value' => 'abc',
+            'precision' => null,
         ];
         yield 'Whitespace inside the number' => [
             'value' => '1 2',
+            'precision' => null,
+        ];
+        yield 'Exponent above the limit' => [
+            'value' => '1e1001',
+            'precision' => null,
+        ];
+        yield 'Exponent below the limit that matters at the precision' => [
+            'value' => '1e-1001',
+            'precision' => 1001,
+        ];
+    }
+
+    /**
+     * @see testRoundSucceedsWithExponentBelowLimit
+     */
+    public static function provideRoundWithExponentBelowLimitData(): iterable
+    {
+        yield 'Half to even' => [
+            'value' => '1e-1001',
+            'precision' => 2,
+            'mode' => \PHP_ROUND_HALF_EVEN,
+            'expected' => '0.00',
+        ];
+        yield 'Half up with exact half digit' => [
+            'value' => '5e-1001',
+            'precision' => 2,
+            'mode' => \PHP_ROUND_HALF_UP,
+            'expected' => '0.00',
+        ];
+        yield 'Ceiling' => [
+            'value' => '1e-1001',
+            'precision' => 2,
+            'mode' => 5,
+            'expected' => '0.01',
+        ];
+        yield 'Ceiling of negative value' => [
+            'value' => '-1e-1001',
+            'precision' => 2,
+            'mode' => 5,
+            'expected' => '0.00',
+        ];
+        yield 'Floor of negative value' => [
+            'value' => '-1e-1001',
+            'precision' => 2,
+            'mode' => 6,
+            'expected' => '-0.01',
+        ];
+        yield 'Away from zero with negative precision' => [
+            'value' => '1e-1001',
+            'precision' => -2,
+            'mode' => 8,
+            'expected' => '100',
+        ];
+        yield 'Ceiling with integer digits in mantissa' => [
+            'value' => '1234.5e-1004',
+            'precision' => 0,
+            'mode' => 5,
+            'expected' => '1',
+        ];
+        yield 'Ceiling of zero' => [
+            'value' => '0.0e-2000',
+            'precision' => 2,
+            'mode' => 5,
+            'expected' => '0.00',
         ];
     }
 
@@ -128,6 +193,23 @@ final class MathHelperTest extends AbstractMathHelperTestCase
     /**
      * @param numeric-string $value
      */
+    #[DataProvider('provideRoundWithExponentBelowLimitData')]
+    public function testRoundSucceedsWithExponentBelowLimit(
+        string $value,
+        int $precision,
+        int $mode,
+        string $expected,
+    ): void {
+        $math = new MathHelper();
+
+        $actual = $math->round($value, $precision, $mode);
+
+        self::assertSame($expected, $actual);
+    }
+
+    /**
+     * @param numeric-string $value
+     */
     #[DataProvider('provideRoundWithSeparatorsData')]
     public function testRoundSucceedsWithSeparators(
         string $value,
@@ -144,14 +226,14 @@ final class MathHelperTest extends AbstractMathHelperTestCase
     }
 
     #[DataProvider('provideInvalidRoundValueData')]
-    public function testRoundThrowsExceptionWithInvalidValue(string $value): void
+    public function testRoundThrowsExceptionWithInvalidValue(string $value, ?int $precision): void
     {
         $math = new MathHelper();
 
         $this->expectException(ValueError::class);
 
         /** @phpstan-ignore argument.type */
-        $math->round($value);
+        $math->round($value, $precision);
     }
 
     protected function getMath(): MathHelperInterface

@@ -21,7 +21,7 @@ final readonly class Number implements Stringable
     public function __construct(int|string|self $value, ?int $precision = null)
     {
         if (\is_string($value)) {
-            $value = \trim($value, "\s");
+            $value = \trim($value, NumericStringHelper::WHITESPACE_CHARACTERS);
         }
         if ($value instanceof self === false && \is_numeric($value) === false) {
             throw new UnexpectedValueException("Value must be a number but '{$value}' is given.");
@@ -32,7 +32,7 @@ final readonly class Number implements Stringable
 
     public function __toString(): string
     {
-        return $this->round($this->getNormalizedValue());
+        return $this->round($this->getNormalizedValue(), RoundingMode::HalfEven);
     }
 
     public static function max(?self ...$values): ?self
@@ -76,7 +76,10 @@ final readonly class Number implements Stringable
 
     public function add(int|string|float|self $addition): self
     {
-        $sum = $this->round(\bcadd($this->getNormalizedValue(), self::toOperand($addition), self::SCALE));
+        $sum = $this->round(
+            \bcadd($this->getNormalizedValue(), self::toOperand($addition), self::SCALE),
+            RoundingMode::HalfAwayFromZero
+        );
 
         return new self($sum, $this->precision);
     }
@@ -91,7 +94,10 @@ final readonly class Number implements Stringable
 
     public function divide(int|string|float|self $divisor): self
     {
-        $quotient = $this->round(\bcdiv($this->getNormalizedValue(), self::toOperand($divisor), self::SCALE));
+        $quotient = $this->round(
+            \bcdiv($this->getNormalizedValue(), self::toOperand($divisor), self::SCALE),
+            RoundingMode::HalfAwayFromZero
+        );
 
         return new self($quotient, $this->precision);
     }
@@ -153,7 +159,10 @@ final readonly class Number implements Stringable
 
     public function multiply(int|string|float|self $multiplier): self
     {
-        $product = $this->round(\bcmul($this->getNormalizedValue(), self::toOperand($multiplier), self::SCALE));
+        $product = $this->round(
+            \bcmul($this->getNormalizedValue(), self::toOperand($multiplier), self::SCALE),
+            RoundingMode::HalfAwayFromZero
+        );
 
         return new self($product, $this->precision);
     }
@@ -161,7 +170,8 @@ final readonly class Number implements Stringable
     public function subtract(int|string|float|self $subtrahend): self
     {
         $difference = $this->round(
-            \bcsub($this->getNormalizedValue(), self::toOperand($subtrahend), self::SCALE)
+            \bcsub($this->getNormalizedValue(), self::toOperand($subtrahend), self::SCALE),
+            RoundingMode::HalfAwayFromZero
         );
 
         return new self($difference, $this->precision);
@@ -183,7 +193,7 @@ final readonly class Number implements Stringable
     {
         return $operand instanceof self
             ? $operand->getNormalizedValue()
-            : NumericStringHelper::normalize((string) $operand);
+            : NumericStringHelper::normalize(\trim((string) $operand, NumericStringHelper::WHITESPACE_CHARACTERS));
     }
 
     private function getNormalizedValue(): string
@@ -191,8 +201,8 @@ final readonly class Number implements Stringable
         return NumericStringHelper::normalize($this->value);
     }
 
-    private function round(string $value): string
+    private function round(string $value, RoundingMode $mode): string
     {
-        return \bcround($value, $this->precision, RoundingMode::HalfEven);
+        return \bcround($value, $this->precision, $mode);
     }
 }

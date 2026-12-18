@@ -91,6 +91,8 @@ interface MathHelperInterface
      * </p>
      *
      * @return numeric-string
+     *
+     * @throws \ValueError
      */
     public function round(string $value, ?int $precision = null, ?int $mode = null): string;
 

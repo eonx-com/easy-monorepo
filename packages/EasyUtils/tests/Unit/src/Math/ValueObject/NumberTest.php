@@ -393,9 +393,9 @@ final class NumberTest extends TestCase
     }
 
     /**
-     * @see testMathOperationSucceedsWithHalfToEvenRounding
+     * @see testMathOperationSucceedsWithHalfAwayFromZeroRounding
      */
-    public static function provideHalfToEvenRoundingData(): iterable
+    public static function provideHalfAwayFromZeroRoundingData(): iterable
     {
         yield 'Divide with digits beyond precision' => [
             'function' => 'divide',
@@ -409,28 +409,35 @@ final class NumberTest extends TestCase
             'value' => '5',
             'operand' => '2',
             'precision' => 0,
-            'expectedResult' => '2',
+            'expectedResult' => '3',
+        ];
+        yield 'Divide negative value to exact half' => [
+            'function' => 'divide',
+            'value' => '-5',
+            'operand' => '2',
+            'precision' => 0,
+            'expectedResult' => '-3',
         ];
         yield 'Multiply to exact half' => [
             'function' => 'multiply',
-            'value' => '25',
-            'operand' => '0.1',
+            'value' => '100',
+            'operand' => '0.005',
             'precision' => 0,
-            'expectedResult' => '2',
+            'expectedResult' => '1',
         ];
         yield 'Add to exact half' => [
             'function' => 'add',
             'value' => '2',
             'operand' => '0.5',
             'precision' => 0,
-            'expectedResult' => '2',
+            'expectedResult' => '3',
         ];
         yield 'Subtract to exact half' => [
             'function' => 'subtract',
             'value' => '3',
             'operand' => '0.5',
             'precision' => 0,
-            'expectedResult' => '2',
+            'expectedResult' => '3',
         ];
     }
 
@@ -697,6 +704,27 @@ final class NumberTest extends TestCase
         ];
     }
 
+    /**
+     * @see testMathOperationSucceedsWithWhitespace
+     */
+    public static function provideWhitespaceData(): iterable
+    {
+        yield 'Add to value with whitespace' => [
+            'function' => 'add',
+            'value' => " \t1.25\n",
+            'operand' => '1',
+            'precision' => 2,
+            'expectedResult' => '2.25',
+        ];
+        yield 'Add operand with whitespace' => [
+            'function' => 'add',
+            'value' => '1',
+            'operand' => " \r0.5\v\f",
+            'precision' => 1,
+            'expectedResult' => '1.5',
+        ];
+    }
+
     public function testConstructorCopiesRoundedValueOfNumber(): void
     {
         $source = new Number('1.5e3', 3);
@@ -767,8 +795,23 @@ final class NumberTest extends TestCase
         self::assertSame($expectedResult, (string) $result);
     }
 
-    #[DataProvider('provideHalfToEvenRoundingData')]
-    public function testMathOperationSucceedsWithHalfToEvenRounding(
+    #[DataProvider('provideHalfAwayFromZeroRoundingData')]
+    public function testMathOperationSucceedsWithHalfAwayFromZeroRounding(
+        string $function,
+        string $value,
+        string $operand,
+        int $precision,
+        string $expectedResult,
+    ): void {
+        $number = new Number($value, $precision);
+
+        $result = $number->{$function}($operand);
+
+        self::assertSame($expectedResult, (string) $result);
+    }
+
+    #[DataProvider('provideWhitespaceData')]
+    public function testMathOperationSucceedsWithWhitespace(
         string $function,
         string $value,
         string $operand,
@@ -841,5 +884,14 @@ final class NumberTest extends TestCase
         $integer3 = $integer2->multiply(3);
 
         self::assertSame('9', (string) $integer3);
+    }
+
+    public function testToStringSucceedsWithWhitespace(): void
+    {
+        $number = new Number(' 1.25', 2);
+
+        $result = (string) $number;
+
+        self::assertSame('1.25', $result);
     }
 }
