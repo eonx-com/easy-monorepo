@@ -98,6 +98,7 @@ final class EasyApiPlatformBundle extends AbstractBundle
     private function isEasyErrorHandlerEnabled(ContainerBuilder $builder): bool
     {
         $enabled = true;
+        $resolvingBuilder = new ContainerBuilder(clone $builder->getParameterBag());
         /** @var list<array|scalar|null> $configs */
         $configs = $builder->getExtensionConfig('easy_api_platform');
 
@@ -107,10 +108,7 @@ final class EasyApiPlatformBundle extends AbstractBundle
             }
 
             $easyErrorHandlerConfig = \is_string($config['easy_error_handler'])
-                ? $this->resolveParameterSafely(
-                    new ContainerBuilder(clone $builder->getParameterBag()),
-                    $config['easy_error_handler']
-                )
+                ? $this->resolveParameterSafely($resolvingBuilder, $config['easy_error_handler'])
                 : $config['easy_error_handler'];
 
             if (\is_array($easyErrorHandlerConfig) && \array_key_exists('enabled', $easyErrorHandlerConfig) === false) {
@@ -120,7 +118,7 @@ final class EasyApiPlatformBundle extends AbstractBundle
             $enabled = match (true) {
                 $easyErrorHandlerConfig === null => true,
                 \is_array($easyErrorHandlerConfig) => (bool) (
-                    $this->resolveEnabledSafely($builder, $easyErrorHandlerConfig['enabled']) ?? true
+                    $this->resolveEnabledSafely($resolvingBuilder, $easyErrorHandlerConfig['enabled']) ?? true
                 ),
                 default => (bool) $easyErrorHandlerConfig,
             };
@@ -160,9 +158,8 @@ final class EasyApiPlatformBundle extends AbstractBundle
         }
     }
 
-    private function resolveEnabledSafely(ContainerBuilder $builder, mixed $value): mixed
+    private function resolveEnabledSafely(ContainerBuilder $resolvingBuilder, mixed $value): mixed
     {
-        $resolvingBuilder = new ContainerBuilder(clone $builder->getParameterBag());
         $value = $this->resolveParameterSafely($resolvingBuilder, $value);
 
         if (\method_exists(ContainerBuilder::class, 'setExtensionConfig') === false) {

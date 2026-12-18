@@ -91,6 +91,10 @@ final class EasyApiPlatformBundleTest extends AbstractUnitTestCase
             'configs' => [['easy_error_handler' => ['enabled' => '%env(bool:EASY_ERROR_HANDLER_DISABLED)%']]],
             'expectedCollectDenormalizationErrors' => self::isEnabledEnvResolvedAtCompileTime() === false,
         ];
+        yield 'Shorthand parameter with enabled key env placeholder with false value' => [
+            'configs' => [['easy_error_handler' => '%app.enabled_key_env_false%']],
+            'expectedCollectDenormalizationErrors' => self::isEnabledEnvResolvedAtCompileTime() === false,
+        ];
         yield 'Enabled key env placeholder with true value' => [
             'configs' => [['easy_error_handler' => ['enabled' => '%env(bool:EASY_ERROR_HANDLER_ENABLED)%']]],
             'expectedCollectDenormalizationErrors' => true,
@@ -169,6 +173,7 @@ final class EasyApiPlatformBundleTest extends AbstractUnitTestCase
         $builder->setParameter('app.null', null);
         $builder->setParameter('app.enabled_key_false', ['enabled' => false]);
         $builder->setParameter('app.empty_array', []);
+        $builder->setParameter('app.enabled_key_env_false', ['enabled' => '%env(bool:EASY_ERROR_HANDLER_DISABLED)%']);
         $builder->setParameter('env(EASY_ERROR_HANDLER_DISABLED)', 'false');
         $builder->setParameter('env(EASY_ERROR_HANDLER_ENABLED)', 'true');
         $builder->setParameter('env(EASY_ERROR_HANDLER_INVALID)', 'invalid');
