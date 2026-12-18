@@ -6,6 +6,7 @@ namespace EonX\EasyLogging\Tests\Unit\Bundle;
 use Bugsnag\Client;
 use DateTimeImmutable;
 use EonX\EasyLogging\Bundle\EasyLoggingBundle;
+use EonX\EasyLogging\Bundle\Enum\BundleParam;
 use EonX\EasyLogging\Bundle\Enum\ConfigServiceId;
 use EonX\EasyLogging\Factory\LoggerFactoryInterface;
 use EonX\EasyLogging\Formatter\JsonFormatter;
@@ -26,8 +27,12 @@ use Monolog\LogRecord;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\MonologBundle\MonologBundle;
+use Symfony\Component\Config\FileLocator;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Exception\LogicException;
+use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
 
 final class EasyLoggingBundleTest extends AbstractUnitTestCase
 {
@@ -109,6 +114,14 @@ final class EasyLoggingBundleTest extends AbstractUnitTestCase
             'fixtures' => ['bugsnag_handler_enabled.php'],
             'expectedChannel' => 'app',
         ];
+        yield 'Enabled env placeholder with false value' => [
+            'fixtures' => ['bugsnag_handler_enabled_env_false.php'],
+            'expectedChannel' => self::isEnabledEnvResolvedAtCompileTime() ? null : 'app',
+        ];
+        yield 'Enabled env placeholder with true value' => [
+            'fixtures' => ['bugsnag_handler_enabled_env_true.php'],
+            'expectedChannel' => 'app',
+        ];
         yield 'Level only enables the handler' => [
             'fixtures' => ['bugsnag_handler_level.php'],
             'expectedChannel' => 'app',
@@ -140,6 +153,15 @@ final class EasyLoggingBundleTest extends AbstractUnitTestCase
             'fixture' => 'legacy_processor_config_provider.php',
             'interface' => ProcessorConfigProviderInterface::class,
         ];
+    }
+
+    /**
+     * @see testPrependExtensionKeepsBugsnagHandlerEnabledWhenEnvCannotBeResolved
+     */
+    public static function provideUnresolvableEnabledEnvData(): iterable
+    {
+        yield 'Env without value' => ['%env(bool:EASY_LOGGING_BUGSNAG_HANDLER_UNKNOWN)%'];
+        yield 'Env with invalid value' => ['%env(int:EASY_LOGGING_BUGSNAG_HANDLER_INVALID)%'];
     }
 
     /**
@@ -473,6 +495,47 @@ final class EasyLoggingBundleTest extends AbstractUnitTestCase
         );
     }
 
+    #[DataProvider('provideUnresolvableEnabledEnvData')]
+    public function testPrependExtensionKeepsBugsnagHandlerEnabledWhenEnvCannotBeResolved(string $enabled): void
+    {
+        $builder = new ContainerBuilder();
+        $builder->setParameter('env(EASY_LOGGING_BUGSNAG_HANDLER_INVALID)', 'invalid');
+        $bundle = new EasyLoggingBundle();
+        /** @var \Symfony\Component\DependencyInjection\Extension\ExtensionInterface $extension */
+        $extension = $bundle->getContainerExtension();
+        $builder->registerExtension($extension);
+        $builder->loadFromExtension('easy_logging', [
+            'bugsnag_handler' => [
+                'enabled' => $enabled,
+            ],
+        ]);
+        $instanceof = [];
+        $containerConfigurator = new ContainerConfigurator(
+            $builder,
+            new PhpFileLoader($builder, new FileLocator()),
+            $instanceof,
+            __DIR__,
+            __FILE__
+        );
+
+        $bundle->prependExtension($containerConfigurator, $builder);
+
+        self::assertSame(
+            [
+                [
+                    'handlers' => [
+                        BundleParam::BugsnagHandlerName->value => [
+                            'channels' => ['app'],
+                            'id' => BugsnagMonologHandler::class,
+                            'type' => 'service',
+                        ],
+                    ],
+                ],
+            ],
+            $builder->getExtensionConfig('monolog')
+        );
+    }
+
     public function testSensitiveDataSanitizerCanBeDisabledWithoutEasyUtils(): void
     {
         $kernel = new KernelStub(
@@ -537,6 +600,11 @@ final class EasyLoggingBundleTest extends AbstractUnitTestCase
         $this->expectExceptionMessage('eonx-com/easy-utils');
 
         $kernel->boot();
+    }
+
+    private static function isEnabledEnvResolvedAtCompileTime(): bool
+    {
+        return \method_exists(ContainerBuilder::class, 'setExtensionConfig');
     }
 
     /**

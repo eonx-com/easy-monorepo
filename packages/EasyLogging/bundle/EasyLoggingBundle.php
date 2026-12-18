@@ -10,6 +10,7 @@ use EonX\EasyLogging\Bundle\Enum\ConfigParam;
 use EonX\EasyLogging\MonologHandler\BugsnagMonologHandler;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\Exception\EnvNotFoundException;
 use Symfony\Component\DependencyInjection\Exception\LogicException;
 use Symfony\Component\DependencyInjection\Exception\ParameterNotFoundException;
 use Symfony\Component\DependencyInjection\Exception\RuntimeException;
@@ -130,6 +131,13 @@ final class EasyLoggingBundle extends AbstractBundle
                 /** @var array|scalar|null $bugsnagHandlerConfig */
                 $bugsnagHandlerConfig = $this->resolveParameterSafely($builder, $config['bugsnag_handler']);
 
+                if (\is_array($bugsnagHandlerConfig) && \array_key_exists('enabled', $bugsnagHandlerConfig)) {
+                    $bugsnagHandlerConfig['enabled'] = $this->resolveEnabledEnvSafely(
+                        $builder,
+                        $bugsnagHandlerConfig['enabled']
+                    );
+                }
+
                 $bugsnagHandlerConfigs[] = $bugsnagHandlerConfig;
             }
         }
@@ -192,6 +200,25 @@ final class EasyLoggingBundle extends AbstractBundle
         $bundles = $builder->getParameter('kernel.bundles');
 
         return isset($bundles[$bundleName]);
+    }
+
+    private function isEnabledEnvResolvedAtCompileTime(): bool
+    {
+        return \method_exists(ContainerBuilder::class, 'setExtensionConfig');
+    }
+
+    private function resolveEnabledEnvSafely(ContainerBuilder $builder, mixed $value): mixed
+    {
+        if ($this->isEnabledEnvResolvedAtCompileTime() === false) {
+            return $value;
+        }
+
+        try {
+            return new ContainerBuilder(clone $builder->getParameterBag())
+                ->resolveEnvPlaceholders($value, true);
+        } catch (EnvNotFoundException|ParameterNotFoundException|RuntimeException) {
+            return $value;
+        }
     }
 
     private function resolveParameterSafely(ContainerBuilder $builder, mixed $value): mixed
