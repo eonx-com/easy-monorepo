@@ -624,8 +624,8 @@ Laravel:
 ### EasyActivity
 
 - `DefaultActivitySubjectDataResolver::CONTEXT_KEY_SUBJECT_DATA_SERIALIZATION` and
-  `DefaultActivitySubjectDataResolver::CONTEXT_KEY_SUBJECT_OLD_DATA_SERIALIZATION` are deprecated (7.1) and will be
+  `DefaultActivitySubjectDataResolver::CONTEXT_KEY_SUBJECT_OLD_DATA_SERIALIZATION` are deprecated (7.2) and will be
   removed in 8.0. Nothing in the packages reads them. In 8.0, the resolver does not put these keys into the serializer
   context. If a normalizer of your app reads them to tell the old data from the new data, remove that check before
-  you upgrade to 8.0. First make sure that the change set of your Doctrine ORM version holds the original values
-  (ORM 3.8 and later does).
+  you upgrade to 8.0. First make sure that the change set holds the original values of the objects that your app
+  changes in place.
