@@ -777,10 +777,13 @@ final class NumberTest extends TestCase
     public function testCompareSucceedsWithFractionBeyondScale(): void
     {
         $number = new Number('1');
+        $numberWithFractionBeyondScale = new Number('1.' . \str_repeat('0', 99) . '1');
 
-        $result = $number->compare('1.' . \str_repeat('0', 99) . '1');
+        $lessResult = $number->compare($numberWithFractionBeyondScale);
+        $greaterResult = $numberWithFractionBeyondScale->compare($number);
 
-        self::assertSame(-1, $result);
+        self::assertSame(-1, $lessResult);
+        self::assertSame(1, $greaterResult);
     }
 
     public function testConstructorCopiesRoundedValueOfNumber(): void

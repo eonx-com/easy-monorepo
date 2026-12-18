@@ -108,7 +108,7 @@ final readonly class MathHelper implements MathHelperInterface
         ?int $precision = null,
         ?int $mode = null,
     ): string {
-        $product = BcMathHelper::mul(
+        $product = BcMathHelper::multiply(
             NumericStringHelper::normalize($multiplicand),
             NumericStringHelper::normalize($multiplier),
             $this->scale

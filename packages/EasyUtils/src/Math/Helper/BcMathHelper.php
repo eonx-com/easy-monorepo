@@ -4,13 +4,6 @@ declare(strict_types=1);
 namespace EonX\EasyUtils\Math\Helper;
 
 /**
- * Runs bcmath operations at a scale that does not lose digits the rounding afterwards needs.
- *
- * bcmath truncates a result at the scale it is given. When the exact result has more fraction digits,
- * the rounding afterwards can go the wrong way, e.g. 2.5 + 1e-100 at scale 99 gives 2.5 and rounds to 2, not 3.
- * The given scale is only a minimum: add, sub, mul and comp use the scale that keeps the result exact,
- * divide adds a sticky digit when the quotient does not fit into the scale.
- *
  * @internal
  */
 final class BcMathHelper
@@ -36,11 +29,6 @@ final class BcMathHelper
     }
 
     /**
-     * Returns the quotient truncated at a scale of at least $precision + 1 digits. If the division has a remainder,
-     * one more digit 1 (a sticky digit) is added away from zero. The digit tells the rounding at $precision
-     * that the exact quotient is a bit larger in magnitude than the truncated one. So a quotient such as
-     * 0.5 + 1e-200 is not rounded as an exact half, and a quotient such as 1 + 1e-200 is not rounded as a whole number.
-     *
      * @param numeric-string $dividend
      * @param numeric-string $divisor
      *
@@ -76,7 +64,7 @@ final class BcMathHelper
      *
      * @return numeric-string
      */
-    public static function mul(string $multiplicand, string $multiplier, int $minScale): string
+    public static function multiply(string $multiplicand, string $multiplier, int $minScale): string
     {
         $scale = \max(
             $minScale,

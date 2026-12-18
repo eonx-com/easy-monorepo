@@ -161,7 +161,7 @@ final readonly class Number implements Stringable
     public function multiply(int|string|float|self $multiplier): self
     {
         $product = $this->round(
-            BcMathHelper::mul($this->getNormalizedValue(), self::toOperand($multiplier), self::SCALE),
+            BcMathHelper::multiply($this->getNormalizedValue(), self::toOperand($multiplier), self::SCALE),
             RoundingMode::HalfAwayFromZero
         );
 

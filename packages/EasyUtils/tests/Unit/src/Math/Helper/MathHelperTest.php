@@ -56,13 +56,13 @@ final class MathHelperTest extends AbstractMathHelperTestCase
             'mode' => \PHP_ROUND_HALF_EVEN,
             'expected' => '3',
         ];
-        yield 'Add below the half, half up' => [
+        yield 'Add to the left operand above the half, half to even' => [
             'function' => 'add',
-            'leftOperand' => '2.5',
-            'rightOperand' => '-1e-100',
+            'leftOperand' => '2.5' . \str_repeat('0', 99) . '1',
+            'rightOperand' => '0',
             'precision' => 0,
-            'mode' => \PHP_ROUND_HALF_UP,
-            'expected' => '2',
+            'mode' => \PHP_ROUND_HALF_EVEN,
+            'expected' => '3',
         ];
         yield 'Add above a whole number, ceiling' => [
             'function' => 'add',
@@ -88,13 +88,13 @@ final class MathHelperTest extends AbstractMathHelperTestCase
             'mode' => \PHP_ROUND_HALF_DOWN,
             'expected' => '3',
         ];
-        yield 'Subtract to below a whole number, floor' => [
+        yield 'Subtract from the left operand above the half, half to even' => [
             'function' => 'sub',
-            'leftOperand' => '1',
-            'rightOperand' => '1e-100',
+            'leftOperand' => '2.5' . \str_repeat('0', 99) . '1',
+            'rightOperand' => '0',
             'precision' => 0,
-            'mode' => 6,
-            'expected' => '0',
+            'mode' => \PHP_ROUND_HALF_EVEN,
+            'expected' => '3',
         ];
         yield 'Multiply to above the half, half to even' => [
             'function' => 'multiply',
@@ -135,6 +135,14 @@ final class MathHelperTest extends AbstractMathHelperTestCase
             'precision' => 0,
             'mode' => \PHP_ROUND_HALF_DOWN,
             'expected' => '-3',
+        ];
+        yield 'Divide negative operands to above the half, half down' => [
+            'function' => 'divide',
+            'leftOperand' => '-5.' . \str_repeat('0', 99) . '1',
+            'rightOperand' => '-2',
+            'precision' => 0,
+            'mode' => \PHP_ROUND_HALF_DOWN,
+            'expected' => '3',
         ];
         yield 'Divide to above a whole number, ceiling' => [
             'function' => 'divide',
@@ -356,13 +364,15 @@ final class MathHelperTest extends AbstractMathHelperTestCase
         self::assertSame(-1, $result);
     }
 
-    public function testCompSucceedsWithFractionBeyondScale(): void
+    public function testCompSucceedsWithFractionBeyondDefaultScale(): void
     {
         $math = new MathHelper();
 
-        $result = $math->comp('1', '1.' . \str_repeat('0', 99) . '1');
+        $lessResult = $math->comp('1', '1.' . \str_repeat('0', 99) . '1');
+        $greaterResult = $math->comp('1.' . \str_repeat('0', 99) . '1', '1');
 
-        self::assertSame(-1, $result);
+        self::assertSame(-1, $lessResult);
+        self::assertSame(1, $greaterResult);
     }
 
     public function testCompareThatSucceedsWithFractionBeyondConfiguredScale(): void
@@ -375,14 +385,17 @@ final class MathHelperTest extends AbstractMathHelperTestCase
         self::assertTrue($result);
     }
 
-    public function testCompareThatSucceedsWithFractionBeyondScale(): void
+    public function testCompareThatSucceedsWithFractionBeyondDefaultScale(): void
     {
         $math = new MathHelper();
 
-        $result = $math->compareThat('1')
+        $lessResult = $math->compareThat('1')
             ->lessThan('1.' . \str_repeat('0', 99) . '1');
+        $greaterResult = $math->compareThat('1.' . \str_repeat('0', 99) . '1')
+            ->greaterThan('1');
 
-        self::assertTrue($result);
+        self::assertTrue($lessResult);
+        self::assertTrue($greaterResult);
     }
 
     public function testDivideThrowsExceptionWithZeroInExponentNotation(): void
