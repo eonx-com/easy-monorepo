@@ -3,7 +3,10 @@ declare(strict_types=1);
 
 namespace EonX\EasyDoctrine\SessionHandler;
 
+use Closure;
+use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Connections\PrimaryReadReplicaConnection;
+use Doctrine\DBAL\Schema\Schema;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use PDO;
@@ -15,6 +18,8 @@ use Symfony\Contracts\Service\ResetInterface;
 
 final class OrmSessionHandler implements ResetInterface, SessionHandlerInterface, SessionUpdateTimestampHandler
 {
+    private const string DEFAULT_TABLE_NAME = 'sessions';
+
     private ?PdoSessionHandler $decorated = null;
 
     public function __construct(
@@ -27,6 +32,15 @@ final class OrmSessionHandler implements ResetInterface, SessionHandlerInterface
     {
         return $this->getDecorated()
             ->close();
+    }
+
+    /**
+     * @param \Closure(\Closure(string): (int|false)): bool|null $isSameDatabase
+     */
+    public function configureSchema(Schema $schema, ?Closure $isSameDatabase = null): Schema
+    {
+        return $this->getDecorated()
+            ->configureSchema($schema, $isSameDatabase);
     }
 
     public function destroy(string $id): bool
@@ -44,6 +58,28 @@ final class OrmSessionHandler implements ResetInterface, SessionHandlerInterface
     {
         return $this->getDecorated()
             ->gc($max_lifetime);
+    }
+
+    public function getConnection(): Connection
+    {
+        $managerName = $this->getManagerName();
+        $manager = $this->managerRegistry->getManager($managerName);
+
+        if ($manager instanceof EntityManagerInterface === false) {
+            throw new RuntimeException(\sprintf(
+                'Manager "%s" is not an instance of EntityManagerInterface.',
+                $managerName
+            ));
+        }
+
+        return $manager->getConnection();
+    }
+
+    public function getTableName(): string
+    {
+        $tableName = $this->options['db_table'] ?? self::DEFAULT_TABLE_NAME;
+
+        return \is_string($tableName) ? $tableName : self::DEFAULT_TABLE_NAME;
     }
 
     public function open(string $path, string $name): bool
@@ -87,17 +123,7 @@ final class OrmSessionHandler implements ResetInterface, SessionHandlerInterface
             return $this->decorated;
         }
 
-        $managerName = $this->managerName ?? $this->managerRegistry->getDefaultManagerName();
-        $manager = $this->managerRegistry->getManager($managerName);
-
-        if ($manager instanceof EntityManagerInterface === false) {
-            throw new RuntimeException(\sprintf(
-                'Manager "%s" is not an instance of EntityManagerInterface.',
-                $managerName
-            ));
-        }
-
-        $connection = $manager->getConnection();
+        $connection = $this->getConnection();
 
         // The PdoSessionHandler is executing raw SQL queries,
         // so we need to ensure we are using the primary connection
@@ -110,7 +136,7 @@ final class OrmSessionHandler implements ResetInterface, SessionHandlerInterface
         if ($nativeConnection instanceof PDO === false) {
             throw new RuntimeException(\sprintf(
                 'Native connection for manager "%s" is not an instance of \PDO.',
-                $managerName
+                $this->getManagerName()
             ));
         }
 
@@ -122,5 +148,10 @@ final class OrmSessionHandler implements ResetInterface, SessionHandlerInterface
         }
 
         return $this->decorated;
+    }
+
+    private function getManagerName(): string
+    {
+        return $this->managerName ?? $this->managerRegistry->getDefaultManagerName();
     }
 }
