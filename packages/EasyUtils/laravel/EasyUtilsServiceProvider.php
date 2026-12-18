@@ -58,15 +58,14 @@ final class EasyUtilsServiceProvider extends ServiceProvider
         );
 
         $this->app->singleton(MathHelperInterface::class, static function (): MathHelperInterface {
-            // Values set from env() are strings, so cast them and keep null to let MathHelper use its defaults
             $roundPrecision = \config('easy-utils.math.round_precision');
             $roundMode = \config('easy-utils.math.round_mode');
             $scale = \config('easy-utils.math.scale');
 
             return new MathHelper(
-                roundPrecision: $roundPrecision === null ? null : (int) $roundPrecision,
-                roundMode: $roundMode === null ? null : (int) $roundMode,
-                scale: $scale === null ? null : (int) $scale,
+                roundPrecision: $roundPrecision === null || $roundPrecision === '' ? null : (int) $roundPrecision,
+                roundMode: $roundMode === null || $roundMode === '' ? null : (int) $roundMode,
+                scale: $scale === null || $scale === '' ? null : (int) $scale,
                 decimalSeparator: \config('easy-utils.math.format_decimal_separator'),
                 thousandsSeparator: \config('easy-utils.math.format_thousands_separator')
             );

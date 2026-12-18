@@ -48,6 +48,13 @@ final class ConfiguredMathHelperTest extends AbstractUnitTestCase
             'calculate' => static fn(MathHelperInterface $math): string => $math->round('2.5'),
             'expected' => '3',
         ];
+        yield 'round_mode as empty string' => [
+            'config' => [
+                'round_mode' => '',
+            ],
+            'calculate' => static fn(MathHelperInterface $math): string => $math->round('2.5'),
+            'expected' => '2',
+        ];
         yield 'scale as int' => [
             'config' => [
                 'scale' => 2,
@@ -61,6 +68,13 @@ final class ConfiguredMathHelperTest extends AbstractUnitTestCase
             ],
             'calculate' => static fn(MathHelperInterface $math): string => $math->divide('1', '3', 4),
             'expected' => '0.3300',
+        ];
+        yield 'scale as empty string' => [
+            'config' => [
+                'scale' => '',
+            ],
+            'calculate' => static fn(MathHelperInterface $math): string => $math->divide('1', '3', 4),
+            'expected' => '0.3333',
         ];
     }
 
