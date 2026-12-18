@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 use EonX\EasyWebhook\Common\Exception\InvalidSsrfProtectionConfigException;
 use EonX\EasyWebhook\Common\Factory\HttpClientFactory;
-use EonX\EasyWebhook\Common\Signer\Rs256WebhookSigner;
+use EonX\EasyWebhook\Common\Signer\HmacSha256WebhookSigner;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 
@@ -33,7 +33,7 @@ return static function (DefinitionConfigurator $definition) {
                 ->canBeEnabled()
                 ->children()
                     ->stringNode('header')->defaultNull()->end()
-                    ->stringNode('signer')->defaultValue(Rs256WebhookSigner::class)->end()
+                    ->stringNode('signer')->defaultValue(HmacSha256WebhookSigner::class)->end()
                     ->stringNode('secret')->defaultNull()->end()
                 ->end()
             ->end()

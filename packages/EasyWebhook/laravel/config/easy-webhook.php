@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 use EonX\EasyWebhook\Common\Factory\HttpClientFactory;
-use EonX\EasyWebhook\Common\Signer\Rs256WebhookSigner;
+use EonX\EasyWebhook\Common\Signer\HmacSha256WebhookSigner;
 use EonX\EasyWebhook\Laravel\EasyWebhookServiceProvider;
 
 return [
@@ -20,7 +20,7 @@ return [
         'enabled' => false,
         'secret' => EasyWebhookServiceProvider::DEFAULT_SIGNATURE_SECRET,
         'header' => 'X-Webhook-Signature',
-        'signer' => Rs256WebhookSigner::class,
+        'signer' => HmacSha256WebhookSigner::class,
     ],
     'ssrf_protection' => [
         'enabled' => true,

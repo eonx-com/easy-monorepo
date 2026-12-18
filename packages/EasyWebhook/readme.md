@@ -15,6 +15,7 @@ Using the EasyWebhook package, you can:
 - Send webhooks as HTTP requests to URLs and retry them if they fail
 - Send webhooks synchronously or asynchronously
 - Receive webhook responses
+- Sign webhook HTTP requests using HMAC-SHA256 with a shared secret (`HmacSha256WebhookSigner`)
 - Persist webhooks and results into a store of your choice
 - Dispatch events upon success or failure of webhooks
 
