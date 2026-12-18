@@ -577,6 +577,9 @@ Laravel:
   argument order changed. Use named arguments.
 - Laravel: `easy-utils.string_trimmer.enabled` now adds `TrimStringsMiddleware` to the global HTTP middleware (6.x
   used the Lumen API).
+- Laravel: the provider reads the snake_case `easy-utils.math.*` keys (`round_precision`, `round_mode`, `scale`,
+  `format_decimal_separator`, `format_thousands_separator`). If you set kebab-case keys such as `round-mode`, rename
+  them.
 
 ### EasyWebhook
 

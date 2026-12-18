@@ -57,13 +57,19 @@ final class EasyUtilsServiceProvider extends ServiceProvider
             static fn(): CsvWithHeadersParserInterface => new CsvWithHeadersParser()
         );
 
-        $this->app->singleton(MathHelperInterface::class, static fn(): MathHelperInterface => new MathHelper(
-            roundPrecision: \config('easy-utils.math.round-precision'),
-            roundMode: \config('easy-utils.math.round-mode'),
-            scale: \config('easy-utils.math.scale'),
-            decimalSeparator: \config('easy-utils.math.format-decimal-separator'),
-            thousandsSeparator: \config('easy-utils.math.format-thousands-separator')
-        ));
+        $this->app->singleton(MathHelperInterface::class, static function (): MathHelperInterface {
+            $roundPrecision = \config('easy-utils.math.round_precision');
+            $roundMode = \config('easy-utils.math.round_mode');
+            $scale = \config('easy-utils.math.scale');
+
+            return new MathHelper(
+                roundPrecision: $roundPrecision === null || $roundPrecision === '' ? null : (int) $roundPrecision,
+                roundMode: $roundMode === null || $roundMode === '' ? null : (int) $roundMode,
+                scale: $scale === null || $scale === '' ? null : (int) $scale,
+                decimalSeparator: \config('easy-utils.math.format_decimal_separator'),
+                thousandsSeparator: \config('easy-utils.math.format_thousands_separator')
+            );
+        });
 
         $this->sensitiveData();
         $this->stringTrimmer();
