@@ -45,7 +45,7 @@ parameters:
 
         # ---- EasyActivity ----
         # ---- EasyApiPlatform ----
-        # ContainerBuilder::setExtensionConfig() exists only in symfony/dependency-injection 8.2 and later
+        # @todo Remove when Symfony < 8.2 support is dropped.
         - message: '#Call to function method_exists\(\) with .+ and .setExtensionConfig. will always evaluate to true#'
           paths:
               - %currentWorkingDirectory%/packages/EasyApiPlatform/bundle/EasyApiPlatformBundle.php
