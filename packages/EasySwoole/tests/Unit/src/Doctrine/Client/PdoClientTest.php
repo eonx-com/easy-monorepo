@@ -9,12 +9,10 @@ use EonX\EasySwoole\Tests\Unit\AbstractUnitTestCase;
 use Monolog\Handler\TestHandler;
 use Monolog\Logger;
 use PDOException;
-use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use ReflectionException;
 
 final class PdoClientTest extends AbstractUnitTestCase
 {
-    #[IgnoreDeprecations]
     public function testItSucceedsWithoutCredentialsInLog(): void
     {
         $handler = new TestHandler();
