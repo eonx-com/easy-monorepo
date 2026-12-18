@@ -55,25 +55,44 @@ final class NumericStringHelper
 
         $mantissa = $matches[1];
         $exponent = (int) $matches[2];
-        $isNegative = \str_starts_with($mantissa, '-');
-        $unsignedMantissa = \ltrim($mantissa, '+-');
 
         if ($exponent >= 0) {
             return $normalized;
         }
 
+        $isNegative = \str_starts_with($mantissa, '-');
+        $unsignedMantissa = \ltrim($mantissa, '+-');
+
         if (\trim($unsignedMantissa, '0.') === '') {
             return '0';
         }
 
-        $integerDigitCount = \strlen(\ltrim(\explode('.', $unsignedMantissa)[0], '0'));
+        $mantissaParts = \explode('.', $unsignedMantissa, 2);
+        $integerDigitCount = \strlen(\ltrim($mantissaParts[0], '0'));
+        $fraction = $mantissaParts[1] ?? '';
+        $mantissaOrder = $integerDigitCount > 0
+            ? $integerDigitCount
+            : \strlen(\ltrim($fraction, '0')) - \strlen($fraction);
+        $halfUnitOrder = -$precision - $exponent;
 
-        if ($integerDigitCount + $exponent > -($precision + 1)) {
+        if ($mantissaOrder > $halfUnitOrder) {
             return $normalized;
         }
 
-        $smallestValue = \bcpow('10', (string) -($precision + 1), \max(0, $precision + 1));
+        $digit = '1';
 
-        return $isNegative ? '-' . $smallestValue : $smallestValue;
+        if ($mantissaOrder === $halfUnitOrder) {
+            $significantDigits = \ltrim($mantissaParts[0] . $fraction, '0');
+            $digit = match (true) {
+                $significantDigits[0] < '5' => '1',
+                $significantDigits[0] > '5' || \trim(\substr($significantDigits, 1), '0') !== '' => '6',
+                default => '5',
+            };
+        }
+
+        $roundingScale = \max(0, $precision + 1);
+        $substitute = \bcmul($digit, \bcpow('10', (string) -($precision + 1), $roundingScale), $roundingScale);
+
+        return $isNegative ? '-' . $substitute : $substitute;
     }
 }

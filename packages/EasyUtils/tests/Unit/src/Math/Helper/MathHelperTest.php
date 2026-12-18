@@ -46,6 +46,10 @@ final class MathHelperTest extends AbstractMathHelperTestCase
             'value' => '1e-1001',
             'precision' => 1001,
         ];
+        yield 'Negative exponent above the limit with integer digits that matter at the precision' => [
+            'value' => '12e-1001',
+            'precision' => 1000,
+        ];
     }
 
     /**
@@ -94,6 +98,72 @@ final class MathHelperTest extends AbstractMathHelperTestCase
             'precision' => 0,
             'mode' => 5,
             'expected' => '1',
+        ];
+        yield 'Half to even below half at the limit precision' => [
+            'value' => '1e-1001',
+            'precision' => 1000,
+            'mode' => \PHP_ROUND_HALF_EVEN,
+            'expected' => '0.' . \str_repeat('0', 1000),
+        ];
+        yield 'Half to even below half with fractional mantissa' => [
+            'value' => '.1e-1001',
+            'precision' => 1001,
+            'mode' => \PHP_ROUND_HALF_EVEN,
+            'expected' => '0.' . \str_repeat('0', 1001),
+        ];
+        yield 'Half to even below half with leading zeros in fractional mantissa' => [
+            'value' => '.01e-1001',
+            'precision' => 1002,
+            'mode' => \PHP_ROUND_HALF_EVEN,
+            'expected' => '0.' . \str_repeat('0', 1002),
+        ];
+        yield 'Half to even above half with leading zeros in fractional mantissa' => [
+            'value' => '0.09e-1001',
+            'precision' => 1002,
+            'mode' => \PHP_ROUND_HALF_EVEN,
+            'expected' => '0.' . \str_repeat('0', 1001) . '1',
+        ];
+        yield 'Half to even above half by a later mantissa digit' => [
+            'value' => '5.1e-1001',
+            'precision' => 1000,
+            'mode' => \PHP_ROUND_HALF_EVEN,
+            'expected' => '0.' . \str_repeat('0', 999) . '1',
+        ];
+        yield 'Half to even above half by a later digit of fractional mantissa' => [
+            'value' => '0.0501e-1001',
+            'precision' => 1002,
+            'mode' => \PHP_ROUND_HALF_EVEN,
+            'expected' => '0.' . \str_repeat('0', 1001) . '1',
+        ];
+        yield 'Half up below half at the limit precision' => [
+            'value' => '4.9e-1001',
+            'precision' => 1000,
+            'mode' => \PHP_ROUND_HALF_UP,
+            'expected' => '0.' . \str_repeat('0', 1000),
+        ];
+        yield 'Half up at exact half with integer digits in mantissa' => [
+            'value' => '50e-1002',
+            'precision' => 1000,
+            'mode' => \PHP_ROUND_HALF_UP,
+            'expected' => '0.' . \str_repeat('0', 999) . '1',
+        ];
+        yield 'Half up at exact half at the limit precision' => [
+            'value' => '5e-1001',
+            'precision' => 1000,
+            'mode' => \PHP_ROUND_HALF_UP,
+            'expected' => '0.' . \str_repeat('0', 999) . '1',
+        ];
+        yield 'Half to even at exact half at the limit precision' => [
+            'value' => '5e-1001',
+            'precision' => 1000,
+            'mode' => \PHP_ROUND_HALF_EVEN,
+            'expected' => '0.' . \str_repeat('0', 1000),
+        ];
+        yield 'Half to even above half of negative value at the limit precision' => [
+            'value' => '-6e-1001',
+            'precision' => 1000,
+            'mode' => \PHP_ROUND_HALF_EVEN,
+            'expected' => '-0.' . \str_repeat('0', 999) . '1',
         ];
         yield 'Ceiling of zero' => [
             'value' => '0.0e-2000',
