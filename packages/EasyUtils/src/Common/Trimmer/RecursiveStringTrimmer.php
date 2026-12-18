@@ -5,6 +5,8 @@ namespace EonX\EasyUtils\Common\Trimmer;
 
 final class RecursiveStringTrimmer implements StringTrimmerInterface
 {
+    private const string ENCODING = 'UTF-8';
+
     /**
      * @var string[]
      */
@@ -44,6 +46,13 @@ final class RecursiveStringTrimmer implements StringTrimmerInterface
             return $value;
         }
 
-        return \is_string($value) ? \trim($value) : $value;
+        return \is_string($value) ? $this->trimString($value) : $value;
+    }
+
+    private function trimString(string $value): string
+    {
+        return \mb_check_encoding($value, self::ENCODING)
+            ? \mb_trim($value, encoding: self::ENCODING)
+            : \trim($value);
     }
 }

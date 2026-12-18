@@ -8,6 +8,7 @@ use Bref\Context\Context;
 use Bref\Event\Sqs\SqsRecord;
 use EonX\EasyErrorHandler\Common\ErrorHandler\ErrorHandlerInterface;
 use EonX\EasyEventDispatcher\Dispatcher\EventDispatcherInterface;
+use EonX\EasyLock\Messenger\Stamp\LockNotAcquiredStamp;
 use EonX\EasyServerless\Datadog\Tracer\EnvelopeTracer;
 use EonX\EasyServerless\Event\ServerlessWorkerMessageFailedEvent;
 use EonX\EasyServerless\Messenger\Event\EnvelopeDispatchedEvent;
@@ -126,11 +127,7 @@ final class SqsHandler extends AbstractSqsHandler
 
             $envelope = $this->bus->dispatch($envelope);
 
-            $this->logger?->info('{class} was handled successfully.', [
-                'class' => $envelope->getMessage()::class,
-                'message_id' => $envelope->last(TransportMessageIdStamp::class)?->getId(),
-                'transport' => $this->transportName,
-            ]);
+            $this->logMessageHandled($envelope);
 
             $this->dispatchWorkerMessageHandledEvent($envelope);
         } catch (Throwable $throwable) {
@@ -293,6 +290,34 @@ final class SqsHandler extends AbstractSqsHandler
         }
 
         return false;
+    }
+
+    private function logMessageHandled(Envelope $envelope): void
+    {
+        $context = [
+            'class' => $envelope->getMessage()::class,
+            'message_id' => $envelope->last(TransportMessageIdStamp::class)?->getId(),
+            'transport' => $this->transportName,
+        ];
+
+        // The stamp class is only referenced by name, so EasyLock stays optional
+        $lockNotAcquiredStamp = $envelope->last(LockNotAcquiredStamp::class);
+
+        if ($lockNotAcquiredStamp === null) {
+            $this->logger?->info('{class} was handled successfully.', $context);
+
+            return;
+        }
+
+        // Info level, as EasyLock already logs a warning for the same event
+        $this->logger?->info(
+            '{class} was not handled because its lock "{resource}" is already acquired, it is removed from the queue.',
+            [
+                ...$context,
+                'requested_ttl' => $lockNotAcquiredStamp->getTtl(),
+                'resource' => $lockNotAcquiredStamp->getResource(),
+            ]
+        );
     }
 
     private function resolveHeaders(SqsRecord $record): array

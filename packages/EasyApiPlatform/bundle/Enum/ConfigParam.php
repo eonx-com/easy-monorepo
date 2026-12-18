@@ -11,4 +11,7 @@ enum ConfigParam: string
         = 'easy_api_platform.easy_error_handler_custom_serializer_exceptions';
 
     case EasyErrorHandlerValidationErrorCode = 'easy_api_platform.easy_error_handler_validation_error_code';
+
+    case RejectExistingResourcesInNestedInputIgnoredResources
+        = 'easy_api_platform.reject_existing_resources_in_nested_input.ignored_resources';
 }

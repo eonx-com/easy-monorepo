@@ -39,6 +39,17 @@ final class EasyApiPlatformBundle extends AbstractBundle
             $container->import('config/output_sanitizer.php');
         }
 
+        if ($config['reject_existing_resources_in_nested_input']['enabled']) {
+            $container
+                ->parameters()
+                ->set(
+                    ConfigParam::RejectExistingResourcesInNestedInputIgnoredResources->value,
+                    $config['reject_existing_resources_in_nested_input']['ignored_resources']
+                );
+
+            $container->import('config/reject_existing_resources_in_nested_input.php');
+        }
+
         if ($config['return_not_found_on_read_operations']['enabled']) {
             $container->import('config/state_provider.php');
         }

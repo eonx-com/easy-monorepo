@@ -10,4 +10,6 @@ enum ConfigParam: string
     case AssetsSeparateDomainEnabled = 'easy_serverless.assets_separate_domain.enabled';
 
     case AssetsSeparateDomainUrl = 'easy_serverless.assets_separate_domain.url';
+
+    case EasyLockTtlMarginSeconds = 'easy_serverless.easy_lock.ttl_margin_seconds';
 }
