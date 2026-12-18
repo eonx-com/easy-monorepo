@@ -3,7 +3,9 @@ declare(strict_types=1);
 
 namespace EonX\EasyDoctrine\SessionHandler;
 
+use Closure;
 use Doctrine\DBAL\Connections\PrimaryReadReplicaConnection;
+use Doctrine\DBAL\Schema\Schema;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use PDO;
@@ -27,6 +29,15 @@ final class OrmSessionHandler implements ResetInterface, SessionHandlerInterface
     {
         return $this->getDecorated()
             ->close();
+    }
+
+    /**
+     * @param \Closure(\Closure(string): (int|false)): bool|null $isSameDatabase
+     */
+    public function configureSchema(Schema $schema, ?Closure $isSameDatabase = null): Schema
+    {
+        return $this->getDecorated()
+            ->configureSchema($schema, $isSameDatabase);
     }
 
     public function destroy(string $id): bool

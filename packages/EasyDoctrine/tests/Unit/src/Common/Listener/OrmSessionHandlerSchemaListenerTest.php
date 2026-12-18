@@ -1,0 +1,133 @@
+<?php
+declare(strict_types=1);
+
+namespace EonX\EasyDoctrine\Tests\Unit\Common\Listener;
+
+use Doctrine\DBAL\Schema\Schema;
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Tools\SchemaTool;
+use Doctrine\Persistence\ManagerRegistry;
+use EonX\EasyDoctrine\Tests\Unit\AbstractUnitTestCase;
+use PDO;
+use Symfony\Component\HttpFoundation\Session\Storage\Handler\PdoSessionHandler;
+
+final class OrmSessionHandlerSchemaListenerTest extends AbstractUnitTestCase
+{
+    private const string ENVIRONMENT = 'orm_session_handler';
+
+    private const array SESSION_HANDLER_OPTIONS = [
+        'db_data_col' => 'app_session_data',
+        'db_id_col' => 'app_session_id',
+        'db_lifetime_col' => 'app_session_lifetime',
+        'db_table' => 'app_sessions',
+        'db_time_col' => 'app_session_time',
+    ];
+
+    private const string SESSION_TABLE = 'app_sessions';
+
+    public function testItAddsSessionTableAsPdoSessionHandlerDefinesIt(): void
+    {
+        self::bootKernel(['environment' => self::ENVIRONMENT]);
+        $entityManager = self::getEntityManager();
+        $platform = $entityManager->getConnection()
+            ->getDatabasePlatform();
+        $pdoSessionHandler = new PdoSessionHandler(
+            self::getNativePdo($entityManager),
+            self::SESSION_HANDLER_OPTIONS
+        );
+        $expectedSchema = new Schema();
+        $expectedSchema = $pdoSessionHandler->configureSchema($expectedSchema);
+
+        $schema = self::getSchemaFromMetadata($entityManager);
+
+        self::assertTrue($schema->hasTable(self::SESSION_TABLE));
+        self::assertSame(
+            $platform->getCreateTableSQL($expectedSchema->getTable(self::SESSION_TABLE)),
+            $platform->getCreateTableSQL($schema->getTable(self::SESSION_TABLE))
+        );
+    }
+
+    public function testItDoesNotAddSessionTableWhenSchemaFilterExcludesIt(): void
+    {
+        self::bootKernel(['environment' => 'orm_session_handler_schema_filter']);
+
+        $schema = self::getSchemaFromMetadata(self::getEntityManager());
+
+        self::assertFalse($schema->hasTable(self::SESSION_TABLE));
+    }
+
+    public function testItDoesNotAddSessionTableWhenSessionHandlerIsNotOrmSessionHandler(): void
+    {
+        self::bootKernel(['environment' => 'native_session_handler']);
+
+        $schema = self::getSchemaFromMetadata(self::getEntityManager());
+
+        self::assertFalse($schema->hasTable(self::SESSION_TABLE));
+    }
+
+    public function testItDoesNotAddSessionTableWhenSessionTableIsInAnotherDatabase(): void
+    {
+        self::bootKernel(['environment' => self::ENVIRONMENT]);
+        /** @var \Doctrine\Persistence\ManagerRegistry $managerRegistry */
+        $managerRegistry = self::getService(ManagerRegistry::class);
+        /** @var \Doctrine\ORM\EntityManagerInterface $otherEntityManager */
+        $otherEntityManager = $managerRegistry->getManager('other');
+
+        $schema = self::getSchemaFromMetadata($otherEntityManager);
+
+        self::assertFalse($schema->hasTable(self::SESSION_TABLE));
+    }
+
+    public function testItDoesNotAddSessionTableWhenSessionsAreDisabled(): void
+    {
+        self::bootKernel();
+
+        $schema = self::getSchemaFromMetadata(self::getEntityManager());
+
+        self::assertFalse($schema->hasTable(self::SESSION_TABLE));
+    }
+
+    public function testItDoesNotDropExistingSessionTableOnSchemaUpdate(): void
+    {
+        self::bootKernel(['environment' => self::ENVIRONMENT]);
+        $entityManager = self::getEntityManager();
+        self::enableSchemaEditorApi($entityManager);
+        $schemaTool = new SchemaTool($entityManager);
+        $schemaTool->dropDatabase();
+        new PdoSessionHandler(self::getNativePdo($entityManager), self::SESSION_HANDLER_OPTIONS)
+            ->createTable();
+
+        $statements = $schemaTool->getUpdateSchemaSql(
+            $entityManager->getMetadataFactory()
+                ->getAllMetadata()
+        );
+
+        self::assertSame(
+            [],
+            \array_values(\array_filter(
+                $statements,
+                static fn(string $sql): bool => \str_contains($sql, self::SESSION_TABLE)
+            ))
+        );
+    }
+
+    private static function getNativePdo(EntityManagerInterface $entityManager): PDO
+    {
+        $nativeConnection = $entityManager->getConnection()
+            ->getNativeConnection();
+        self::assertInstanceOf(PDO::class, $nativeConnection);
+
+        return $nativeConnection;
+    }
+
+    private static function getSchemaFromMetadata(EntityManagerInterface $entityManager): Schema
+    {
+        self::enableSchemaEditorApi($entityManager);
+        $schemaTool = new SchemaTool($entityManager);
+
+        return $schemaTool->getSchemaFromMetadata(
+            $entityManager->getMetadataFactory()
+                ->getAllMetadata()
+        );
+    }
+}

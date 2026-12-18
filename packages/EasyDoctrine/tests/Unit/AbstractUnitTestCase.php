@@ -7,6 +7,7 @@ use Carbon\CarbonImmutable;
 use Composer\InstalledVersions;
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Schema\Schema;
+use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use EonX\EasyDoctrine\Tests\Fixture\App\Kernel\ApplicationKernel;
 use EonX\EasyTest\Common\Trait\ContainerServiceTrait;
@@ -37,6 +38,16 @@ abstract class AbstractUnitTestCase extends KernelTestCase
         CarbonImmutable::setTestNow();
     }
 
+    protected static function enableSchemaEditorApi(EntityManagerInterface $entityManager): void
+    {
+        $configuration = $entityManager->getConfiguration();
+
+        // @todo Remove the checks when Doctrine ORM < 3.8 and Doctrine DBAL < 4.5 support is dropped
+        if (\method_exists($configuration, 'setUseSchemaEditorApi') && \method_exists(Schema::class, 'edit')) {
+            $configuration->setUseSchemaEditorApi(true);
+        }
+    }
+
     protected static function getKernelClass(): string
     {
         return ApplicationKernel::class;
@@ -45,7 +56,6 @@ abstract class AbstractUnitTestCase extends KernelTestCase
     protected static function initDatabase(): void
     {
         $entityManager = self::getEntityManager();
-        $configuration = $entityManager->getConfiguration();
 
         // @todo Remove when Doctrine DBAL 3 support is dropped
         if (\version_compare((string) InstalledVersions::getVersion('doctrine/dbal'), '4.0.0', '<')) {
@@ -53,10 +63,7 @@ abstract class AbstractUnitTestCase extends KernelTestCase
                 ->setNestTransactionsWithSavepoints(true);
         }
 
-        // @todo Remove the checks when Doctrine ORM < 3.8 and Doctrine DBAL < 4.5 support is dropped
-        if (\method_exists($configuration, 'setUseSchemaEditorApi') && \method_exists(Schema::class, 'edit')) {
-            $configuration->setUseSchemaEditorApi(true);
-        }
+        self::enableSchemaEditorApi($entityManager);
 
         $metaData = $entityManager->getMetadataFactory()
             ->getAllMetadata();
