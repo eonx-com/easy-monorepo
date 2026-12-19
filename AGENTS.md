@@ -44,7 +44,7 @@ composer install --working-dir=quality
 ## Rules for code
 
 - Write the Symfony and Laravel configuration of packages in PHP files, not in YAML.
-- After you change the `composer.json` of a package, run `make merge`. CI does not find a root `composer.json` that is out of date.
+- After you change the `composer.json` of a package, run `make merge`. CI does not find a dependency or autoload entry that is missing from the root `composer.json`.
 - Do not use `\assert()`.
 - Write tests in the Arrange-Act-Assert pattern. Put one blank line between the sections. Do not add comments to mark the sections.
 - Do not change the coverage exclusions in `phpunit.xml`.
