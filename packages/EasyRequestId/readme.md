@@ -30,6 +30,20 @@ This package has dependencies on the following packages, please see their docume
 
 <br>
 
+### Features
+
+- **Common/Provider**: `RequestIdProvider` gives the request ID and the correlation ID.
+- **Common/Resolver**: resolves the IDs from request headers or an array. It creates a UUID when no ID exists.
+- **EasyErrorHandler**: adds the IDs to error responses.
+- **EasyHttpClient**: adds the IDs to sent HTTP requests.
+- **EasyLogging**: adds the IDs to log records.
+- **EasyWebhook**: adds the IDs to webhooks.
+- **Messenger**: adds the IDs to sent messages and reads them in the worker.
+- **Twig**: a Twig extension that gives the IDs.
+- **Laravel**: `EasyRequestIdServiceProvider` registers the package services in Laravel.
+
+<br>
+
 ### Require package (Composer)
 
 The recommended way to install this package is to use [Composer][3]:

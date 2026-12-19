@@ -13,6 +13,18 @@ The only configuration required for the package is to set the Bugsnag Integratio
 [Configuration](docs/config.md) for more information.
 :::
 
+## Features
+
+- **Common/Configurator**: configures the Bugsnag client: app name, AWS ECS Fargate data, runtime versions, sensitive data and session tracking. See [Configurators](docs/configurators.md).
+- **Common/Factory**: `ClientFactory` creates the Bugsnag client. See [Client factory](docs/client-factory.md).
+- **Common/Listener**: starts a Bugsnag session for each request and adds the Messenger worker data to Bugsnag reports. See [Worker information](docs/worker-info.md).
+- **Common/Strategy**: `ShutdownStrategy` sends the queued reports to Bugsnag and clears the breadcrumbs when the app stops.
+- **Common/Tracker**: `SessionTracker` sends sessions to Bugsnag. See [Session tracking](docs/session-tracking.md).
+- **Doctrine**: adds the SQL queries to Bugsnag breadcrumbs. See [SQL logging](docs/sql-logging.md).
+- **Laravel**: `EasyBugsnagServiceProvider` registers the package services in Laravel. See [Install](docs/install.md).
+
+<br>
+
 ## Usage overview
 
 Once installed in your PHP framework, this package will allow you to inject the Bugsnag client anywhere you like and
