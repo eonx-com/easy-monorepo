@@ -11,8 +11,9 @@ return static function (DefinitionConfigurator $definition) {
                 ->canBeDisabled()
             ->end()
             ->arrayNode('bugsnag_handler')
-                ->info('Configures a Monolog handler that sends log records to Bugsnag.')
-                ->canBeEnabled('Set to true to send log records to Bugsnag. Needs the Bugsnag client from EasyBugsnag.')
+                ->info('Adds a Monolog handler that sends log records to Bugsnag. '
+                    . 'Needs the Bugsnag client from EasyBugsnag.')
+                ->canBeEnabled()
                 ->children()
                     ->integerNode('level')
                         ->defaultNull()

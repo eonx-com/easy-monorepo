@@ -32,8 +32,8 @@ return static function (DefinitionConfigurator $definition) {
                 ->canBeEnabled()
             ->end()
             ->arrayNode('reject_existing_resources_in_nested_input')
-                ->info('Reject an "id" or an IRI that references an existing resource in nested input')
-                ->canBeEnabled('Set to true to reject nested input that references an existing resource.')
+                ->info('Rejects an "id" or an IRI in nested input that references an existing resource.')
+                ->canBeEnabled()
                 ->children()
                     ->arrayNode('ignored_resources')
                         ->defaultValue([])
@@ -52,8 +52,9 @@ return static function (DefinitionConfigurator $definition) {
     if (\class_exists(EasyErrorHandlerBundle::class)) {
         $easyErrorHandlerDefinition = $rootNode->children()
             ->arrayNode('easy_error_handler')
-                ->info('Configures API Platform error responses. Only when EasyErrorHandlerBundle is enabled.')
-                ->canBeDisabled('Set to false to not use the API Platform error response builders.')
+                ->info('Builds API Platform error responses with the error response builders of this bundle. '
+                    . 'Only when EasyErrorHandlerBundle is enabled.')
+                ->canBeDisabled()
                 ->children();
 
         $easyErrorHandlerDefinition->append(

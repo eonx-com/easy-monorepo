@@ -7,8 +7,8 @@ return static function (DefinitionConfigurator $definition) {
     $definition->rootNode()
         ->children()
             ->arrayNode('app_metric')
-                ->info('Configures the client that sends app metrics as log records.')
-                ->canBeDisabled('Set to false to stop registering the app metric client.')
+                ->info('Registers the client that sends app metrics as log records.')
+                ->canBeDisabled()
                 ->children()
                     ->stringNode('namespace')
                         ->info('Prefix of the metric names and dimensions. A metric can set its own namespace.')
@@ -17,8 +17,8 @@ return static function (DefinitionConfigurator $definition) {
                 ->end()
             ->end()
             ->arrayNode('assets_separate_domain')
-                ->info('Configures the asset URLs to use a separate domain.')
-                ->canBeDisabled('Set to false to keep the asset paths of the application.')
+                ->info('Uses a separate domain for the asset URLs.')
+                ->canBeDisabled()
                 ->children()
                     ->stringNode('url')
                         ->info('Base URL added before the asset paths.')
@@ -38,7 +38,7 @@ return static function (DefinitionConfigurator $definition) {
                 )
             ->end()
             ->arrayNode('easy_lock')
-                ->canBeDisabled('Set to false to keep the lock TTL that the application gives.')
+                ->canBeDisabled()
                 ->info(
                     'When EasyLockBundle is enabled, limit the TTL of the locks acquired with processWithLock() '
                     . 'to the remaining time of the Lambda invocation plus the margin.'
@@ -75,8 +75,9 @@ return static function (DefinitionConfigurator $definition) {
                 ->canBeDisabled()
             ->end()
             ->arrayNode('state')
-                ->info('Configures the state checks after each invocation in Lambda.')
-                ->canBeDisabled('Not read by the bundle. Set check to false to stop the state checks.')
+                ->info('Configures the state checks after each invocation in Lambda. '
+                    . 'The bundle does not read enabled: set check to false to stop the checks.')
+                ->canBeDisabled()
                 ->children()
                     ->booleanNode('check')
                         ->defaultTrue()

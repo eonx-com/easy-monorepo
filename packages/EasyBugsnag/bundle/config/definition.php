@@ -13,8 +13,8 @@ return static function (DefinitionConfigurator $definition) {
             ->end()
             // Application Name
             ->arrayNode('app_name')
-                ->info('Configures the application name in the report metadata.')
-                ->canBeEnabled('Set to true to add the application name from an environment variable to reports.')
+                ->info('Adds the application name from an environment variable to the report metadata.')
+                ->canBeEnabled()
                 ->children()
                     ->stringNode('env_var')
                         ->info('Environment variable with the app name. When unset or empty, no name is added.')
@@ -45,8 +45,8 @@ return static function (DefinitionConfigurator $definition) {
             ->end()
             // AWS ECS FARGATE
             ->arrayNode('aws_ecs_fargate')
-                ->info('Configures AWS ECS Fargate task metadata and the app version in reports.')
-                ->canBeEnabled('Set to true to add AWS ECS Fargate task metadata and the app version to reports.')
+                ->info('Adds AWS ECS Fargate task metadata and the app version to reports.')
+                ->canBeEnabled()
                 ->children()
                     ->stringNode('meta_url')
                         ->defaultNull()
@@ -60,8 +60,8 @@ return static function (DefinitionConfigurator $definition) {
             ->end()
             // Doctrine DBAL
             ->arrayNode('doctrine_dbal')
-                ->info('Configures Doctrine DBAL query breadcrumbs.')
-                ->canBeEnabled('Set to true to add Doctrine DBAL queries to reports as breadcrumbs.')
+                ->info('Adds Doctrine DBAL queries to reports as breadcrumbs.')
+                ->canBeEnabled()
                 ->children()
                     ->arrayNode('connections')
                         ->info('Doctrine DBAL connection names whose queries become breadcrumbs.')
@@ -84,8 +84,8 @@ return static function (DefinitionConfigurator $definition) {
             ->end()
             // Session Tracking
             ->arrayNode('session_tracking')
-                ->info('Configures Bugsnag session tracking.')
-                ->canBeEnabled('Set to true to track sessions and send them to Bugsnag.')
+                ->info('Tracks sessions and sends them to Bugsnag.')
+                ->canBeEnabled()
                 ->children()
                     ->stringNode('cache_directory')
                         ->defaultValue('%kernel.cache_dir%')

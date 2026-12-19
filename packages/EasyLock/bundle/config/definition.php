@@ -19,7 +19,7 @@ return static function (DefinitionConfigurator $definition) {
                     ->arrayNode('middleware')
                         ->info('Configures the middleware that handles messages with a lock, '
                             . 'added at the start of each message bus.')
-                        ->canBeDisabled('Set to false to not add the lock middleware to the message buses.')
+                        ->canBeDisabled()
                         ->children()
                             ->enumNode('lock_not_acquired_log_level')
                                 ->info('Log level used when a message is not handled because its lock is not acquired')

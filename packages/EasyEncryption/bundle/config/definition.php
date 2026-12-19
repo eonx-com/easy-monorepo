@@ -46,8 +46,9 @@ return static function (DefinitionConfigurator $definition) {
                 ->stringPrototype()->end()
             ->end()
             ->arrayNode('aws_cloud_hsm_encryptor')
-                ->info('Configures the AWS CloudHSM encryptor. It replaces the default encryptor and hash calculator.')
-                ->canBeEnabled('Set to true to encrypt and hash with AWS CloudHSM through PKCS #11.')
+                ->info('Encrypts and hashes with AWS CloudHSM through PKCS #11. '
+                    . 'It replaces the default encryptor and hash calculator.')
+                ->canBeEnabled()
                 ->children()
                     ->stringNode('aad')
                         ->info('Additional authenticated data for AES-GCM encryption.')
