@@ -17,8 +17,8 @@ return static function (DefinitionConfigurator $definition) {
                 ->addDefaultsIfNotSet()
                 ->children()
                     ->arrayNode('middleware')
-                        ->info('Configures the middleware that handles messages with a lock, '
-                            . 'added at the start of each message bus.')
+                        ->info('Configures the middleware that handles messages with a lock. '
+                            . 'It is added before the application middleware of each message bus.')
                         ->canBeDisabled()
                         ->children()
                             ->enumNode('lock_not_acquired_log_level')

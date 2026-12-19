@@ -12,7 +12,7 @@ return static function (DefinitionConfigurator $definition) {
         ->children()
             ->arrayNode('async')
                 ->info('Sends webhooks asynchronously through Symfony Messenger. '
-                    . 'When false, webhooks and their retries run synchronously.')
+                    . 'Known bug: false fails the container build with a missing parameter.')
                 ->canBeDisabled()
                 ->children()
                     ->stringNode('bus')

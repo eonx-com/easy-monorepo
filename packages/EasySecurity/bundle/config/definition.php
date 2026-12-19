@@ -19,7 +19,8 @@ return static function (DefinitionConfigurator $definition) {
                 ->canBeDisabled()
                 ->children()
                     ->stringNode('default_challenge')
-                        ->info('Challenge sent on 401 when the API token decoder finds no token in the request.')
+                        ->info('Challenge sent on 401 when the request has no known API token type, '
+                            . 'or the token cannot be decoded.')
                         ->defaultValue('Bearer')
                         ->validate()
                             ->ifTrue(static fn(string $challenge): bool => \trim($challenge) === '')
@@ -72,7 +73,8 @@ return static function (DefinitionConfigurator $definition) {
                 ->end()
             ->end()
             ->arrayNode('login_form')
-                ->info('Registers the login form controller at the /easy-security/login route.')
+                ->info('Registers the login form controller for the /easy-security/login route. '
+                    . 'Import the bundle routes file to add the route.')
                 ->canBeEnabled()
                 ->children()
                     ->stringNode('firewall_name')

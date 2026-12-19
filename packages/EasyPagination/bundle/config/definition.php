@@ -36,7 +36,8 @@ return static function (DefinitionConfigurator $definition) {
             ->end()
             ->booleanNode('use_default_resolver')
                 ->defaultTrue()
-                ->info('Resolve pagination from request by default')
+                ->info('When true, reads the page number and page size from the query of each request. '
+                    . 'When false, page_default and per_page_default apply until you set a resolver.')
             ->end()
         ->end();
 };

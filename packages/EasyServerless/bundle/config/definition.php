@@ -33,8 +33,9 @@ return static function (DefinitionConfigurator $definition) {
             ->arrayNode('datadog')
                 ->canBeDisabled()
                 ->info(
-                    'When the ddtrace extension is loaded, add PHP runtime information to the Datadog root span, '
-                    . 'and continue the trace that sent the message for each SQS record.'
+                    'When the ddtrace extension is loaded, adds PHP runtime information to the Datadog root span. '
+                    . 'With BrefMessengerBundle, starts a trace for each SQS message that continues or links to '
+                    . 'the trace that sent the message.'
                 )
             ->end()
             ->arrayNode('easy_lock')

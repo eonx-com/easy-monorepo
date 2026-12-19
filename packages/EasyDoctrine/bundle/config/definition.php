@@ -74,7 +74,7 @@ return static function (DefinitionConfigurator $definition) {
                 ->stringPrototype()->end()
             ->end()
             ->arrayNode('easy_error_handler')
-                ->info('Reports wrapInTransaction() exceptions to EasyErrorHandler.')
+                ->info('Reports wrapInTransaction() exceptions to EasyErrorHandler. Requires EasyErrorHandlerBundle.')
                 ->canBeDisabled()
             ->end()
             ->arrayNode('entity_manager')
