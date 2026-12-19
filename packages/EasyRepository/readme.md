@@ -9,7 +9,7 @@ Provides an easy way to implement the Repository Design Pattern in your applicat
 
 ## Features
 
-- **Repository**: base repositories for Doctrine ORM and Eloquent, with optional pagination.
+- **Repository**: base repositories for Doctrine ORM and Eloquent. Pagination is for Doctrine ORM only.
 - **Laravel**: `EasyRepositoryServiceProvider` registers the package services in Laravel. See [Install in Laravel](docs/laravel_install.md).
 
 <br>

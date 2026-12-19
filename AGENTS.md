@@ -35,6 +35,7 @@ composer install --working-dir=quality
 | `make check-packages-architecture` | Runs the `Architecture` test suite of `quality/phpunit.xml`. |
 | `make check-composer` | Validates `composer.json`. |
 | `make check-monorepo` | Validates the monorepo with monorepo-builder. |
+| `make check-security` | Checks the packages for known vulnerabilities with `composer audit`. |
 | `make fix-ecs` | Fixes the ECS issues. |
 | `make fix-rector` | Applies the Rector changes. |
 | `make test` | Runs `bin/run_tests.sh`. The script runs `vendor/bin/phpunit` once for each package that has a `tests` folder. |

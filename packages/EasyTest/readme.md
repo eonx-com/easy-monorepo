@@ -6,7 +6,7 @@ weight: 0
 ### Features
 
 - **Common/Clock**: `CarbonClock` is a clock that uses Carbon.
-- **Common/Trait**: assertion traits for arrays, exceptions, Messenger, database entities and private properties. See [Messenger assertions](docs/messenger_assertions.md).
+- **Common/Trait**: assertion traits for arrays, exceptions, Messenger and database entities. `PrivatePropertyAccessTrait` reads and sets private properties. See [Messenger assertions](docs/messenger_assertions.md).
 - **Coverage**: `CheckCoverageCommand` checks the code coverage of a report.
 - **EasyErrorHandler**: an error handler stub and error handler assertions.
 - **EasyEventDispatcher**: an event dispatcher stub.

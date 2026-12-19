@@ -18,7 +18,7 @@ This package provides helper classes.
 - **CreditCard**: `CreditCardNumberValidator` validates credit card numbers.
 - **Csv**: `CsvWithHeadersParser` parses CSV files with headers.
 - **Math**: `MathHelper` does math operations on numbers as strings. It also has number constraints and a normalizer.
-- **SensitiveData**: `SensitiveDataSanitizer` removes sensitive data from strings, arrays and objects.
+- **SensitiveData**: `SensitiveDataSanitizer` masks sensitive data in strings, arrays and objects. The default mask is `*REDACTED*` (`mask_pattern`).
 - **Laravel**: `EasyUtilsServiceProvider` registers the package services in Laravel.
 
 <br>

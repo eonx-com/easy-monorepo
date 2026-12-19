@@ -53,7 +53,7 @@ default config provider service and cache the config.
 The `EonX\EasyNotification\Provider\CachedConfigProvider` implementation relies on the [Symfony Cache Component][2] so you
 will need to make sure it is installed in your project.
 
-See how to override the config caching within your framework of choice section.
+To override the config caching, see [Symfony](docs/symfony/cache_config_finder.md) or [Laravel](docs/laravel/cache_config_finder.md).
 
 <br>
 
