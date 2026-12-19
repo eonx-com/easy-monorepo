@@ -15,7 +15,8 @@ return static function (DefinitionConfigurator $definition) {
                 ->canBeDisabled('Set to false to send webhooks synchronously, with synchronous retries.')
                 ->children()
                     ->stringNode('bus')
-                        ->info('Messenger bus service ID that dispatches webhooks and runs the retry middleware.')
+                        ->info('Messenger bus that gets the webhook retry middleware. '
+                            . 'Webhooks are dispatched on the default bus.')
                         ->defaultValue('messenger.bus.default')
                     ->end()
                 ->end()

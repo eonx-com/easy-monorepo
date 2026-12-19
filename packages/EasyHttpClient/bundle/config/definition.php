@@ -15,7 +15,8 @@ return static function (DefinitionConfigurator $definition) {
                 ->defaultFalse()
             ->end()
             ->booleanNode('decorate_messenger_sqs_client')
-                ->info('When true, the Messenger SQS transport uses the default HTTP client. Only with SQS Messenger.')
+                ->info('When true, the Messenger SQS transport uses the default HTTP client. Only with SQS Messenger. '
+                    . 'Request events also need decorate_default_client.')
                 ->defaultFalse()
             ->end()
             ->arrayNode('easy_bugsnag')

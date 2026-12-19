@@ -52,7 +52,7 @@ return static function (DefinitionConfigurator $definition) {
                         ->canBeEnabled('Set to true to use pools of coroutine PDO connections for Doctrine DBAL.')
                         ->children()
                             ->booleanNode('default_heartbeat')
-                                ->info('Check pooled connections every 3 seconds and close idle or broken ones. '
+                                ->info('Every 3 seconds, check one pooled connection and close it if idle or broken. '
                                     . 'A connection can override it in its driver options.')
                                 ->defaultTrue()
                             ->end()

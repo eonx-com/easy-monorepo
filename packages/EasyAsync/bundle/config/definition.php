@@ -32,8 +32,8 @@ return static function (DefinitionConfigurator $definition) {
                         ->addDefaultsIfNotSet()
                         ->children()
                             ->arrayNode('doctrine_managers_sanity_check')
-                                ->info('Checks that the Doctrine managers are open and connected before a worker '
-                                    . 'handles a message.')
+                                ->info('Checks that the Doctrine managers are open and their active connections work '
+                                    . 'before a worker handles a message.')
                                 ->canBeDisabled('Set to false to stop checking the Doctrine managers.')
                             ->end()
                             ->arrayNode('doctrine_managers_clear')

@@ -75,7 +75,7 @@ return static function (DefinitionConfigurator $definition) {
                 ->canBeEnabled('Set to true to register the login form controller.')
                 ->children()
                     ->stringNode('firewall_name')
-                        ->info('Firewall whose form_login success handler the login controller uses.')
+                        ->info('Firewall whose form_login success handler is used. Required when login_form is on.')
                     ->end()
                 ->end()
             ->end()

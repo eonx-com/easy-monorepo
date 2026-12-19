@@ -40,7 +40,8 @@ return static function (DefinitionConfigurator $definition) {
                 ->end()
             ->end()
             ->arrayNode('fully_encrypted_messages')
-                ->info('Messenger message classes to encrypt as a whole. Only when Symfony Messenger is installed.')
+                ->info('Message classes that EncryptableAwareMessengerSerializer encrypts as a whole. '
+                    . 'Set that serializer as the Messenger serializer to use it.')
                 ->beforeNormalization()->castToArray()->end()
                 ->stringPrototype()->end()
             ->end()

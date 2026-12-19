@@ -17,7 +17,7 @@ return static function (DefinitionConfigurator $definition) {
                 ->canBeEnabled('Set to true to add the application name from an environment variable to reports.')
                 ->children()
                     ->stringNode('env_var')
-                        ->info('Environment variable with the application name. When it is empty, no name is added.')
+                        ->info('Environment variable with the app name. When unset or empty, no name is added.')
                         ->defaultValue('APP_NAME')
                     ->end()
                 ->end()
@@ -79,7 +79,7 @@ return static function (DefinitionConfigurator $definition) {
             // Sensitive Data
             ->arrayNode('sensitive_data_sanitizer')
                 ->info('Masks sensitive data in metadata, context, messages and breadcrumbs of reports.')
-                ->canBeDisabled('Set to false to send reports without masking. When true, EasyUtils is required.')
+                ->canBeDisabled('Set to false to send reports unmasked. When true, EasyUtilsBundle is required.')
             ->end()
             // Session Tracking
             ->arrayNode('session_tracking')

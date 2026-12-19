@@ -17,7 +17,7 @@ return static function (DefinitionConfigurator $definition) {
         ->children()
             ->arrayNode('bugsnag')
                 ->info('Configures the reporting of exceptions to Bugsnag.')
-                ->canBeDisabled('Set to false to stop reporting to Bugsnag. When true, EasyBugsnag is required.')
+                ->canBeDisabled('Set to false to stop reporting to Bugsnag. When true, EasyBugsnagBundle is required.')
                 ->children()
                     ->enumNode('threshold')
                         ->info('Lowest log level of an exception to report. When null, the Error level applies.')

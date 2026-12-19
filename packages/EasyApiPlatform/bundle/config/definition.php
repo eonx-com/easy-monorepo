@@ -28,8 +28,8 @@ return static function (DefinitionConfigurator $definition) {
                 ->canBeDisabled('Set to false to use the API Platform paginator output for collections.')
             ->end()
             ->arrayNode('output_sanitizer')
-                ->info('Configures the escape of HTML angle brackets in JSON responses.')
-                ->canBeEnabled('Set to true to replace "<" and ">" with HTML entities in JSON responses.')
+                ->info('Configures the escape of HTML angle brackets in application/json responses.')
+                ->canBeEnabled('Set to true to replace "<" and ">" with HTML entities in application/json responses.')
             ->end()
             ->arrayNode('reject_existing_resources_in_nested_input')
                 ->info('Reject an "id" or an IRI that references an existing resource in nested input')
@@ -52,7 +52,7 @@ return static function (DefinitionConfigurator $definition) {
     if (\class_exists(EasyErrorHandlerBundle::class)) {
         $easyErrorHandlerDefinition = $rootNode->children()
             ->arrayNode('easy_error_handler')
-                ->info('Configures API Platform error responses. Only when EasyErrorHandler is installed.')
+                ->info('Configures API Platform error responses. Only when EasyErrorHandlerBundle is enabled.')
                 ->canBeDisabled('Set to false to not use the API Platform error response builders.')
                 ->children();
 
