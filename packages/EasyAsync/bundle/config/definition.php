@@ -34,11 +34,11 @@ return static function (DefinitionConfigurator $definition) {
                             ->arrayNode('doctrine_managers_sanity_check')
                                 ->info('Checks that the Doctrine managers are open and their active connections work '
                                     . 'before a worker handles a message.')
-                                ->canBeDisabled('Set to false to stop checking the Doctrine managers.')
+                                ->canBeDisabled()
                             ->end()
                             ->arrayNode('doctrine_managers_clear')
                                 ->info('Clears the Doctrine managers before a worker handles a message.')
-                                ->canBeDisabled('Set to false to stop clearing the Doctrine managers.')
+                                ->canBeDisabled()
                             ->end()
                         ->end()
                     ->end()

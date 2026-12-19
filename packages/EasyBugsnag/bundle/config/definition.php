@@ -78,8 +78,9 @@ return static function (DefinitionConfigurator $definition) {
             ->end()
             // Sensitive Data
             ->arrayNode('sensitive_data_sanitizer')
-                ->info('Masks sensitive data in metadata, context, messages and breadcrumbs of reports.')
-                ->canBeDisabled('Set to false to send reports unmasked. When true, EasyUtilsBundle is required.')
+                ->info('Masks sensitive data in metadata, context, messages and breadcrumbs of reports. '
+                    . 'Requires EasyUtilsBundle.')
+                ->canBeDisabled()
             ->end()
             // Session Tracking
             ->arrayNode('session_tracking')
@@ -115,8 +116,8 @@ return static function (DefinitionConfigurator $definition) {
             ->end()
             // Worker Info
             ->arrayNode('worker_info')
-                ->info('Configures Messenger worker data in reports.')
-                ->canBeEnabled('Set to true to add the received Messenger message and its stamps to reports.')
+                ->info('Adds the received Messenger message and its stamps to reports.')
+                ->canBeEnabled()
             ->end()
             ->booleanNode('use_default_configurators')
                 ->info('When false, the project root, strip path, release stage and runtime options are not used.')

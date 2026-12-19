@@ -24,19 +24,19 @@ return static function (DefinitionConfigurator $definition) {
             // Integrations
             ->arrayNode('easy_error_handler')
                 ->info('Adds the ids as headers to error responses. Only when EasyErrorHandler is installed.')
-                ->canBeDisabled('Set to false to not add the ids to error response headers.')
+                ->canBeDisabled()
             ->end()
             ->arrayNode('easy_logging')
                 ->info('Adds the ids to the extra data of log records. Only when EasyLogging is installed.')
-                ->canBeDisabled('Set to false to not add the ids to log records.')
+                ->canBeDisabled()
             ->end()
             ->arrayNode('easy_http_client')
                 ->info('Adds the ids as headers to outgoing HTTP requests. Only when EasyHttpClient is installed.')
-                ->canBeDisabled('Set to false to not add the ids to outgoing HTTP requests.')
+                ->canBeDisabled()
             ->end()
             ->arrayNode('easy_webhook')
                 ->info('Adds the ids as headers to webhook requests. Only when EasyWebhook is installed.')
-                ->canBeDisabled('Set to false to not add the ids to webhook requests.')
+                ->canBeDisabled()
             ->end()
         ->end();
 };

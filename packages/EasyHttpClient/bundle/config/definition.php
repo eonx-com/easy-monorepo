@@ -20,8 +20,8 @@ return static function (DefinitionConfigurator $definition) {
                 ->defaultFalse()
             ->end()
             ->arrayNode('easy_bugsnag')
-                ->info('Configures the EasyBugsnag integration. When enabled, EasyBugsnagBundle must be registered.')
-                ->canBeDisabled('Set to false to stop adding a Bugsnag breadcrumb for each sent HTTP request.')
+                ->info('Adds a Bugsnag breadcrumb for each sent HTTP request. Requires EasyBugsnagBundle.')
+                ->canBeDisabled()
             ->end()
             ->arrayNode('modifiers')
                 ->info('Configures the request data modifiers that change requests before they are sent.')
@@ -34,8 +34,8 @@ return static function (DefinitionConfigurator $definition) {
                 ->end()
             ->end()
             ->arrayNode('psr_logger')
-                ->info('Configures logging of sent HTTP requests. When enabled, a PSR-3 logger must be available.')
-                ->canBeDisabled('Set to false to stop logging each sent HTTP request.')
+                ->info('Logs each sent HTTP request. Requires a PSR-3 logger.')
+                ->canBeDisabled()
             ->end()
         ->end();
 };

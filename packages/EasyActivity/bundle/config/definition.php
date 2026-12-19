@@ -13,8 +13,9 @@ return static function (DefinitionConfigurator $definition) {
                 ->addDefaultsIfNotSet()
                 ->children()
                     ->arrayNode('subscriber')
-                        ->info('Configures the subscriber that logs activity on EasyDoctrine entity events.')
-                        ->canBeDisabled('Set to false to start the subscriber disabled. enable() turns it on.')
+                        ->info('Logs activity on EasyDoctrine entity events. '
+                            . 'When false, the subscriber starts disabled; enable() turns it on.')
+                        ->canBeDisabled()
                     ->end()
                 ->end()
             ->end()
