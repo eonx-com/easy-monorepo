@@ -82,7 +82,7 @@ return static function (DefinitionConfigurator $definition) {
                 ->addDefaultsIfNotSet()
                 ->children()
                     ->booleanNode('lazy')
-                        ->info('When true, the entity managers and their decorators are lazy and not shared.')
+                        ->info('When true, the entity managers are lazy and not shared. Their decorators are lazy.')
                         ->defaultFalse()
                     ->end()
                 ->end()

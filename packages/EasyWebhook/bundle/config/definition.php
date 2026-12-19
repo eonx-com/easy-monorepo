@@ -147,7 +147,7 @@ return static function (DefinitionConfigurator $definition) {
                 ->end()
             ->end()
             ->arrayNode('request_limits')
-                ->canBeDisabled('Set to false to remove the timeout, duration and response size limits.')
+                ->canBeDisabled('Set to false to stop these limits. Webhook options and client defaults still apply.')
                 ->info('Guards against DoS from a slow or oversized webhook response.')
                 ->children()
                     ->integerNode('timeout')
