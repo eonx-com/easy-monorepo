@@ -7,6 +7,7 @@ return static function (DefinitionConfigurator $definition) {
     $definition->rootNode()
         ->children()
             ->arrayNode('http_headers')
+                ->info('Configures the HTTP header names of the correlation id and the request id.')
                 ->addDefaultsIfNotSet()
                 ->children()
                     ->stringNode('correlation_id')
@@ -22,16 +23,20 @@ return static function (DefinitionConfigurator $definition) {
 
             // Integrations
             ->arrayNode('easy_error_handler')
-                ->canBeDisabled()
+                ->info('Adds the ids as headers to error responses. Only when EasyErrorHandler is installed.')
+                ->canBeDisabled('Set to false to not add the ids to error response headers.')
             ->end()
             ->arrayNode('easy_logging')
-                ->canBeDisabled()
+                ->info('Adds the ids to the extra data of log records. Only when EasyLogging is installed.')
+                ->canBeDisabled('Set to false to not add the ids to log records.')
             ->end()
             ->arrayNode('easy_http_client')
-                ->canBeDisabled()
+                ->info('Adds the ids as headers to outgoing HTTP requests. Only when EasyHttpClient is installed.')
+                ->canBeDisabled('Set to false to not add the ids to outgoing HTTP requests.')
             ->end()
             ->arrayNode('easy_webhook')
-                ->canBeDisabled()
+                ->info('Adds the ids as headers to webhook requests. Only when EasyWebhook is installed.')
+                ->canBeDisabled('Set to false to not add the ids to webhook requests.')
             ->end()
         ->end();
 };

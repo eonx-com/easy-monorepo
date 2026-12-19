@@ -12,6 +12,7 @@ return static function (DefinitionConfigurator $definition) {
     $rootNode
         ->children()
             ->arrayNode('advanced_search_filter')
+                ->info('Configures the advanced search filter.')
                 ->addDefaultsIfNotSet()
                 ->children()
                     ->arrayNode('iri_fields')
@@ -23,14 +24,16 @@ return static function (DefinitionConfigurator $definition) {
                 ->end()
             ->end()
             ->arrayNode('custom_paginator')
-                ->canBeDisabled()
+                ->info('Configures the custom paginator for collection responses.')
+                ->canBeDisabled('Set to false to use the API Platform paginator output for collections.')
             ->end()
             ->arrayNode('output_sanitizer')
-                ->canBeEnabled()
+                ->info('Configures the escape of HTML angle brackets in JSON responses.')
+                ->canBeEnabled('Set to true to replace "<" and ">" with HTML entities in JSON responses.')
             ->end()
             ->arrayNode('reject_existing_resources_in_nested_input')
                 ->info('Reject an "id" or an IRI that references an existing resource in nested input')
-                ->canBeEnabled()
+                ->canBeEnabled('Set to true to reject nested input that references an existing resource.')
                 ->children()
                     ->arrayNode('ignored_resources')
                         ->defaultValue([])
@@ -41,14 +44,16 @@ return static function (DefinitionConfigurator $definition) {
                 ->end()
             ->end()
             ->arrayNode('return_not_found_on_read_operations')
-                ->canBeDisabled()
+                ->info('Configures a not found error for read operations that return no data.')
+                ->canBeDisabled('Set to false to not throw a not found error when a read operation finds no data.')
             ->end()
         ->end();
 
     if (\class_exists(EasyErrorHandlerBundle::class)) {
         $easyErrorHandlerDefinition = $rootNode->children()
             ->arrayNode('easy_error_handler')
-                ->canBeDisabled()
+                ->info('Configures API Platform error responses. Only when EasyErrorHandler is installed.')
+                ->canBeDisabled('Set to false to not use the API Platform error response builders.')
                 ->children();
 
         $easyErrorHandlerDefinition->append(
@@ -58,9 +63,18 @@ return static function (DefinitionConfigurator $definition) {
                        . ApiPlatformErrorResponseBuilderInterface::class)
                     ->arrayPrototype()
                         ->children()
-                            ->stringNode('class')->isRequired()->end()
-                            ->stringNode('message_pattern')->isRequired()->end()
-                            ->stringNode('violation_message')->isRequired()->end()
+                            ->stringNode('class')
+                                ->info('Exact class of the exception.')
+                                ->isRequired()
+                            ->end()
+                            ->stringNode('message_pattern')
+                                ->info('Regular expression that the exception message must match.')
+                                ->isRequired()
+                            ->end()
+                            ->stringNode('violation_message')
+                                ->info('Translation key of the violation message for the property path.')
+                                ->isRequired()
+                            ->end()
                         ->end()
                     ->end()
         );
@@ -68,6 +82,7 @@ return static function (DefinitionConfigurator $definition) {
         $easyErrorHandlerDefinition->append(
             new NodeBuilder()
                 ->variableNode('validation_error_code')
+                ->info('Error code for validation error responses: integer, string or backed enum.')
                 ->validate()
                     ->ifTrue(
                         static fn($value): bool => \is_int($value) === false
