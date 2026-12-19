@@ -32,6 +32,80 @@ one of:
   `easy_webhook_results`).
 - Your own webhook results store implementation.
 
+## Doctrine DBAL tables
+
+The Doctrine DBAL stores need two tables: `easy_webhooks` and `easy_webhook_results`.
+`EonX\EasyWebhook\Doctrine\Provider\DoctrineDbalStatementProvider` gives the SQL statements that create and drop these
+tables, for the platform of your database connection. The Symfony bundle and the Laravel service provider also register
+it as a service, with the default table names.
+
+### Create and drop the tables
+
+Run the statements in a database migration. This example uses Doctrine Migrations:
+
+```php
+<?php
+declare(strict_types=1);
+
+namespace App\Migrations;
+
+use Doctrine\DBAL\Schema\Schema;
+use Doctrine\Migrations\AbstractMigration;
+use EonX\EasyWebhook\Doctrine\Provider\DoctrineDbalStatementProvider;
+
+final class Version20260101000000 extends AbstractMigration
+{
+    public function up(Schema $schema): void
+    {
+        foreach ($this->getStatementProvider()->migrateStatements() as $statement) {
+            $this->addSql($statement);
+        }
+    }
+
+    public function down(Schema $schema): void
+    {
+        foreach ($this->getStatementProvider()->rollbackStatements() as $statement) {
+            $this->addSql($statement);
+        }
+    }
+
+    private function getStatementProvider(): DoctrineDbalStatementProvider
+    {
+        return new DoctrineDbalStatementProvider($this->connection);
+    }
+}
+```
+
+The provider uses the default table names. If your stores use other table names, give the same names to the
+constructor: `new DoctrineDbalStatementProvider($connection, 'webhooks', 'webhook_results')`.
+
+### Add columns
+
+To add columns to a table, give a callable to `extendWebhooksTable()` or `extendWebhookResultsTable()`. The callable
+gets the `Doctrine\DBAL\Schema\Table` object and returns the changed table. This example adds a `tenant` column to the
+webhooks table, with Doctrine DBAL 4.5 or later:
+
+```php
+use Doctrine\DBAL\Schema\Column;
+use Doctrine\DBAL\Schema\Table;
+use Doctrine\DBAL\Types\Types;
+use EonX\EasyWebhook\Doctrine\Provider\DoctrineDbalStatementProvider;
+
+$statementProvider = new DoctrineDbalStatementProvider($connection)
+    ->extendWebhooksTable(static fn (Table $table): Table => $table->edit()
+        ->addColumn(
+            Column::editor()
+                ->setUnquotedName('tenant')
+                ->setTypeName(Types::STRING)
+                ->setLength(20)
+                ->create()
+        )
+        ->create());
+```
+
+With Doctrine DBAL 3.8 to 4.4, `Table::edit()` does not exist. Change the table in place instead, for example
+`$table->addColumn('tenant', Types::STRING, ['length' => 20]);`. Doctrine DBAL 4.5 deprecates this way.
+
 ## DataCleaner
 
 In case the webhooks and/or webhook results contain sensitive data, it is possible to remove it before persisting them.
