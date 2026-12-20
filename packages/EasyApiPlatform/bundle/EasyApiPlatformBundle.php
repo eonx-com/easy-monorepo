@@ -126,7 +126,7 @@ final class EasyApiPlatformBundle extends AbstractBundle
         $container->import('config/easy_error_handler.php');
 
         // If report_exceptions_to_bugsnag is set to false, import the bugsnag configuration with exception ignorer
-        if ($config['report_exceptions_to_bugsnag'] === false) {
+        if (($config['report_exceptions_to_bugsnag'] ?? true) === false) {
             $container->import('config/bugsnag.php');
         }
     }
