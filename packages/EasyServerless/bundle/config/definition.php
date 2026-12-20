@@ -69,6 +69,12 @@ return static function (DefinitionConfigurator $definition) {
                     ->booleanNode('check')
                         ->defaultTrue()
                         ->info('Enable state check after each invocation.')
+                        ->setDeprecated(
+                            'eonx-com/easy-serverless',
+                            '7.2',
+                            'The child node "%node%" at path "%path%" is deprecated.'
+                            . ' Set "enabled" to false to stop the state checks.'
+                        )
                     ->end()
                 ->end()
         ->end();

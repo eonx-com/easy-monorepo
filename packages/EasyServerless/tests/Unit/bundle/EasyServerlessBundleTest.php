@@ -16,10 +16,14 @@ use EonX\EasyServerless\Datadog\Listener\PhpRuntimeInfoListener;
 use EonX\EasyServerless\Datadog\Tracer\EnvelopeTracer;
 use EonX\EasyServerless\EasyLock\Locker\LambdaDeadlineLocker;
 use EonX\EasyServerless\Messenger\Listener\ResetServicesListener;
+use EonX\EasyServerless\Messenger\SqsHandler\AbstractSqsHandler;
 use EonX\EasyServerless\Messenger\SqsHandler\SqsHandler;
 use EonX\EasyServerless\Monolog\Processor\PhpSourceProcessor;
+use EonX\EasyServerless\State\Listener\CheckStateListener;
+use EonX\EasyServerless\Tests\Stub\State\Checker\StateCheckerStub;
 use EonX\EasyServerless\Tests\Unit\AbstractSymfonyTestCase;
 use Monolog\Logger;
+use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use Psr\Log\NullLogger;
 use ReflectionProperty;
 
@@ -56,6 +60,28 @@ final class EasyServerlessBundleTest extends AbstractSymfonyTestCase
             new ReflectionProperty(AppMetricClient::class, 'logger')
                 ->getValue($container->get(AppMetricClientInterface::class))
         );
+    }
+
+    #[IgnoreDeprecations]
+    public function testDeprecatedStateCheckFalseRemovesStateChecks(): void
+    {
+        $this->expectUserDeprecationMessage(
+            'Since eonx-com/easy-serverless 7.2: The child node "check" at path "easy_serverless.state" is deprecated.'
+            . ' Set "enabled" to false to stop the state checks.'
+        );
+        $container = $this->getKernel(
+            configs: [
+                __DIR__ . '/../../Fixture/config/state_checker.php',
+                __DIR__ . '/../../Fixture/config/state_check_disabled.php',
+            ],
+            bundles: [new BrefMessengerBundle()]
+        )->getContainer();
+
+        $stateCheckers = new ReflectionProperty(AbstractSqsHandler::class, 'stateCheckers')
+            ->getValue($container->get(SqsHandler::class));
+
+        self::assertFalse($container->has(CheckStateListener::class));
+        self::assertSame([], $stateCheckers);
     }
 
     public function testDisableDatadogRemovesEnvelopeTracerFromSqsHandler(): void
@@ -110,6 +136,23 @@ final class EasyServerlessBundleTest extends AbstractSymfonyTestCase
         )->getContainer();
 
         self::assertFalse($container->has(ResetServicesListener::class));
+    }
+
+    public function testDisableStateRemovesStateChecks(): void
+    {
+        $container = $this->getKernel(
+            configs: [
+                __DIR__ . '/../../Fixture/config/state_checker.php',
+                __DIR__ . '/../../Fixture/config/state_disabled.php',
+            ],
+            bundles: [new BrefMessengerBundle()]
+        )->getContainer();
+
+        $stateCheckers = new ReflectionProperty(AbstractSqsHandler::class, 'stateCheckers')
+            ->getValue($container->get(SqsHandler::class));
+
+        self::assertFalse($container->has(CheckStateListener::class));
+        self::assertSame([], $stateCheckers);
     }
 
     public function testEasyLockTtlMarginSecondsIsApplied(): void
@@ -180,5 +223,19 @@ final class EasyServerlessBundleTest extends AbstractSymfonyTestCase
         $envelopeTracer = new ReflectionProperty(SqsHandler::class, 'envelopeTracer')->getValue($sqsHandler);
 
         self::assertInstanceOf(EnvelopeTracer::class, $envelopeTracer);
+    }
+
+    public function testStateChecksEnabledByDefault(): void
+    {
+        $container = $this->getKernel(
+            configs: [__DIR__ . '/../../Fixture/config/state_checker.php'],
+            bundles: [new BrefMessengerBundle()]
+        )->getContainer();
+
+        $stateCheckers = new ReflectionProperty(AbstractSqsHandler::class, 'stateCheckers')
+            ->getValue($container->get(SqsHandler::class));
+
+        self::assertTrue($container->has(CheckStateListener::class));
+        self::assertEquals([new StateCheckerStub()], $stateCheckers);
     }
 }

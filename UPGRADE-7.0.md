@@ -629,3 +629,9 @@ Laravel:
   context. If a normalizer of your app reads them to tell the old data from the new data, remove that check before
   you upgrade to 8.0. First make sure that the change set holds the original values of the objects that your app
   changes in place.
+
+### EasyServerless
+
+- `easy_serverless.state.check` is deprecated (7.2) and will be removed in 8.0. To stop the state checks, set
+  `easy_serverless.state.enabled` to `false`, or set `state` to `false`. Before 7.2, `state.enabled` had no effect and
+  only `state.check: false` stopped the checks. From 7.2, both stop them.
