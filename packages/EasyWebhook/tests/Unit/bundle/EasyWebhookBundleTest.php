@@ -5,15 +5,20 @@ namespace EonX\EasyWebhook\Tests\Unit\Bundle;
 
 use EonX\EasyWebhook\Bundle\Enum\ConfigParam;
 use EonX\EasyWebhook\Bundle\Enum\ConfigServiceId;
+use EonX\EasyWebhook\Common\Dispatcher\AsyncDispatcherInterface;
+use EonX\EasyWebhook\Common\Dispatcher\NullAsyncDispatcher;
 use EonX\EasyWebhook\Common\Entity\Webhook;
 use EonX\EasyWebhook\Common\Exception\WebhookHttpClientOptionNotAllowedException;
 use EonX\EasyWebhook\Common\HttpClient\AllowedHostsHttpClient;
+use EonX\EasyWebhook\Common\Middleware\AsyncMiddleware;
 use EonX\EasyWebhook\Common\Middleware\BodyFormatterMiddleware;
 use EonX\EasyWebhook\Common\Middleware\MethodMiddleware;
 use EonX\EasyWebhook\Common\Middleware\SendWebhookMiddleware;
+use EonX\EasyWebhook\Common\Middleware\SyncRetryMiddleware;
 use EonX\EasyWebhook\Common\Signer\Rs256WebhookSigner;
 use EonX\EasyWebhook\Common\Stack\Stack;
 use PHPUnit\Framework\Attributes\DataProvider;
+use ReflectionProperty;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -47,6 +52,27 @@ final class EasyWebhookBundleTest extends AbstractSymfonyTestCase
                 self::assertInstanceOf(MethodMiddleware::class, $container->get(MethodMiddleware::class));
                 self::assertTrue($container->getParameter(ConfigParam::RequestLimitsEnabled->value));
                 self::assertSame([], $container->getParameter(ConfigParam::SsrfProtectionAllowedHosts->value));
+                self::assertTrue($container->getParameter(ConfigParam::AsyncEnabled->value));
+            },
+        ];
+
+        yield 'Async disabled' => [
+            [__DIR__ . '/../../Fixture/config/async_disabled.php'],
+            static function (ContainerInterface $container): void {
+                self::assertFalse($container->getParameter(ConfigParam::AsyncEnabled->value));
+                self::assertFalse($container->hasParameter(ConfigParam::Bus->value));
+                self::assertInstanceOf(
+                    NullAsyncDispatcher::class,
+                    $container->get(AsyncDispatcherInterface::class)
+                );
+                self::assertFalse(
+                    new ReflectionProperty(AsyncMiddleware::class, 'enabled')
+                        ->getValue($container->get(AsyncMiddleware::class))
+                );
+                self::assertFalse(
+                    new ReflectionProperty(SyncRetryMiddleware::class, 'asyncEnabled')
+                        ->getValue($container->get(SyncRetryMiddleware::class))
+                );
             },
         ];
 
