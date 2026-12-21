@@ -7,9 +7,12 @@ return static function (DefinitionConfigurator $definition) {
     $definition->rootNode()
         ->children()
             ->arrayNode('sensitive_data_sanitizer')
+                ->info('Masks sensitive data in log records. Requires EasyUtilsBundle.')
                 ->canBeDisabled()
             ->end()
             ->arrayNode('bugsnag_handler')
+                ->info('Adds a Monolog handler that sends log records to Bugsnag. '
+                    . 'Needs the Bugsnag client from EasyBugsnag.')
                 ->canBeEnabled()
                 ->children()
                     ->integerNode('level')
