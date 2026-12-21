@@ -37,7 +37,10 @@ return static function (DefinitionConfigurator $definition) {
                 ->canBeDisabled()
                 ->children()
                     ->arrayNode('keys_to_mask')
-                        ->info('More keys to mask, added to the built-in list. Matching is not case-sensitive.')
+                        ->info(
+                            'Keys to mask. Matching is not case-sensitive. The built-in keys are added when '
+                            . '"use_default_keys_to_mask" is true.'
+                        )
                         ->stringPrototype()->end()
                     ->end()
                     ->stringNode('mask_pattern')
@@ -45,7 +48,7 @@ return static function (DefinitionConfigurator $definition) {
                         ->defaultValue('*REDACTED*')
                     ->end()
                     ->booleanNode('use_default_keys_to_mask')
-                        ->info('The Symfony bundle ignores this option and always masks the built-in keys.')
+                        ->info('Whether to mask the built-in keys (for example "password" and "access_token") too.')
                         ->defaultTrue()
                     ->end()
                     ->booleanNode('use_default_object_transformers')
