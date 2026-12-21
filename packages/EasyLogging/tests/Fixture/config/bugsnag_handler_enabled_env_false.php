@@ -5,12 +5,11 @@ namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 return static function (ContainerConfigurator $containerConfigurator): void {
     $containerConfigurator->parameters()
-        ->set('env(EASY_LOGGING_BUGSNAG_HANDLER_ENABLED_FALSE)', 'false')
-        ->set('app.bugsnag_handler_enabled', '%env(bool:EASY_LOGGING_BUGSNAG_HANDLER_ENABLED_FALSE)%');
+        ->set('env(EASY_LOGGING_BUGSNAG_HANDLER_ENABLED)', 'false');
 
     $containerConfigurator->extension('easy_logging', [
         'bugsnag_handler' => [
-            'enabled' => '%env(bool:EASY_LOGGING_BUGSNAG_HANDLER_ENABLED_FALSE)%',
+            'enabled' => '%env(bool:EASY_LOGGING_BUGSNAG_HANDLER_ENABLED)%',
         ],
     ]);
 };
