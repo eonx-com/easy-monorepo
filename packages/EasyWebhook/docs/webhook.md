@@ -36,8 +36,10 @@ A Webhook object has the following properties:
   in the Signature header of the webhook HTTP request. The Signature header is called `X-Webhook-Signature` by default.
 - `$sendAfter`: Timestamp after which a webhook may be sent. You can initiate sending of delayed webhooks via the
   console command `easy-webhooks:send-due-webhooks`.
-- `$sendNow`: Boolean indicating that the webhook should be sent synchronously instead of asynchronously. Note that it
-  is the responsibility of your application to retry webhooks if sending synchronously.
+- `$sendNow`: Boolean indicating that the webhook should be sent synchronously instead of asynchronously. If async is
+  enabled, the package does not retry a webhook sent with `sendNow()`, so your application is responsible for retrying
+  it. If async is disabled in the configuration, `SyncRetryMiddleware` retries a failed webhook synchronously when its
+  `maxAttempt` is greater than 1. See [Sending synchronously](sync.md).
 - `$status`: Status of the webhook, which may be one of `failed`, `failed_pending_retry`,`pending` or `success`. By
   default, the initial status is `pending`.
 - `$url`: Target URL to send the webhook HTTP request.
