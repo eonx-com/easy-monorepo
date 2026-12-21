@@ -19,12 +19,12 @@ final class ErrorDetailsResolver implements ErrorDetailsResolverInterface
     private const int DEFAULT_MAX_DEPTH = 10;
 
     /**
-     * @var string[]
+     * @var int[]
      */
     private array $chain = [];
 
     /**
-     * @var string[]
+     * @var array<int, string>
      */
     private array $internalMessages = [];
 
@@ -138,8 +138,8 @@ final class ErrorDetailsResolver implements ErrorDetailsResolverInterface
         return $previousDetails;
     }
 
-    private function resolveErrorIdentifier(Throwable $throwable): string
+    private function resolveErrorIdentifier(Throwable $throwable): int
     {
-        return \spl_object_hash($throwable);
+        return \spl_object_id($throwable);
     }
 }

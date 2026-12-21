@@ -5,7 +5,7 @@
     "license": "MIT",
     "require": {
         "php": "^8.4",
-        "bugsnag/bugsnag": "^3.29.2",
+        "bugsnag/bugsnag": "^3.32",
         "eonx-com/easy-utils": "^7.2",
         "guzzlehttp/guzzle": "^7.0",
         "nesbot/carbon": "^3.12",

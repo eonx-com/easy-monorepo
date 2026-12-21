@@ -25,6 +25,18 @@ final class OrmSessionHandlerTest extends AbstractUnitTestCase
         ];
     }
 
+    public function testCreateSidSucceedsWithoutDatabaseConnection(): void
+    {
+        $managerRegistry = $this->createMock(ManagerRegistry::class);
+        $managerRegistry->expects(self::never())
+            ->method(self::anything());
+        $sessionHandler = new OrmSessionHandler($managerRegistry);
+
+        $result = $sessionHandler->create_sid();
+
+        self::assertMatchesRegularExpression('/^[a-zA-Z0-9,-]+$/', $result);
+    }
+
     #[DataProvider('provideOptionsWithoutTableName')]
     public function testGetTableNameReturnsTableOfPdoSessionHandlerByDefault(?array $options): void
     {

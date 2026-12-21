@@ -19,7 +19,7 @@ return static function (ContainerConfigurator $container): void {
         ->tag(MonorepoApplication::TAG_COMMAND);
 
     $services
-        ->load(MonorepoKernel::NAMESPACE, __DIR__ . '/../monorepo')
+        ->load(MonorepoKernel::ROOT_NAMESPACE, __DIR__ . '/../monorepo')
         ->exclude([
             __DIR__ . '/../monorepo/ReleaseWorker/*',
             __DIR__ . '/../monorepo/Kernel/*',

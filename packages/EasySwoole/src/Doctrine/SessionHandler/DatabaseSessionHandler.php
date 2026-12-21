@@ -5,6 +5,7 @@ namespace EonX\EasySwoole\Doctrine\SessionHandler;
 
 use Doctrine\DBAL\Connections\PrimaryReadReplicaConnection;
 use Doctrine\ORM\EntityManagerInterface;
+use RuntimeException;
 use SessionHandlerInterface;
 use SessionUpdateTimestampHandlerInterface as SessionUpdateTimestampHandler;
 use Symfony\Component\HttpFoundation\Session\Storage\Handler\PdoSessionHandler;
@@ -23,6 +24,11 @@ final class DatabaseSessionHandler implements ResetInterface, SessionHandlerInte
     {
         return $this->getDecorated()
             ->close();
+    }
+
+    public function create_sid(): string
+    {
+        return \session_create_id() ?: throw new RuntimeException('Unable to create a session ID.');
     }
 
     public function destroy(string $id): bool

@@ -16,6 +16,9 @@ parameters:
         - ./stubs/pcntl.php.stub
         - %currentWorkingDirectory%/vendor/autoload.php
 
+    scanDirectories:
+        - %currentWorkingDirectory%/vendor/natepage/php-pkcs11-ide-helper/src
+
     paths:
         - %currentWorkingDirectory%/bin
         - %currentWorkingDirectory%/config

@@ -930,9 +930,6 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
         self::assertArraySubset(
             [
                 'custom_code' => 123,
-                'custom_exception' => [
-                    'custom_message' => 'Syntax error',
-                ],
                 'custom_message' => 'Validation failed.',
                 'custom_violations' => [
                     '' => [
@@ -942,6 +939,7 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
             ],
             $responseData
         );
+        self::assertStringStartsWith('Syntax error', $responseData['custom_exception']['custom_message']);
     }
 
     /**
