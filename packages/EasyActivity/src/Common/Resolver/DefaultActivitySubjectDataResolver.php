@@ -10,8 +10,14 @@ use EonX\EasyActivity\Common\ValueObject\ActivitySubjectData;
 
 final readonly class DefaultActivitySubjectDataResolver implements ActivitySubjectDataResolverInterface
 {
+    /**
+     * @deprecated since 7.2, will be removed in 8.0.
+     */
     public const string CONTEXT_KEY_SUBJECT_DATA_SERIALIZATION = 'easy_activity_subject_data_serialization';
 
+    /**
+     * @deprecated since 7.2, will be removed in 8.0.
+     */
     public const string CONTEXT_KEY_SUBJECT_OLD_DATA_SERIALIZATION = 'easy_activity_subject_old_data_serialization';
 
     public function __construct(

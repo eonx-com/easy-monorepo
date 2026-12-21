@@ -1,9 +1,10 @@
 # Upgrade from 6.x to 7.0
 
-This guide has two parts:
+This guide has three parts:
 
 1. [Prepare on 6.x](#1-prepare-on-6x): changes you can make on the latest 6.x release. Test them before you switch.
 2. [Upgrade to 7.0](#2-upgrade-to-70): changes that apply when you switch to 7.0.
+3. [Deprecations in 7.x](#3-deprecations-in-7x): code that 7.x releases deprecate. 8.0 removes it.
 
 Packages that are not listed have no changes other than the [requirements](#requirements). All `eonx-com/*`
 packages in one app must use the same major version.
@@ -615,3 +616,16 @@ Laravel:
   everyone, so a signature made with it proves nothing. Set your own secret; receivers that verify the signature with
   the default value need the new one. When every webhook has its own secret (`secret()`), set `signature.secret` to
   `null`.
+
+<br>
+
+## 3. Deprecations in 7.x
+
+### EasyActivity
+
+- `DefaultActivitySubjectDataResolver::CONTEXT_KEY_SUBJECT_DATA_SERIALIZATION` and
+  `DefaultActivitySubjectDataResolver::CONTEXT_KEY_SUBJECT_OLD_DATA_SERIALIZATION` are deprecated (7.2) and will be
+  removed in 8.0. Nothing in the packages reads them. In 8.0, the resolver does not put these keys into the serializer
+  context. If a normalizer of your app reads them to tell the old data from the new data, remove that check before
+  you upgrade to 8.0. First make sure that the change set holds the original values of the objects that your app
+  changes in place.
