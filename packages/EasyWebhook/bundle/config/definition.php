@@ -12,7 +12,8 @@ return static function (DefinitionConfigurator $definition) {
         ->children()
             ->arrayNode('async')
                 ->info('Sends webhooks asynchronously through Symfony Messenger. '
-                    . 'Known bug: false fails the container build with a missing parameter.')
+                    . 'Needs a store that finds webhooks by ID: with the default NullStore, '
+                    . 'queued webhooks are not sent.')
                 ->canBeDisabled()
                 ->children()
                     ->stringNode('bus')

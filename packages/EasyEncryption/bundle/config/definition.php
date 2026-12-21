@@ -40,7 +40,8 @@ return static function (DefinitionConfigurator $definition) {
                 ->end()
             ->end()
             ->arrayNode('fully_encrypted_messages')
-                ->info('Message classes that EncryptableAwareMessengerSerializer encrypts as a whole. '
+                ->info('Message classes that EncryptableAwareMessengerSerializer encrypts as a whole: the body, '
+                    . 'not the headers. Classes that implement EncryptableInterface cannot be added here. '
                     . 'Set that serializer as the Messenger serializer to use it.')
                 ->beforeNormalization()->castToArray()->end()
                 ->stringPrototype()->end()

@@ -78,7 +78,7 @@ return static function (DefinitionConfigurator $definition) {
             ->end()
             // Sensitive Data
             ->arrayNode('sensitive_data_sanitizer')
-                ->info('Masks sensitive data in metadata, context, messages and breadcrumbs of reports. '
+                ->info('Masks sensitive data in metadata, context, messages and breadcrumb metadata of reports. '
                     . 'Requires EasyUtilsBundle.')
                 ->canBeDisabled()
             ->end()

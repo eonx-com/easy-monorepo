@@ -99,7 +99,7 @@ return static function (DefinitionConfigurator $definition) {
                 ->canBeDisabled()
             ->end()
             ->arrayNode('request_limits')
-                ->info('Marks the application state as compromised after a random number of requests.')
+                ->info('Stops the worker after a random number of requests between min and max.')
                 ->canBeDisabled()
                 ->children()
                     ->integerNode('min')

@@ -23,11 +23,13 @@ return static function (DefinitionConfigurator $definition) {
                         ->defaultNull()
                     ->end()
                     ->stringNode('format_decimal_separator')
-                        ->info('Decimal separator in formatted numbers. When null, a dot is used.')
+                        ->info('Decimal separator in every MathHelper result. When null, a dot is used. '
+                            . 'With another separator, MathHelper cannot read its own results.')
                         ->defaultNull()
                     ->end()
                     ->stringNode('format_thousands_separator')
-                        ->info('Thousands separator in formatted numbers. When null, no separator is used.')
+                        ->info('Thousands separator in every MathHelper result. When null, no separator is used. '
+                            . 'With a separator, MathHelper cannot read its own results.')
                         ->defaultNull()
                     ->end()
                 ->end()

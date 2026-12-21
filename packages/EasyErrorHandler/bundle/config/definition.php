@@ -45,7 +45,8 @@ return static function (DefinitionConfigurator $definition) {
                 ->addDefaultsIfNotSet()
                 ->children()
                     ->arrayNode('exception_log_levels')
-                        ->info('Log levels keyed by exception class or interface. Logs and Bugsnag use these levels.')
+                        ->info('Log levels keyed by exception class or interface. Logs and Bugsnag use these levels. '
+                            . 'Setting this option replaces the default levels.')
                         ->useAttributeAsKey('class')
                         ->beforeNormalization()->castToArray()->end()
                         ->integerPrototype()->end()
@@ -165,7 +166,8 @@ return static function (DefinitionConfigurator $definition) {
                 ->defaultValue(100)
             ->end()
             ->arrayNode('exception_to_message')
-                ->info('Translation keys of user messages, keyed by exception class or interface.')
+                ->info('Translation keys of user messages, keyed by exception class or interface. '
+                    . 'Setting this option replaces the default messages.')
                 ->useAttributeAsKey('class')
                 ->stringPrototype()->end()
                 ->defaultValue([
