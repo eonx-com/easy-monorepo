@@ -17,6 +17,7 @@ use EonX\EasyWebhook\Common\Middleware\SendWebhookMiddleware;
 use EonX\EasyWebhook\Common\Middleware\SyncRetryMiddleware;
 use EonX\EasyWebhook\Common\Signer\Rs256WebhookSigner;
 use EonX\EasyWebhook\Common\Stack\Stack;
+use EonX\EasyWebhook\Messenger\Dispatcher\AsyncDispatcher;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ReflectionProperty;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -53,6 +54,8 @@ final class EasyWebhookBundleTest extends AbstractSymfonyTestCase
                 self::assertTrue($container->getParameter(ConfigParam::RequestLimitsEnabled->value));
                 self::assertSame([], $container->getParameter(ConfigParam::SsrfProtectionAllowedHosts->value));
                 self::assertTrue($container->getParameter(ConfigParam::AsyncEnabled->value));
+                self::assertSame('messenger.bus.default', $container->getParameter(ConfigParam::Bus->value));
+                self::assertInstanceOf(AsyncDispatcher::class, $container->get(AsyncDispatcherInterface::class));
             },
         ];
 
