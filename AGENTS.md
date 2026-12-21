@@ -72,7 +72,7 @@ vendor/bin/phpunit --fail-on-deprecation packages/<PackageName>/tests
 
 - Each `readme.md` and `docs/*.md` file starts with a `---eonx_docs---` front matter block. Keep it.
 - Do not link to a doc that has `ignore: true` in its front matter. The file is on GitHub, but the docs site does not publish it.
-- Each package `readme.md` has a `## Features` list with one line for each module. When you add, remove or change a module, update the list in the same PR.
+- Each package `readme.md` has a Features list with one line for each module. When you add, remove or change a module, update the list in the same PR.
 - In a package, write links to files of the same package relative to the file that holds the link, and never link out of the package folder. The release splits each package into its own repository.
 - Link to another package with its `https://github.com/eonx-com/easy-*` URL. Do not use a relative path out of the package.
 - Never edit the root `readme.md` between `<!-- monorepo-packages -->` and `<!-- end-monorepo-packages -->`. The release generates that list from the `description` of each package `composer.json`.

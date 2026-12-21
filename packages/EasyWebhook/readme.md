@@ -30,7 +30,7 @@ Using the EasyWebhook package, you can:
 - **Common/Store**: stores webhooks and their results. See [Stores](docs/stores.md).
 - **Common/Strategy**: `MultiplierWebhookRetryStrategy` decides if the client can retry a webhook and how long to wait before the retry. See [Retry strategies](docs/retry-strategies.md).
 - **Doctrine**: stores webhooks and results with Doctrine DBAL. See [Stores](docs/stores.md).
-- **DynamoDb**: stores webhooks and results in DynamoDB.
+- **DynamoDb**: stores webhooks and results in DynamoDB. See [Stores](docs/stores.md).
 - **Messenger**: sends webhooks asynchronously with Symfony Messenger.
 - **Laravel**: `EasyWebhookServiceProvider` registers the package services in Laravel.
 
