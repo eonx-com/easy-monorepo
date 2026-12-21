@@ -178,6 +178,19 @@ final class EasyLoggingBundleTest extends AbstractUnitTestCase
     }
 
     /**
+     * @see testBugsnagHandlerOverriddenByOtherHandlerTypeCompiles
+     */
+    public static function provideBugsnagHandlerOverriddenByOtherHandlerTypeCompilesData(): iterable
+    {
+        yield 'Bugsnag handler enabled' => [
+            'bundleFixture' => 'bugsnag_handler.php',
+        ];
+        yield 'Bugsnag handler disabled' => [
+            'bundleFixture' => 'bugsnag_handler_disabled.php',
+        ];
+    }
+
+    /**
      * @see testBugsnagHandlerTargetedByApplicationHandlerIsAttachedOnce
      */
     public static function provideBugsnagHandlerTargetedByApplicationHandlerIsAttachedOnceData(): iterable
@@ -611,6 +624,21 @@ final class EasyLoggingBundleTest extends AbstractUnitTestCase
                 \sprintf('Unexpected null handler presence on the "%s" channel.', $channel)
             );
         }
+    }
+
+    #[DataProvider('provideBugsnagHandlerOverriddenByOtherHandlerTypeCompilesData')]
+    public function testBugsnagHandlerOverriddenByOtherHandlerTypeCompiles(string $bundleFixture): void
+    {
+        $container = $this->bootKernel(
+            [
+                self::FIXTURE_DIR . 'bugsnag_client.php',
+                self::FIXTURE_DIR . $bundleFixture,
+                self::FIXTURE_DIR . 'bugsnag_handler_overridden_by_rollbar_handler.php',
+            ],
+            'test_bugsnag_overridden_by_rollbar_' . \md5($bundleFixture)
+        );
+
+        self::assertTrue($container->has('logger'));
     }
 
     #[DataProvider('provideBugsnagHandlerTargetedByApplicationHandlerIsAttachedOnceData')]

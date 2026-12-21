@@ -9,6 +9,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $containerConfigurator->extension('monolog', [
         'handlers' => [
             BundleParam::BugsnagHandlerName->value => [
+                'type' => 'service',
                 'channels' => ['other'],
             ],
         ],

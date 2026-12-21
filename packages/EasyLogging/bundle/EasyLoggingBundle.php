@@ -73,7 +73,8 @@ final class EasyLoggingBundle extends AbstractBundle
 
     public function prependExtension(ContainerConfigurator $container, ContainerBuilder $builder): void
     {
-        if ($this->isBundleEnabled('MonologBundle', $builder) === false) {
+        if ($this->isBundleEnabled('MonologBundle', $builder) === false
+            || $this->isBugsnagHandlerNameUsedByOtherHandlerType($builder)) {
             return;
         }
 
@@ -85,6 +86,21 @@ final class EasyLoggingBundle extends AbstractBundle
                 ],
             ],
         ]);
+    }
+
+    private function isBugsnagHandlerNameUsedByOtherHandlerType(ContainerBuilder $builder): bool
+    {
+        foreach ($builder->getExtensionConfig('monolog') as $config) {
+            $handlers = \is_array($config) ? $config['handlers'] ?? null : null;
+            $handler = \is_array($handlers) ? $handlers[BundleParam::BugsnagHandlerName->value] ?? null : null;
+            $type = \is_array($handler) ? $handler['type'] ?? null : null;
+
+            if ($type !== null && $type !== 'service') {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function isBundleEnabled(string $bundleName, ContainerBuilder $builder): bool
