@@ -77,7 +77,7 @@ return static function (DefinitionConfigurator $definition) {
             ->end()
             ->arrayNode('state')
                 ->info('Configures the state checks after each invocation in Lambda. '
-                    . 'The bundle does not read enabled: set check to false to stop the checks.')
+                    . 'Set enabled to false to stop the checks.')
                 ->canBeDisabled()
                 ->children()
                     ->booleanNode('check')
