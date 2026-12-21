@@ -9,7 +9,6 @@ use EonX\EasyLogging\MonologHandler\BugsnagMonologHandler;
 use EonX\EasyLogging\Resolver\BugsnagSeverityResolver;
 
 return static function (ContainerConfigurator $containerConfigurator): void {
-    // Loaded on top of bugsnag_handler_disabled.php
     $containerConfigurator->services()
         ->set(BugsnagMonologHandler::class)
         ->args([inline_service(BugsnagSeverityResolver::class), service(Client::class)]);
@@ -19,6 +18,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
             BundleParam::BugsnagHandlerName->value => [
                 'type' => 'service',
                 'id' => BugsnagMonologHandler::class,
+                'channels' => ['other'],
             ],
         ],
     ]);

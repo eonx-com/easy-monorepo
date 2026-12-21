@@ -137,6 +137,28 @@ final class EasyLoggingBundleTest extends AbstractUnitTestCase
     }
 
     /**
+     * @see testBugsnagHandlerOfApplicationUnderDefaultNameKeepsItsChannels
+     */
+    public static function provideBugsnagHandlerOfApplicationUnderDefaultNameKeepsItsChannelsData(): iterable
+    {
+        yield 'Bugsnag handler enabled, inclusive channels' => [
+            'bundleFixture' => 'bugsnag_handler.php',
+            'applicationFixture' => 'bugsnag_handler_declared_by_app_default_name_channels.php',
+            'expectedChannels' => ['other'],
+        ];
+        yield 'Bugsnag handler enabled, exclusive channels' => [
+            'bundleFixture' => 'bugsnag_handler.php',
+            'applicationFixture' => 'bugsnag_handler_declared_by_app_default_name_exclusive_channels.php',
+            'expectedChannels' => ['app'],
+        ];
+        yield 'Bugsnag handler disabled, inclusive channels' => [
+            'bundleFixture' => 'bugsnag_handler_disabled.php',
+            'applicationFixture' => 'bugsnag_handler_declared_by_app_default_name_channels.php',
+            'expectedChannels' => ['other'],
+        ];
+    }
+
+    /**
      * @see testBugsnagHandlerOverriddenByApplicationKeepsChannels
      */
     public static function provideBugsnagHandlerOverriddenByApplicationKeepsChannelsData(): iterable
@@ -153,6 +175,19 @@ final class EasyLoggingBundleTest extends AbstractUnitTestCase
                 'expectedChannels' => ['app', 'other'],
             ];
         }
+    }
+
+    /**
+     * @see testBugsnagHandlerTargetedByApplicationHandlerIsAttachedOnce
+     */
+    public static function provideBugsnagHandlerTargetedByApplicationHandlerIsAttachedOnceData(): iterable
+    {
+        yield 'Monolog handler id' => [
+            'fixture' => 'bugsnag_handler_targeted_by_app_handler.php',
+        ];
+        yield 'Bundle service id' => [
+            'fixture' => 'bugsnag_handler_targeted_by_app_handler_bundle_service_id.php',
+        ];
     }
 
     /**
@@ -519,25 +554,34 @@ final class EasyLoggingBundleTest extends AbstractUnitTestCase
         );
     }
 
-    public function testBugsnagHandlerOfApplicationUnderDefaultNameIsKeptWhenBundleHandlerIsDisabled(): void
-    {
+    /**
+     * @param string[] $expectedChannels
+     */
+    #[DataProvider('provideBugsnagHandlerOfApplicationUnderDefaultNameKeepsItsChannelsData')]
+    public function testBugsnagHandlerOfApplicationUnderDefaultNameKeepsItsChannels(
+        string $bundleFixture,
+        string $applicationFixture,
+        array $expectedChannels,
+    ): void {
         $container = $this->bootKernel(
             [
                 self::FIXTURE_DIR . 'bugsnag_client.php',
-                self::FIXTURE_DIR . 'bugsnag_handler_disabled.php',
-                self::FIXTURE_DIR . 'bugsnag_handler_declared_by_app_default_name.php',
+                self::FIXTURE_DIR . $bundleFixture,
+                self::FIXTURE_DIR . $applicationFixture,
             ],
-            'test_bugsnag_declared_by_app_default_name'
+            'test_bugsnag_default_name_' . \md5($bundleFixture . $applicationFixture)
         );
 
-        /** @var \Monolog\Logger $appLogger */
-        $appLogger = $container->get('logger');
+        foreach (['app', 'other'] as $channel) {
+            /** @var \Monolog\Logger $logger */
+            $logger = $container->get($channel === 'app' ? 'logger' : 'monolog.logger.' . $channel);
 
-        self::assertSame(
-            1,
-            $this->countInstanceOf($appLogger->getHandlers(), BugsnagMonologHandler::class),
-            'The handler that the application declares under the default name must stay attached.'
-        );
+            self::assertSame(
+                \in_array($channel, $expectedChannels, true) ? 1 : 0,
+                $this->countInstanceOf($logger->getHandlers(), BugsnagMonologHandler::class),
+                \sprintf('Unexpected Bugsnag handler count on the "%s" channel.', $channel)
+            );
+        }
     }
 
     /**
@@ -569,15 +613,16 @@ final class EasyLoggingBundleTest extends AbstractUnitTestCase
         }
     }
 
-    public function testBugsnagHandlerTargetedByApplicationHandlerIsAttachedOnce(): void
+    #[DataProvider('provideBugsnagHandlerTargetedByApplicationHandlerIsAttachedOnceData')]
+    public function testBugsnagHandlerTargetedByApplicationHandlerIsAttachedOnce(string $fixture): void
     {
         $container = $this->bootKernel(
             [
                 self::FIXTURE_DIR . 'bugsnag_client.php',
                 self::FIXTURE_DIR . 'bugsnag_handler.php',
-                self::FIXTURE_DIR . 'bugsnag_handler_targeted_by_app_handler.php',
+                self::FIXTURE_DIR . $fixture,
             ],
-            'test_bugsnag_targeted_by_app_handler'
+            'test_bugsnag_targeted_' . \md5($fixture)
         );
 
         /** @var \Monolog\Logger $appLogger */

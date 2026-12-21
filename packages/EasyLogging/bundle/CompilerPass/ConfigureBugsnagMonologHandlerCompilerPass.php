@@ -32,8 +32,8 @@ final class ConfigureBugsnagMonologHandlerCompilerPass implements CompilerPassIn
 
         $isEnabled = $container->hasParameter(ConfigParam::BugsnagHandlerEnabled->value)
             && (bool) $container->getParameter(ConfigParam::BugsnagHandlerEnabled->value);
-        $isDeclaredByApplication = $this->isDeclaredByApplication($container, $handlerId);
         $bundleServiceId = ConfigServiceId::BugsnagMonologHandler->value;
+        $isDeclaredByApplication = $this->isDeclaredByApplication($container, $handlerId, $bundleServiceId);
         $isOverriddenByApplication = $container->hasAlias($handlerId) === false
             || (string) $container->getAlias($handlerId) !== $bundleServiceId;
 
@@ -86,14 +86,19 @@ final class ConfigureBugsnagMonologHandlerCompilerPass implements CompilerPassIn
         ];
     }
 
-    private function isDeclaredByApplication(ContainerBuilder $container, string $handlerId): bool
-    {
+    private function isDeclaredByApplication(
+        ContainerBuilder $container,
+        string $handlerId,
+        string $bundleServiceId,
+    ): bool {
         foreach ($container->getAliases() as $id => $alias) {
-            if ($id === $handlerId || \str_starts_with($id, self::HANDLER_ID_PREFIX) === false) {
+            $serviceId = (string) $alias;
+
+            if (($id === $handlerId && $serviceId === $bundleServiceId)
+                || \str_starts_with($id, self::HANDLER_ID_PREFIX) === false) {
                 continue;
             }
 
-            $serviceId = (string) $alias;
             $class = $container->has($serviceId)
                 ? $container->findDefinition($serviceId)
                     ->getClass() ?? $serviceId
