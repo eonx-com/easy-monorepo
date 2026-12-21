@@ -82,13 +82,45 @@ final class NumericStringHelperTest extends AbstractUnitTestCase
             'value' => '1e99999999999999999999',
             'expected' => '1e99999999999999999999',
         ];
-        yield 'Value with spaces is not changed' => [
+        yield 'Value with spaces is trimmed' => [
             'value' => ' 1e1 ',
-            'expected' => ' 1e1 ',
+            'expected' => '10',
         ];
-        yield 'Value with trailing new line is not changed' => [
+        yield 'Value with trailing new line is trimmed' => [
             'value' => "1e5\n",
-            'expected' => "1e5\n",
+            'expected' => '100000',
+        ];
+        yield 'Value without exponent with whitespace is trimmed' => [
+            'value' => " \t1.5\v\f",
+            'expected' => '1.5',
+        ];
+        yield 'Whitespace only is not changed' => [
+            'value' => '  ',
+            'expected' => '  ',
+        ];
+        yield 'Sign with whitespace is not changed' => [
+            'value' => ' -',
+            'expected' => ' -',
+        ];
+        yield 'Zero with positive exponent above the limit' => [
+            'value' => '-0.0e1001',
+            'expected' => '0',
+        ];
+        yield 'Exponent padded with zeros beyond nine digits' => [
+            'value' => '1e-00000000001',
+            'expected' => '0.1',
+        ];
+        yield 'Exponent with more digits than an integer holds is not changed' => [
+            'value' => '1e-' . \str_repeat('9', 309),
+            'expected' => '1e-' . \str_repeat('9', 309),
+        ];
+        yield 'Zero with exponent of more digits than an integer holds' => [
+            'value' => '0e' . \str_repeat('9', 309),
+            'expected' => '0',
+        ];
+        yield 'Zero with negative exponent above the limit' => [
+            'value' => '0e-1001',
+            'expected' => '0',
         ];
         yield 'Mantissa without digits is not changed' => [
             'value' => 'e5',
