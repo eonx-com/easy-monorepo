@@ -123,6 +123,8 @@
     },
     "conflict": {
         "nesbot/carbon": "<3.12",
+        "symfony/doctrine-bridge": "<7.4.14 || >=8.0,<8.0.14",
+        "symfony/http-foundation": "<7.4.14 || >=8.0,<8.0.14",
         "symfony/monolog-bundle": "<3.11.1"
     },
     "autoload": {
