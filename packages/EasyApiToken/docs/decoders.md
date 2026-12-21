@@ -51,6 +51,7 @@ By default, this package comes with 3 built-in drivers:
     - `composer require "phpseclib/phpseclib:^3.0 || ^4.0"` (both 3.x and 4.x are supported)
 - Auth0: Allows you to decode JWT from [Auth0][2]. The following dependencies are required and need to be installed:
     - `composer require "auth0/auth0-php:^8.19 || ^9.0"` (both 8.x and 9.x are supported)
+    - On PHP 8.6, use `auth0/auth0-php` 9.9.0 or later. Earlier versions call `mb_regex_encoding()` and `mb_ereg_replace()`, which are deprecated in PHP 8.6.
 - Firebase: Allows you to decode JWT using the [Firebase PHP package][3]. The following dependencies are required and need to be installed:
     - `composer require firebase/php-jwt:^7.0`
 
