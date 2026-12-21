@@ -13,6 +13,27 @@ use ValueError;
 final class NumberTest extends TestCase
 {
     /**
+     * @see testAbsSucceedsWithWhitespace
+     */
+    public static function provideAbsWithWhitespaceData(): iterable
+    {
+        yield 'Negative value with spaces' => [
+            'value' => ' -5 ',
+            'expectedRawValue' => '5',
+        ];
+
+        yield 'Negative value in exponent notation with tab and new line' => [
+            'value' => "\t-1e3\n",
+            'expectedRawValue' => '1e3',
+        ];
+
+        yield 'Positive value with spaces' => [
+            'value' => ' 5 ',
+            'expectedRawValue' => '5',
+        ];
+    }
+
+    /**
      * @see testMathOperationThrowsExceptionWithDegenerateOperand
      */
     public static function provideDegenerateOperandData(): iterable
@@ -817,6 +838,16 @@ final class NumberTest extends TestCase
         ];
     }
 
+    #[DataProvider('provideAbsWithWhitespaceData')]
+    public function testAbsSucceedsWithWhitespace(string $value, string $expectedRawValue): void
+    {
+        $number = new Number($value);
+
+        $result = $number->abs();
+
+        self::assertSame($expectedRawValue, $result->getRawValue());
+    }
+
     public function testConstructorCopiesRoundedValueOfNumber(): void
     {
         $source = new Number('1.5e3', 3);
@@ -855,6 +886,16 @@ final class NumberTest extends TestCase
 
         self::assertSame('1e3', $result);
         self::assertSame('1000', (string) $number);
+    }
+
+    public function testGetRawValueReturnsValueWithWhitespaceUnchanged(): void
+    {
+        $number = new Number(" 5\t", 2);
+
+        $result = $number->getRawValue();
+
+        self::assertSame(" 5\t", $result);
+        self::assertSame('5.00', (string) $number);
     }
 
     #[DataProvider('provideFunctionData')]
