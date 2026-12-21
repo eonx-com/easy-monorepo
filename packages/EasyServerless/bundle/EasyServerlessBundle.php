@@ -75,7 +75,9 @@ final class EasyServerlessBundle extends AbstractBundle
             $container->import('config/security_headers.php');
         }
 
-        if ($config['state'] && $config['state']['check']) {
+        $stateChecksEnabled = $config['state']['enabled'] && $config['state']['check'];
+
+        if ($stateChecksEnabled) {
             $container->import('config/state.php');
         }
 
@@ -112,7 +114,7 @@ final class EasyServerlessBundle extends AbstractBundle
                 $container->import('config/sqs_reset_services.php');
             }
 
-            if ($config['state'] && $config['state']['check']) {
+            if ($stateChecksEnabled) {
                 $container->import('config/messenger_state_checker.php');
             }
         }
