@@ -31,6 +31,15 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
         $enumExceptionMessage = $hasNewEnumMessage
             ? 'status: The data must be one of the following values: "active", "inactive"'
             : 'status: This value should be of type int|string.';
+        // API Platform 5.1 embeds relations to resources without an item operation (blank nodes)
+        $hasBlankNodeRelations = \version_compare(
+            (string) InstalledVersions::getVersion('api-platform/metadata'),
+            '5.1.0',
+            '>='
+        );
+        $blankNodeViolationMessage = $hasBlankNodeRelations
+            ? 'This value should be of type array|string.'
+            : 'This value should be an IRI.';
 
         yield 'ValidationException' => [
             'url' => '/books',
@@ -512,12 +521,29 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
                 'title' => 'some title',
                 'description' => 'some description',
                 'weight' => 11,
+                'printingHouse' => '/printing-houses/1',
+                'publishingHouse' => 123,
+            ],
+            'violations' => [
+                'publishingHouse' => [
+                    'This value should be an IRI.',
+                ],
+            ],
+            'exceptionMessage' => 'publishingHouse: This value should be of type array|string.',
+        ];
+
+        yield 'invalid IRI type when blank node' => [
+            'url' => '/books',
+            'json' => [
+                'title' => 'some title',
+                'description' => 'some description',
+                'weight' => 11,
                 'category' => 123,
                 'printingHouse' => '/printing-houses/1',
             ],
             'violations' => [
                 'category' => [
-                    'This value should be an IRI.',
+                    $blankNodeViolationMessage,
                 ],
             ],
             'exceptionMessage' => 'category: This value should be of type array|string.',
@@ -545,18 +571,17 @@ final class ApiPlatformErrorResponseBuilderProviderTest extends AbstractApplicat
                 'title' => 'some title',
                 'description' => 'some description',
                 'weight' => 11,
-                'category' => [
-                    'name' => 'some name',
-                    'rank' => 10,
-                ],
                 'printingHouse' => '/printing-houses/1',
+                'publishingHouse' => [
+                    'name' => 'some name',
+                ],
             ],
             'violations' => [
-                'category' => [
+                'publishingHouse' => [
                     'This value should be an IRI.',
                 ],
             ],
-            'exceptionMessage' => 'category: This value should be of type array|string.',
+            'exceptionMessage' => 'publishingHouse: This value should be of type array|string.',
         ];
 
         yield 'missing constructor argument with serializedName attribute' => [
