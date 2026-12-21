@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace EonX\EasyDoctrine\Bundle;
 
+use EonX\EasyDoctrine\AwsRds\Resolver\AwsRdsConnectionParamsResolver;
 use EonX\EasyDoctrine\Bundle\CompilerPass\MigrationsFactoryCompilerPass;
 use EonX\EasyDoctrine\Bundle\CompilerPass\WithEventsEntityManagerCompilerPass;
 use EonX\EasyDoctrine\Bundle\Enum\BundleParam;
@@ -88,6 +89,18 @@ final class EasyDoctrineBundle extends AbstractBundle
                 ->set(ConfigParam::AwsRdsSslMode->value, $sslConfig['enabled'] ? $sslConfig['mode'] : null);
 
             $container->import('config/aws_rds.php');
+
+            // The application can register its own providers, so disabled features must not get them
+            $resolver = $container->services()
+                ->get(AwsRdsConnectionParamsResolver::class);
+
+            if ($iamConfig['enabled'] === false) {
+                $resolver->arg('$authTokenProvider', null);
+            }
+
+            if ($sslConfig['enabled'] === false) {
+                $resolver->arg('$certificateAuthorityProvider', null);
+            }
         }
 
         $this->registerAwsRdsIamConfiguration($config, $container);

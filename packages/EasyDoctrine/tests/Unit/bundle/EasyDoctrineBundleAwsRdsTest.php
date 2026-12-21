@@ -10,33 +10,59 @@ use PHPUnit\Framework\Attributes\DataProvider;
 final class EasyDoctrineBundleAwsRdsTest extends AbstractUnitTestCase
 {
     /**
-     * @see testAwsRdsConnectionParamsResolverGetsEnabledFeaturesOnly
+     * @see testAwsRdsConnectionParamsResolverAppliesEnabledFeaturesOnly
      */
     public static function provideAwsRdsConnectionParamsResolverData(): iterable
     {
-        yield 'IAM and SSL' => ['aws_rds_enable', null, 'verify-full', true];
+        $configDir = \dirname(__DIR__, 2) . '/Fixture/app/config/packages';
 
-        yield 'IAM only' => ['aws_rds_iam', 'rds-user', null, false];
+        yield 'IAM and SSL' => [
+            'environment' => 'aws_rds_enable',
+            'expectedParams' => [
+                'driver' => 'pdo_pgsql',
+                'password' => 'dummy-auth-token',
+                'sslmode' => 'verify-full',
+                'sslrootcert' => $configDir . '/aws_rds_enable/easy_doctrine.php',
+                'user' => 'app',
+            ],
+        ];
 
-        yield 'SSL only' => ['aws_rds_ssl', null, 'verify-ca', true];
+        yield 'IAM only' => [
+            'environment' => 'aws_rds_iam',
+            'expectedParams' => [
+                'driver' => 'pdo_pgsql',
+                'password' => 'dummy-auth-token',
+                'user' => 'rds-user',
+            ],
+        ];
+
+        yield 'SSL only' => [
+            'environment' => 'aws_rds_ssl',
+            'expectedParams' => [
+                'driver' => 'pdo_pgsql',
+                'password' => 'secret',
+                'sslmode' => 'verify-ca',
+                'sslrootcert' => $configDir . '/aws_rds_ssl/easy_doctrine.php',
+                'user' => 'app',
+            ],
+        ];
     }
 
     #[DataProvider('provideAwsRdsConnectionParamsResolverData')]
-    public function testAwsRdsConnectionParamsResolverGetsEnabledFeaturesOnly(
+    public function testAwsRdsConnectionParamsResolverAppliesEnabledFeaturesOnly(
         string $environment,
-        ?string $expectedAwsUsername,
-        ?string $expectedSslMode,
-        bool $expectedCertificateAuthorityProvider,
+        array $expectedParams,
     ): void {
         self::bootKernel(['environment' => $environment]);
-
         $resolver = self::getService(AwsRdsConnectionParamsResolver::class);
 
-        self::assertSame($expectedAwsUsername, self::getPrivatePropertyValue($resolver, 'awsUsername'));
-        self::assertSame($expectedSslMode, self::getPrivatePropertyValue($resolver, 'sslMode'));
-        self::assertSame(
-            $expectedCertificateAuthorityProvider,
-            self::getPrivatePropertyValue($resolver, 'certificateAuthorityProvider') !== null
-        );
+        $result = $resolver->resolve([
+            'driver' => 'pdo_pgsql',
+            'password' => 'secret',
+            'user' => 'app',
+        ]);
+
+        \ksort($result);
+        self::assertSame($expectedParams, $result);
     }
 }
