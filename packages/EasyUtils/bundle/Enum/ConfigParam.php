@@ -19,5 +19,7 @@ enum ConfigParam: string
 
     case SensitiveDataMaskPattern = 'easy_utils.sensitive_data.mask_pattern';
 
+    case SensitiveDataUseDefaultKeysToMask = 'easy_utils.sensitive_data.use_default_keys_to_mask';
+
     case StringTrimmerExceptKeys = 'easy_utils.string_trimmer.except_keys';
 }

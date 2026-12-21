@@ -17,6 +17,7 @@ final class SensitiveDataSanitizerTest extends AbstractSensitiveDataSanitizerTes
         $container = $this->getKernel([
             ConfigParam::SensitiveDataKeysToMask->value => $keysToMask ?? [],
             ConfigParam::SensitiveDataMaskPattern->value => $maskPattern,
+            ConfigParam::SensitiveDataUseDefaultKeysToMask->value => false,
         ])
             ->getContainer();
 

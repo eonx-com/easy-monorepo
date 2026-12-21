@@ -59,13 +59,20 @@ final readonly class SensitiveDataSanitizer implements SensitiveDataSanitizerInt
 
     /**
      * @param string[] $keysToMask
+     * @param string[] $defaultKeysToMask
      */
     public function __construct(
         array $keysToMask,
         private string $maskPattern,
         ?iterable $objectTransformers = null,
         ?iterable $stringSanitizers = null,
+        array $defaultKeysToMask = [],
+        bool $useDefaultKeysToMask = true,
     ) {
+        if ($useDefaultKeysToMask) {
+            $keysToMask = \array_unique(\array_merge($defaultKeysToMask, $keysToMask));
+        }
+
         $this->keysToMask = \array_map(\mb_strtolower(...), $keysToMask);
         $maxNormalizedKeyToMaskLength = 0;
         $normalizedKeysToMask = [];
