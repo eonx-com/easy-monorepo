@@ -519,6 +519,27 @@ final class EasyLoggingBundleTest extends AbstractUnitTestCase
         );
     }
 
+    public function testBugsnagHandlerOfApplicationUnderDefaultNameIsKeptWhenBundleHandlerIsDisabled(): void
+    {
+        $container = $this->bootKernel(
+            [
+                self::FIXTURE_DIR . 'bugsnag_client.php',
+                self::FIXTURE_DIR . 'bugsnag_handler_disabled.php',
+                self::FIXTURE_DIR . 'bugsnag_handler_declared_by_app_default_name.php',
+            ],
+            'test_bugsnag_declared_by_app_default_name'
+        );
+
+        /** @var \Monolog\Logger $appLogger */
+        $appLogger = $container->get('logger');
+
+        self::assertSame(
+            1,
+            $this->countInstanceOf($appLogger->getHandlers(), BugsnagMonologHandler::class),
+            'The handler that the application declares under the default name must stay attached.'
+        );
+    }
+
     /**
      * @param string[] $fixtures
      * @param string[] $expectedChannels
@@ -546,6 +567,26 @@ final class EasyLoggingBundleTest extends AbstractUnitTestCase
                 \sprintf('Unexpected null handler presence on the "%s" channel.', $channel)
             );
         }
+    }
+
+    public function testBugsnagHandlerTargetedByApplicationHandlerIsAttachedOnce(): void
+    {
+        $container = $this->bootKernel(
+            [
+                self::FIXTURE_DIR . 'bugsnag_client.php',
+                self::FIXTURE_DIR . 'bugsnag_handler.php',
+                self::FIXTURE_DIR . 'bugsnag_handler_targeted_by_app_handler.php',
+            ],
+            'test_bugsnag_targeted_by_app_handler'
+        );
+
+        /** @var \Monolog\Logger $appLogger */
+        $appLogger = $container->get('logger');
+        /** @var \Monolog\Logger $otherLogger */
+        $otherLogger = $container->get('monolog.logger.other');
+
+        self::assertFalse($this->hasInstanceOf($appLogger->getHandlers(), BugsnagMonologHandler::class));
+        self::assertSame(1, $this->countInstanceOf($otherLogger->getHandlers(), BugsnagMonologHandler::class));
     }
 
     public function testBugsnagHandlerUsesConfiguredLevel(): void

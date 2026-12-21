@@ -5,6 +5,7 @@ namespace EonX\EasyLogging\Bundle\CompilerPass;
 
 use EonX\EasyLogging\Bundle\Enum\BundleParam;
 use EonX\EasyLogging\Bundle\Enum\ConfigParam;
+use EonX\EasyLogging\Bundle\Enum\ConfigServiceId;
 use EonX\EasyLogging\MonologHandler\BugsnagMonologHandler;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
@@ -32,12 +33,19 @@ final class ConfigureBugsnagMonologHandlerCompilerPass implements CompilerPassIn
         $isEnabled = $container->hasParameter(ConfigParam::BugsnagHandlerEnabled->value)
             && (bool) $container->getParameter(ConfigParam::BugsnagHandlerEnabled->value);
         $isDeclaredByApplication = $this->isDeclaredByApplication($container, $handlerId);
+        $bundleServiceId = ConfigServiceId::BugsnagMonologHandler->value;
         $isOverriddenByApplication = $container->hasAlias($handlerId) === false
-            || (string) $container->getAlias($handlerId) !== BugsnagMonologHandler::class;
+            || (string) $container->getAlias($handlerId) !== $bundleServiceId;
 
-        if ($isOverriddenByApplication === false
-            && ($isEnabled === false || $isDeclaredByApplication)) {
+        if ($isOverriddenByApplication === false && $isEnabled === false) {
             $container->removeAlias($handlerId);
+            unset($handlersToChannels[$handlerId]);
+            $container->setParameter(self::HANDLERS_TO_CHANNELS_PARAM, $handlersToChannels);
+
+            return;
+        }
+
+        if ($isOverriddenByApplication === false && $isDeclaredByApplication) {
             unset($handlersToChannels[$handlerId]);
             $container->setParameter(self::HANDLERS_TO_CHANNELS_PARAM, $handlersToChannels);
 

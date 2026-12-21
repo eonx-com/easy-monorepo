@@ -8,7 +8,7 @@ use EonX\EasyLogging\Bundle\CompilerPass\ValidateLoggerFactoryServicesCompilerPa
 use EonX\EasyLogging\Bundle\CompilerPass\ValidateSensitiveDataSanitizerCompilerPass;
 use EonX\EasyLogging\Bundle\Enum\BundleParam;
 use EonX\EasyLogging\Bundle\Enum\ConfigParam;
-use EonX\EasyLogging\MonologHandler\BugsnagMonologHandler;
+use EonX\EasyLogging\Bundle\Enum\ConfigServiceId;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\Compiler\PassConfig;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -80,7 +80,7 @@ final class EasyLoggingBundle extends AbstractBundle
         $builder->prependExtensionConfig('monolog', [
             'handlers' => [
                 BundleParam::BugsnagHandlerName->value => [
-                    'id' => BugsnagMonologHandler::class,
+                    'id' => ConfigServiceId::BugsnagMonologHandler->value,
                     'type' => 'service',
                 ],
             ],
