@@ -81,13 +81,16 @@ final class EasyWebhookBundle extends AbstractBundle
         ContainerConfigurator $container,
         ContainerBuilder $builder,
     ): void {
+        $container
+            ->parameters()
+            ->set(ConfigParam::AsyncEnabled->value, $config['async']['enabled']);
+
         if ($config['async']['enabled'] === false) {
             return;
         }
 
         $container
             ->parameters()
-            ->set(ConfigParam::AsyncEnabled->value, $config['async']['enabled'])
             ->set(ConfigParam::Bus->value, $config['async']['bus']);
 
         $container->import('config/async.php');
