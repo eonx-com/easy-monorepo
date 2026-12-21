@@ -251,6 +251,7 @@
             "EonX\\EasyDoctrine\\Tests\\Fixture\\App\\": "packages/EasyDoctrine/tests/Fixture/app/src",
             "EonX\\EasyDoctrine\\Tests\\Unit\\": "packages/EasyDoctrine/tests/Unit/src",
             "EonX\\EasyDoctrine\\Tests\\Unit\\Bundle\\": "packages/EasyDoctrine/tests/Unit/bundle",
+            "EonX\\EasyDoctrine\\Tests\\Unit\\Laravel\\": "packages/EasyDoctrine/tests/Unit/laravel",
             "EonX\\EasyEncryption\\Tests\\": "packages/EasyEncryption/tests",
             "EonX\\EasyEncryption\\Tests\\Unit\\": "packages/EasyEncryption/tests/Unit/src",
             "EonX\\EasyEncryption\\Tests\\Unit\\Bundle\\": "packages/EasyEncryption/tests/Unit/bundle",
