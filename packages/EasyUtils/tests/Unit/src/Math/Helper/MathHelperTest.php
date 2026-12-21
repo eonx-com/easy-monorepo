@@ -94,7 +94,7 @@ final class MathHelperTest extends AbstractMathHelperTestCase
             'mode' => \PHP_ROUND_HALF_EVEN,
             'expected' => '0.00',
         ];
-        yield 'Half up with exact half digit' => [
+        yield 'Half up below half with mantissa digit 5' => [
             'value' => '5e-1001',
             'precision' => 2,
             'mode' => \PHP_ROUND_HALF_UP,
