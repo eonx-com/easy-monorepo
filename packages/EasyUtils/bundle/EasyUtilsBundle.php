@@ -105,17 +105,11 @@ final class EasyUtilsBundle extends AbstractBundle
             ->registerForAutoconfiguration(StringSanitizerInterface::class)
             ->addTag(ConfigTag::SensitiveDataStringSanitizer->value);
 
-        $defaultKeysToMask = $config['use_default_keys_to_mask']
-            ? self::SENSITIVE_DATA_DEFAULT_KEYS_TO_MASK
-            : [];
-
         $container
             ->parameters()
-            ->set(
-                ConfigParam::SensitiveDataKeysToMask->value,
-                \array_unique(\array_merge($defaultKeysToMask, $config['keys_to_mask']))
-            )
-            ->set(ConfigParam::SensitiveDataMaskPattern->value, $config['mask_pattern']);
+            ->set(ConfigParam::SensitiveDataKeysToMask->value, $config['keys_to_mask'])
+            ->set(ConfigParam::SensitiveDataMaskPattern->value, $config['mask_pattern'])
+            ->set(ConfigParam::SensitiveDataUseDefaultKeysToMask->value, $config['use_default_keys_to_mask']);
 
         $container->import('config/sensitive_data.php');
 

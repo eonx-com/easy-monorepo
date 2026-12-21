@@ -129,6 +129,8 @@ Tips:
 
 - [ ] Stop using `JsonStringSanitizer`.
 - [ ] Create `Number*Comparison` constraints with named arguments. Do not pass `options`.
+- [ ] Symfony: if you set `easy_utils.sensitive_data_sanitizer.use_default_keys_to_mask` to `false`, add the default
+  keys that you still need (for example `password` and `access_token`) to `keys_to_mask`.
 
 ### EasyWebhook
 
@@ -578,6 +580,9 @@ Laravel:
   argument order changed. Use named arguments.
 - Laravel: `easy-utils.string_trimmer.enabled` now adds `TrimStringsMiddleware` to the global HTTP middleware (6.x
   used the Lumen API).
+- Symfony: `easy_utils.sensitive_data_sanitizer.use_default_keys_to_mask: false` now removes the default keys to mask
+  (6.x ignored this option and always masked them). The sanitizer masks only the keys in `keys_to_mask`. The option
+  also accepts an environment variable, for example `%env(bool:MASK_DEFAULT_KEYS)%`.
 
 ### EasyWebhook
 

@@ -3,8 +3,7 @@ declare(strict_types=1);
 
 namespace EonX\EasyUtils\Tests\Unit\Bundle;
 
-use EonX\EasyUtils\Bundle\EasyUtilsBundle;
-use EonX\EasyUtils\Bundle\Enum\ConfigParam;
+use EonX\EasyUtils\SensitiveData\Sanitizer\SensitiveDataSanitizerInterface;
 use EonX\EasyUtils\Tests\Stub\Kernel\KernelTrait;
 use EonX\EasyUtils\Tests\Unit\AbstractUnitTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -20,22 +19,29 @@ final class EasyUtilsBundleTest extends AbstractUnitTestCase
     {
         yield 'with default keys' => [
             'sensitive_data_with_default_keys.php',
-            [...EasyUtilsBundle::SENSITIVE_DATA_DEFAULT_KEYS_TO_MASK, 'custom'],
+            ['custom' => '*REDACTED*', 'password' => '*REDACTED*'],
         ];
 
         yield 'without default keys' => [
             'sensitive_data_without_default_keys.php',
-            ['custom'],
+            ['custom' => '*REDACTED*', 'password' => 'secret'],
+        ];
+
+        yield 'without default keys from env var' => [
+            'sensitive_data_without_default_keys_from_env.php',
+            ['custom' => '*REDACTED*', 'password' => 'secret'],
         ];
     }
 
     #[DataProvider('provideSensitiveDataKeysToMaskData')]
-    public function testSensitiveDataKeysToMask(string $configFile, array $expectedKeysToMask): void
+    public function testSensitiveDataKeysToMask(string $configFile, array $expectedData): void
     {
-        $container = $this->getKernel([__DIR__ . '/../../Fixture/config/' . $configFile])->getContainer();
+        $sanitizer = $this->getKernel([__DIR__ . '/../../Fixture/config/' . $configFile])
+            ->getContainer()
+            ->get(SensitiveDataSanitizerInterface::class);
 
-        $result = $container->getParameter(ConfigParam::SensitiveDataKeysToMask->value);
+        $result = $sanitizer->sanitize(['custom' => 'value', 'password' => 'secret']);
 
-        self::assertSame($expectedKeysToMask, $result);
+        self::assertSame($expectedData, $result);
     }
 }
