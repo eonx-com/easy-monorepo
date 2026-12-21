@@ -76,14 +76,23 @@ final class Version20260101000000 extends AbstractMigration
 }
 ```
 
+The provider always gives the statements for the current version of the package. If a later version adds a column, a
+new database gets this column from this migration, and a follow-up migration that adds the same column fails. To keep
+the migration fixed, copy the generated statements into it.
+
 The provider uses the default table names. If your stores use other table names, give the same names to the
 constructor: `new DoctrineDbalStatementProvider($connection, 'webhooks', 'webhook_results')`.
 
 ### Add columns
 
 To add columns to a table, give a callable to `extendWebhooksTable()` or `extendWebhookResultsTable()`. The callable
-gets the `Doctrine\DBAL\Schema\Table` object and returns the changed table. This example adds a `tenant` column to the
-webhooks table, with Doctrine DBAL 4.5 or later:
+gets the `Doctrine\DBAL\Schema\Table` object and returns the changed table.
+
+`DoctrineDbalStore` writes each `extra()` key of a webhook to the column with the same name, and reads these columns
+back into `extra()`. `DoctrineDbalResultStore` never fills custom columns, so make them nullable or give them a default
+value.
+
+This example adds a nullable `tenant` column to the webhooks table, with Doctrine DBAL 4.3 or later:
 
 ```php
 use Doctrine\DBAL\Schema\Column;
@@ -98,13 +107,23 @@ $statementProvider = new DoctrineDbalStatementProvider($connection)
                 ->setUnquotedName('tenant')
                 ->setTypeName(Types::STRING)
                 ->setLength(20)
+                ->setNotNull(false)
                 ->create()
         )
         ->create());
 ```
 
-With Doctrine DBAL 3.8 to 4.4, `Table::edit()` does not exist. Change the table in place instead, for example
-`$table->addColumn('tenant', Types::STRING, ['length' => 20]);`. Doctrine DBAL 4.5 deprecates this way.
+With Doctrine DBAL 3.8 to 4.2, `Table::edit()` does not exist. Change the table in place instead and return it.
+Doctrine DBAL 4.5 deprecates this way:
+
+```php
+$statementProvider = new DoctrineDbalStatementProvider($connection)
+    ->extendWebhooksTable(static function (Table $table): Table {
+        $table->addColumn('tenant', Types::STRING, ['length' => 20, 'notnull' => false]);
+
+        return $table;
+    });
+```
 
 ## DataCleaner
 
