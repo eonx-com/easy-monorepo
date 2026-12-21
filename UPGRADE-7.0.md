@@ -410,8 +410,10 @@ Symfony:
   ]);
   ```
 
-  The handler is always added to Monolog for these channels. `enabled` and `channels` must be compile-time values:
-  `%env()%` does not work for them (an env placeholder always counts as enabled).
+  The handler is always added to Monolog for these channels. `channels` must be a compile-time value: `%env()%` does
+  not work for it. `enabled` can be an env var (for example `%env(bool:BUGSNAG_HANDLER_ENABLED)%`) only with
+  symfony/dependency-injection 8.2 or later, and Symfony resolves it when the container is compiled; with older
+  versions an env placeholder always counts as enabled.
 
 Symfony and Laravel:
 

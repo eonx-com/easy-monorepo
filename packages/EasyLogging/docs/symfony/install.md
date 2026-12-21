@@ -147,7 +147,9 @@ return App::config([
 ```
 
 - `bugsnag_handler.enabled` and `bugsnag_handler.channels` are read while the container is being wired, so they must
-  be compile-time values (literals or container parameters, not env vars).
+  be compile-time values (literals or container parameters, not env vars). With symfony/dependency-injection 8.2 or
+  later, `bugsnag_handler.enabled` can also be an env var (for example `%env(bool:BUGSNAG_HANDLER_ENABLED)%`): Symfony
+  resolves it when the container is compiled. `bugsnag_handler.channels` cannot be an env var in any version.
 - `bugsnag_handler.channels` accepts the same channel list as monolog-bundle handlers; lists split across several
   config files (e.g. `config/packages/` and `config/packages/prod/`) are merged. When empty, the handler is attached
   to the main `app` channel only — not to every channel on purpose: for instance the `request` channel logs every

@@ -19,13 +19,18 @@ use EonX\EasyLogging\Tests\Stub\Processor\SelfConfigProvidingProcessorStub;
 use EonX\EasyLogging\Tests\Unit\AbstractUnitTestCase;
 use EonX\EasyUtils\Bundle\EasyUtilsBundle;
 use Monolog\Formatter\LineFormatter;
+use Monolog\Handler\FingersCrossedHandler;
+use Monolog\Handler\NullHandler;
 use Monolog\Handler\TestHandler;
 use Monolog\Level;
 use Monolog\Logger;
 use Monolog\LogRecord;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RequiresMethod;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\MonologBundle\MonologBundle;
+use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Exception\LogicException;
 
@@ -81,13 +86,9 @@ final class EasyLoggingBundleTest extends AbstractUnitTestCase
     }
 
     /**
-     * prependExtension() reads the raw "bugsnag_handler" node before the config tree processes it: it must decide like
-     * canBeEnabled() does, otherwise the handler is either attached while its service is missing or silently attached
-     * although disabled.
-     *
-     * @see testBugsnagHandlerRawConfigMatchesProcessedConfig
+     * @see testBugsnagHandlerFollowsProcessedConfig
      */
-    public static function provideBugsnagHandlerRawConfigMatchesProcessedConfigData(): iterable
+    public static function provideBugsnagHandlerFollowsProcessedConfigData(): iterable
     {
         yield 'Not configured' => [
             'fixtures' => [],
@@ -121,9 +122,84 @@ final class EasyLoggingBundleTest extends AbstractUnitTestCase
             'fixtures' => ['bugsnag_handler.php', 'bugsnag_handler_disabled.php'],
             'expectedChannel' => null,
         ];
+        yield 'Hyphenated key' => [
+            'fixtures' => ['bugsnag_handler_hyphenated_key.php'],
+            'expectedChannel' => 'other',
+        ];
+        yield 'Exclusive channels' => [
+            'fixtures' => ['bugsnag_handler_exclusive_channels.php'],
+            'expectedChannel' => 'app',
+        ];
         yield 'Later config without "enabled" re-enables the handler' => [
             'fixtures' => ['bugsnag_handler_disabled.php', 'bugsnag_handler_channels.php'],
             'expectedChannel' => 'other',
+        ];
+    }
+
+    /**
+     * @see testBugsnagHandlerOfApplicationUnderDefaultNameKeepsItsChannels
+     */
+    public static function provideBugsnagHandlerOfApplicationUnderDefaultNameKeepsItsChannelsData(): iterable
+    {
+        yield 'Bugsnag handler enabled, inclusive channels' => [
+            'bundleFixture' => 'bugsnag_handler.php',
+            'applicationFixture' => 'bugsnag_handler_declared_by_app_default_name_channels.php',
+            'expectedChannels' => ['other'],
+        ];
+        yield 'Bugsnag handler enabled, exclusive channels' => [
+            'bundleFixture' => 'bugsnag_handler.php',
+            'applicationFixture' => 'bugsnag_handler_declared_by_app_default_name_exclusive_channels.php',
+            'expectedChannels' => ['app'],
+        ];
+        yield 'Bugsnag handler disabled, inclusive channels' => [
+            'bundleFixture' => 'bugsnag_handler_disabled.php',
+            'applicationFixture' => 'bugsnag_handler_declared_by_app_default_name_channels.php',
+            'expectedChannels' => ['other'],
+        ];
+    }
+
+    /**
+     * @see testBugsnagHandlerOverriddenByApplicationKeepsChannels
+     */
+    public static function provideBugsnagHandlerOverriddenByApplicationKeepsChannelsData(): iterable
+    {
+        $fixtures = ['bugsnag_handler_overridden_by_null_handler.php', 'bugsnag_handler_overridden_by_service_id.php'];
+
+        foreach ($fixtures as $fixture) {
+            yield 'Bugsnag handler enabled, ' . $fixture => [
+                'fixtures' => ['bugsnag_handler_channels.php', $fixture],
+                'expectedChannels' => ['other'],
+            ];
+            yield 'Bugsnag handler disabled, ' . $fixture => [
+                'fixtures' => [$fixture],
+                'expectedChannels' => ['app', 'other'],
+            ];
+        }
+    }
+
+    /**
+     * @see testBugsnagHandlerOverriddenByOtherHandlerTypeCompiles
+     */
+    public static function provideBugsnagHandlerOverriddenByOtherHandlerTypeCompilesData(): iterable
+    {
+        yield 'Bugsnag handler enabled' => [
+            'bundleFixture' => 'bugsnag_handler.php',
+        ];
+        yield 'Bugsnag handler disabled' => [
+            'bundleFixture' => 'bugsnag_handler_disabled.php',
+        ];
+    }
+
+    /**
+     * @see testBugsnagHandlerTargetedByApplicationHandlerIsAttachedOnce
+     */
+    public static function provideBugsnagHandlerTargetedByApplicationHandlerIsAttachedOnceData(): iterable
+    {
+        yield 'Monolog handler id' => [
+            'fixture' => 'bugsnag_handler_targeted_by_app_handler.php',
+        ];
+        yield 'Bundle service id' => [
+            'fixture' => 'bugsnag_handler_targeted_by_app_handler_bundle_service_id.php',
         ];
     }
 
@@ -213,6 +289,54 @@ final class EasyLoggingBundleTest extends AbstractUnitTestCase
         );
     }
 
+    public function testBugsnagHandlerChannelsAreMergedWithMonologHandlerChannels(): void
+    {
+        $container = $this->bootKernel(
+            [
+                self::FIXTURE_DIR . 'bugsnag_client.php',
+                self::FIXTURE_DIR . 'bugsnag_handler.php',
+                self::FIXTURE_DIR . 'bugsnag_handler_monolog_channels.php',
+            ],
+            'test_bugsnag_monolog_channels'
+        );
+
+        /** @var \Monolog\Logger $appLogger */
+        $appLogger = $container->get('logger');
+        /** @var \Monolog\Logger $otherLogger */
+        $otherLogger = $container->get('monolog.logger.other');
+
+        self::assertSame(1, $this->countInstanceOf($appLogger->getHandlers(), BugsnagMonologHandler::class));
+        self::assertSame(1, $this->countInstanceOf($otherLogger->getHandlers(), BugsnagMonologHandler::class));
+    }
+
+    /**
+     * @param string[] $fixtures
+     */
+    #[DataProvider('provideBugsnagHandlerFollowsProcessedConfigData')]
+    public function testBugsnagHandlerFollowsProcessedConfig(array $fixtures, ?string $expectedChannel): void
+    {
+        $container = $this->bootKernel(
+            [
+                self::FIXTURE_DIR . 'bugsnag_client.php',
+                ...\array_map(static fn(string $fixture): string => self::FIXTURE_DIR . $fixture, $fixtures),
+            ],
+            'test_bugsnag_matrix_' . \md5(\implode(',', $fixtures))
+        );
+
+        self::assertSame($expectedChannel !== null, $container->has(BugsnagMonologHandler::class));
+
+        foreach (['app', 'other'] as $channel) {
+            /** @var \Monolog\Logger $logger */
+            $logger = $container->get($channel === 'app' ? 'logger' : 'monolog.logger.' . $channel);
+
+            self::assertSame(
+                $channel === $expectedChannel,
+                $this->hasInstanceOf($logger->getHandlers(), BugsnagMonologHandler::class),
+                \sprintf('Unexpected Bugsnag handler presence on the "%s" channel.', $channel)
+            );
+        }
+    }
+
     public function testBugsnagHandlerFormatterCanBeOverriddenByApplication(): void
     {
         $container = $this->bootKernel(
@@ -233,6 +357,26 @@ final class EasyLoggingBundleTest extends AbstractUnitTestCase
                 ->format(new LogRecord(new DateTimeImmutable(), 'app', Level::Error, 'Some message')),
             'The application definition of the handler (with its formatter) must win over the bundle one.'
         );
+    }
+
+    public function testBugsnagHandlerIsAttachedOncePerChannel(): void
+    {
+        $container = $this->bootKernel(
+            [
+                self::FIXTURE_DIR . 'bugsnag_client.php',
+                self::FIXTURE_DIR . 'bugsnag_handler_channels.php',
+                self::FIXTURE_DIR . 'bugsnag_handler_app_and_other_channels.php',
+            ],
+            'test_bugsnag_overlapping_channels'
+        );
+
+        /** @var \Monolog\Logger $appLogger */
+        $appLogger = $container->get('logger');
+        /** @var \Monolog\Logger $otherLogger */
+        $otherLogger = $container->get('monolog.logger.other');
+
+        self::assertSame(1, $this->countInstanceOf($appLogger->getHandlers(), BugsnagMonologHandler::class));
+        self::assertSame(1, $this->countInstanceOf($otherLogger->getHandlers(), BugsnagMonologHandler::class));
     }
 
     public function testBugsnagHandlerIsNotRegisteredWhenDeclaredByApplication(): void
@@ -316,6 +460,24 @@ final class EasyLoggingBundleTest extends AbstractUnitTestCase
         );
     }
 
+    #[RequiresMethod(ContainerBuilder::class, 'setExtensionConfig')]
+    public function testBugsnagHandlerIsNotRegisteredWhenEnabledEnvIsFalse(): void
+    {
+        $container = $this->bootKernel(
+            [
+                self::FIXTURE_DIR . 'bugsnag_client.php',
+                self::FIXTURE_DIR . 'bugsnag_handler_enabled_env_false.php',
+            ],
+            'test_bugsnag_enabled_env_false'
+        );
+
+        /** @var \Monolog\Logger $appLogger */
+        $appLogger = $container->get('logger');
+
+        self::assertFalse($container->has(BugsnagMonologHandler::class));
+        self::assertFalse($this->hasInstanceOf($appLogger->getHandlers(), BugsnagMonologHandler::class));
+    }
+
     public function testBugsnagHandlerIsRegisteredForConfiguredChannelsOnly(): void
     {
         $container = $this->bootKernel(
@@ -367,32 +529,137 @@ final class EasyLoggingBundleTest extends AbstractUnitTestCase
         );
     }
 
-    /**
-     * @param string[] $fixtures
-     */
-    #[DataProvider('provideBugsnagHandlerRawConfigMatchesProcessedConfigData')]
-    public function testBugsnagHandlerRawConfigMatchesProcessedConfig(array $fixtures, ?string $expectedChannel): void
+    public function testBugsnagHandlerIsWrappedWhenNestedByApplication(): void
     {
         $container = $this->bootKernel(
             [
                 self::FIXTURE_DIR . 'bugsnag_client.php',
-                ...\array_map(static fn(string $fixture): string => self::FIXTURE_DIR . $fixture, $fixtures),
+                self::FIXTURE_DIR . 'bugsnag_handler.php',
+                self::FIXTURE_DIR . 'bugsnag_handler_nested.php',
             ],
-            'test_bugsnag_matrix_' . \md5(\implode(',', $fixtures))
+            'test_bugsnag_nested'
         );
 
-        self::assertSame($expectedChannel !== null, $container->has(BugsnagMonologHandler::class));
+        /** @var \Monolog\Logger $appLogger */
+        $appLogger = $container->get('logger');
+
+        self::assertTrue($this->hasInstanceOf($appLogger->getHandlers(), FingersCrossedHandler::class));
+        self::assertFalse($this->hasInstanceOf($appLogger->getHandlers(), BugsnagMonologHandler::class));
+    }
+
+    public function testBugsnagHandlerKeepsItsPositionAmongMonologHandlers(): void
+    {
+        $container = $this->bootKernel(
+            [
+                self::FIXTURE_DIR . 'bugsnag_client.php',
+                self::FIXTURE_DIR . 'bugsnag_handler.php',
+                self::FIXTURE_DIR . 'monolog_handler_with_priority.php',
+            ],
+            'test_bugsnag_position'
+        );
+
+        /** @var \Monolog\Logger $appLogger */
+        $appLogger = $container->get('logger');
+
+        self::assertSame(
+            [TestHandler::class, BugsnagMonologHandler::class, TestHandler::class],
+            \array_map(static fn(object $handler): string => $handler::class, $appLogger->getHandlers())
+        );
+    }
+
+    /**
+     * @param string[] $expectedChannels
+     */
+    #[DataProvider('provideBugsnagHandlerOfApplicationUnderDefaultNameKeepsItsChannelsData')]
+    public function testBugsnagHandlerOfApplicationUnderDefaultNameKeepsItsChannels(
+        string $bundleFixture,
+        string $applicationFixture,
+        array $expectedChannels,
+    ): void {
+        $container = $this->bootKernel(
+            [
+                self::FIXTURE_DIR . 'bugsnag_client.php',
+                self::FIXTURE_DIR . $bundleFixture,
+                self::FIXTURE_DIR . $applicationFixture,
+            ],
+            'test_bugsnag_default_name_' . \md5($bundleFixture . $applicationFixture)
+        );
 
         foreach (['app', 'other'] as $channel) {
             /** @var \Monolog\Logger $logger */
             $logger = $container->get($channel === 'app' ? 'logger' : 'monolog.logger.' . $channel);
 
             self::assertSame(
-                $channel === $expectedChannel,
-                $this->hasInstanceOf($logger->getHandlers(), BugsnagMonologHandler::class),
-                \sprintf('Unexpected Bugsnag handler presence on the "%s" channel.', $channel)
+                \in_array($channel, $expectedChannels, true) ? 1 : 0,
+                $this->countInstanceOf($logger->getHandlers(), BugsnagMonologHandler::class),
+                \sprintf('Unexpected Bugsnag handler count on the "%s" channel.', $channel)
             );
         }
+    }
+
+    /**
+     * @param string[] $fixtures
+     * @param string[] $expectedChannels
+     */
+    #[DataProvider('provideBugsnagHandlerOverriddenByApplicationKeepsChannelsData')]
+    public function testBugsnagHandlerOverriddenByApplicationKeepsChannels(
+        array $fixtures,
+        array $expectedChannels,
+    ): void {
+        $container = $this->bootKernel(
+            [
+                self::FIXTURE_DIR . 'bugsnag_client.php',
+                ...\array_map(static fn(string $fixture): string => self::FIXTURE_DIR . $fixture, $fixtures),
+            ],
+            'test_bugsnag_overridden_' . \md5(\implode(',', $fixtures))
+        );
+
+        foreach (['app', 'other'] as $channel) {
+            /** @var \Monolog\Logger $logger */
+            $logger = $container->get($channel === 'app' ? 'logger' : 'monolog.logger.' . $channel);
+
+            self::assertSame(
+                \in_array($channel, $expectedChannels, true),
+                $this->hasInstanceOf($logger->getHandlers(), NullHandler::class),
+                \sprintf('Unexpected null handler presence on the "%s" channel.', $channel)
+            );
+        }
+    }
+
+    #[DataProvider('provideBugsnagHandlerOverriddenByOtherHandlerTypeCompilesData')]
+    public function testBugsnagHandlerOverriddenByOtherHandlerTypeCompiles(string $bundleFixture): void
+    {
+        $container = $this->bootKernel(
+            [
+                self::FIXTURE_DIR . 'bugsnag_client.php',
+                self::FIXTURE_DIR . $bundleFixture,
+                self::FIXTURE_DIR . 'bugsnag_handler_overridden_by_rollbar_handler.php',
+            ],
+            'test_bugsnag_overridden_by_rollbar_' . \md5($bundleFixture)
+        );
+
+        self::assertTrue($container->has('logger'));
+    }
+
+    #[DataProvider('provideBugsnagHandlerTargetedByApplicationHandlerIsAttachedOnceData')]
+    public function testBugsnagHandlerTargetedByApplicationHandlerIsAttachedOnce(string $fixture): void
+    {
+        $container = $this->bootKernel(
+            [
+                self::FIXTURE_DIR . 'bugsnag_client.php',
+                self::FIXTURE_DIR . 'bugsnag_handler.php',
+                self::FIXTURE_DIR . $fixture,
+            ],
+            'test_bugsnag_targeted_' . \md5($fixture)
+        );
+
+        /** @var \Monolog\Logger $appLogger */
+        $appLogger = $container->get('logger');
+        /** @var \Monolog\Logger $otherLogger */
+        $otherLogger = $container->get('monolog.logger.other');
+
+        self::assertFalse($this->hasInstanceOf($appLogger->getHandlers(), BugsnagMonologHandler::class));
+        self::assertSame(1, $this->countInstanceOf($otherLogger->getHandlers(), BugsnagMonologHandler::class));
     }
 
     public function testBugsnagHandlerUsesConfiguredLevel(): void
@@ -507,6 +774,39 @@ final class EasyLoggingBundleTest extends AbstractUnitTestCase
 
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage($interface);
+
+        $kernel->boot();
+    }
+
+    public function testThrowsOnMixedBugsnagHandlerAndMonologHandlerChannels(): void
+    {
+        $kernel = new KernelStub(
+            configs: [
+                self::FIXTURE_DIR . 'bugsnag_client.php',
+                self::FIXTURE_DIR . 'bugsnag_handler.php',
+                self::FIXTURE_DIR . 'bugsnag_handler_monolog_exclusive_channels.php',
+            ],
+            environment: 'test_bugsnag_monolog_exclusive_channels'
+        );
+
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('"monolog.handlers.easy_logging_bugsnag.channels"');
+
+        $kernel->boot();
+    }
+
+    public function testThrowsOnMixedBugsnagHandlerChannels(): void
+    {
+        $kernel = new KernelStub(
+            configs: [
+                self::FIXTURE_DIR . 'bugsnag_client.php',
+                self::FIXTURE_DIR . 'bugsnag_handler_mixed_channels.php',
+            ],
+            environment: 'test_bugsnag_mixed_channels'
+        );
+
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('Cannot combine exclusive/inclusive definitions in channels list.');
 
         $kernel->boot();
     }

@@ -19,6 +19,13 @@ return static function (DefinitionConfigurator $definition) {
                     ->arrayNode('channels')
                         ->info('Channels of the Bugsnag handler (the "app" channel if empty)')
                         ->stringPrototype()->end()
+                        ->validate()
+                            ->ifTrue(static fn(array $channels): bool => \count(\array_unique(\array_map(
+                                static fn(string $channel): bool => \str_starts_with($channel, '!'),
+                                $channels
+                            ))) > 1)
+                            ->thenInvalid('Cannot combine exclusive/inclusive definitions in channels list.')
+                        ->end()
                     ->end()
                 ->end()
             ->end()
