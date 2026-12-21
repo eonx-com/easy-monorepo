@@ -3,19 +3,24 @@ declare(strict_types=1);
 
 namespace EonX\EasyApiPlatform\Bundle;
 
+use EonX\EasyApiPlatform\Bundle\CompilerPass\CollectDenormalizationErrorsCompilerPass;
 use EonX\EasyApiPlatform\Bundle\Enum\ConfigParam;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
-use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
 
 final class EasyApiPlatformBundle extends AbstractBundle
 {
     public function __construct()
     {
         $this->path = \realpath(__DIR__);
+    }
+
+    public function build(ContainerBuilder $container): void
+    {
+        $container->addCompilerPass(new CollectDenormalizationErrorsCompilerPass());
     }
 
     public function configure(DefinitionConfigurator $definition): void
@@ -72,24 +77,6 @@ final class EasyApiPlatformBundle extends AbstractBundle
         $builder->prependExtensionConfig('api_platform', [
             'use_symfony_listeners' => true,
         ]);
-
-        if ($this->isBundleEnabled('EasyErrorHandlerBundle', $builder)) {
-            $easyErrorHandlerEnabled = \array_all(
-                $builder->getExtensionConfig('easy_api_platform'),
-                static fn(mixed $config): bool => \is_array($config) === false
-                    // @phpstan-ignore offsetAccess.nonOffsetAccessible
-                    || ($config['easy_error_handler']['enabled'] ?? true) === true
-            );
-            if ($easyErrorHandlerEnabled) {
-                $builder->prependExtensionConfig('api_platform', [
-                    'defaults' => [
-                        'denormalization_context' => [
-                            DenormalizerInterface::COLLECT_DENORMALIZATION_ERRORS => true,
-                        ],
-                    ],
-                ]);
-            }
-        }
     }
 
     private function isBundleEnabled(string $bundleName, ContainerBuilder $builder): bool
