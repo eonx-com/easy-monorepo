@@ -11,6 +11,14 @@ It works with Symfony and Laravel. The record is written after the response is s
 event in Symfony, a terminable middleware in Laravel), so it works the same way with PHP-FPM, Swoole and
 serverless (Bref).
 
+### Features
+
+- **Common/Logger**: `RequestResponseLogger` logs a request and its response.
+- **Common/Subscriber**: `RequestResponseLoggingSubscriber` logs the requests and responses of your app.
+- **Laravel**: `EasyRequestResponseLoggingServiceProvider` registers the package services in Laravel. See [Install in Laravel](docs/laravel/install.md).
+
+<br>
+
 ### Require package (Composer)
 
 The recommended way to install this package is to use [Composer][1]:
