@@ -67,7 +67,7 @@ final class EasyServerlessBundleTest extends AbstractSymfonyTestCase
     {
         $this->expectUserDeprecationMessage(
             'Since eonx-com/easy-serverless 7.2: The child node "check" at path "easy_serverless.state" is deprecated.'
-            . ' Set "enabled" to false to stop the state checks.'
+            . ' Use "enabled" instead.'
         );
         $container = $this->getKernel(
             configs: [

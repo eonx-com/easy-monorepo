@@ -68,12 +68,11 @@ return static function (DefinitionConfigurator $definition) {
                 ->children()
                     ->booleanNode('check')
                         ->defaultTrue()
-                        ->info('Enable state check after each invocation.')
+                        ->info('Deprecated: use "enabled" instead. The checks run only when both are true.')
                         ->setDeprecated(
                             'eonx-com/easy-serverless',
                             '7.2',
-                            'The child node "%node%" at path "%path%" is deprecated.'
-                            . ' Set "enabled" to false to stop the state checks.'
+                            'The child node "%node%" at path "%path%" is deprecated. Use "enabled" instead.'
                         )
                     ->end()
                 ->end()
