@@ -18,6 +18,7 @@ use EonX\EasyQuality\Sniffs\Functions\DisallowNonNullDefaultValueSniff;
 use EonX\EasyQuality\Sniffs\Methods\ForbiddenTestMethodConstructSniff;
 use EonX\EasyQuality\Sniffs\Namespaces\Psr4Sniff;
 use EonX\EasyQuality\ValueObject\EasyQualitySetList;
+use PHP_CodeSniffer\Standards\PSR1\Sniffs\Methods\CamelCapsMethodNameSniff;
 use PhpCsFixer\Fixer\ClassNotation\ClassDefinitionFixer;
 use PhpCsFixer\Fixer\ClassNotation\FinalClassFixer;
 use PhpCsFixer\Fixer\ClassUsage\DateTimeImmutableFixer;
@@ -77,6 +78,10 @@ return ECSConfig::configure()
             'packages/EasyWebhook/laravel/Jobs/SendWebhookJob.php',
         ],
         BlankLineAfterOpeningTagFixer::class => null,
+        CamelCapsMethodNameSniff::class => [
+            'packages/EasyDoctrine/src/SessionHandler/OrmSessionHandler.php',
+            'packages/EasySwoole/src/Doctrine/SessionHandler/DatabaseSessionHandler.php',
+        ],
         ClassDefinitionFixer::class => [
             'packages/EasyDecision/src/Configurator/AbstractNameRestrictedDecisionConfigurator.php',
             'packages/EasyDecision/src/Configurator/AbstractTypeRestrictedDecisionConfigurator.php',
