@@ -163,6 +163,12 @@ parameters:
         # and false on unexpected arguments
         - message: '#Function DDTrace\\(close_spans_until|start_span)\(\) never returns false so it can be removed from the return type#'
           path: %currentWorkingDirectory%/packages/EasyServerless/tests/Fixture/ddtrace/ddtrace.php
+        # Supports Laravel 13.0 to 13.16, which have no direct PDO instance
+        - message: '#Call to function method_exists\(\) with .+ and .setDirectPdo. will always evaluate to true#'
+          paths:
+              - %currentWorkingDirectory%/packages/EasyServerless/laravel/Warmers/DatabaseConnectionsWarmer.php
+              - %currentWorkingDirectory%/packages/EasyServerless/tests/Unit/laravel/Warmers/DatabaseConnectionsWarmerTest.php
+          reportUnmatched: false
 
         # ---- EasySwoole ----
         - message: '#Function swoole_(dd|dump)\(\) has parameter \$vars with no type specified#'
