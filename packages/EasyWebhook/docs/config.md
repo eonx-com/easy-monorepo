@@ -28,7 +28,7 @@ The common configuration options for Laravel and Symfony are as follows:
 | `method`                 | `POST`                | Method to use when sending webhook HTTP requests                                                       |
 | `signature.enabled`      | `false`               | Whether the SignatureHeaderMiddleware is enabled to send a Signature header with webhook HTTP requests |
 | `signature.header`       | `X-Webhook-Signature` | Name of the Signature header                                                                           |
-| `signature.signer`       | `Rs256WebhookSigner::class` | Class to use for signing the webhook HTTP request body                                                 |
+| `signature.signer`       | `HmacSha256WebhookSigner::class` | Class to use for signing the webhook HTTP request body (HMAC-SHA256 with a shared secret)              |
 | `signature.secret`       | N/A                   | Secret to use when signing the webhook HTTP request body. Set your own value when the signature is enabled |
 | `ssrf_protection.enabled`        | `true`        | Whether outgoing webhook requests are blocked from reaching private/reserved IP ranges (SSRF protection) |
 | `ssrf_protection.extra_blocked_ranges` | `[]`    | Additional CIDR ranges to reject **on top of** the standard private + reserved defaults (incl. link-local `169.254.0.0/16`) |
@@ -226,7 +226,7 @@ In Symfony, you could have a configuration file called `easy_webhook.php` that l
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-use EonX\EasyWebhook\Common\Signer\Rs256WebhookSigner;
+use EonX\EasyWebhook\Common\Signer\HmacSha256WebhookSigner;
 
 return App::config([
     'easy_webhook' => [
@@ -243,7 +243,7 @@ return App::config([
         ],
         'signature' => [
             'header' => 'My-Signature-Header',
-            'signer' => Rs256WebhookSigner::class,
+            'signer' => HmacSha256WebhookSigner::class,
             'secret' => env('APP_SECRET'),
         ],
     ],
@@ -257,7 +257,7 @@ In Laravel, the `easy-webhook.php` configuration file could look like the follow
 ```php
 // config/easy-webhook.php
 
-use EonX\EasyWebhook\Common\Signer\Rs256WebhookSigner;
+use EonX\EasyWebhook\Common\Signer\HmacSha256WebhookSigner;
 
 return [
     'event' => [
@@ -276,7 +276,7 @@ return [
 
     'signature' => [
         'enabled' => true,
-        'signer' => Rs256WebhookSigner::class,
+        'signer' => HmacSha256WebhookSigner::class,
         'header' => 'My-Signature-Header',
         'secret' => env('EASY_WEBHOOK_SIGNATURE_SECRET'),
     ],

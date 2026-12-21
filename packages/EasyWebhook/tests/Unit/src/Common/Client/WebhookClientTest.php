@@ -19,7 +19,7 @@ use EonX\EasyWebhook\Common\Middleware\SendWebhookMiddleware;
 use EonX\EasyWebhook\Common\Middleware\SignatureHeaderMiddleware;
 use EonX\EasyWebhook\Common\Middleware\StatusAndAttemptMiddleware;
 use EonX\EasyWebhook\Common\Middleware\StoreMiddleware;
-use EonX\EasyWebhook\Common\Signer\Rs256WebhookSigner;
+use EonX\EasyWebhook\Common\Signer\HmacSha256WebhookSigner;
 use EonX\EasyWebhook\Common\Stack\Stack;
 use EonX\EasyWebhook\Common\Stack\StackInterface;
 use EonX\EasyWebhook\Common\Store\ArrayResultStore;
@@ -93,7 +93,7 @@ final class WebhookClientTest extends AbstractUnitTestCase
             new EmptyIterator(),
         ];
 
-        yield 'RS256 Signature' => [
+        yield 'HMAC-SHA256 Signature' => [
             new Webhook()
                 ->url('https://eonx.com')
                 ->body([
@@ -110,7 +110,7 @@ final class WebhookClientTest extends AbstractUnitTestCase
             ],
             [
                 new BodyFormatterMiddleware(new JsonWebhookBodyFormatter()),
-                new SignatureHeaderMiddleware(new Rs256WebhookSigner(), 'my-secret'),
+                new SignatureHeaderMiddleware(new HmacSha256WebhookSigner(), 'my-secret'),
             ],
         ];
 

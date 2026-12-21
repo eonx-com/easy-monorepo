@@ -10,9 +10,13 @@ use EonX\EasyWebhook\Common\Exception\InvalidWebhookSecretException;
 use EonX\EasyWebhook\Common\Exception\WebhookHttpClientOptionNotAllowedException;
 use EonX\EasyWebhook\Common\HttpClient\AllowedHostsHttpClient;
 use EonX\EasyWebhook\Common\Middleware\SendWebhookMiddleware;
+use EonX\EasyWebhook\Common\Signer\HmacSha256WebhookSigner;
+use EonX\EasyWebhook\Common\Signer\Rs256WebhookSigner;
+use EonX\EasyWebhook\Common\Signer\WebhookSignerInterface;
 use EonX\EasyWebhook\Common\Stack\Stack;
 use EonX\EasyWebhook\Laravel\EasyWebhookServiceProvider;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
@@ -33,6 +37,13 @@ final class EasyWebhookServiceProviderTest extends AbstractLaravelTestCase
             'null',
             1,
         ];
+    }
+
+    public function testConfigDefaultSignerIsHmacSha256(): void
+    {
+        $this->getApplication();
+
+        self::assertSame(HmacSha256WebhookSigner::class, \config('easy-webhook.signature.signer'));
     }
 
     public function testDefaultSignatureSecretIsAcceptedWhenSignatureIsDisabled(): void
@@ -58,6 +69,36 @@ final class EasyWebhookServiceProviderTest extends AbstractLaravelTestCase
             'easy-webhook.signature.enabled' => true,
             'easy-webhook.signature.secret' => EasyWebhookServiceProvider::DEFAULT_SIGNATURE_SECRET,
         ]);
+    }
+
+    public function testDefaultSignerIsHmacSha256(): void
+    {
+        $app = $this->getApplication(null, [
+            'easy-webhook.signature.enabled' => true,
+            'easy-webhook.signature.secret' => 'own-secret',
+        ]);
+
+        $result = $app->make(WebhookSignerInterface::class);
+
+        self::assertInstanceOf(HmacSha256WebhookSigner::class, $result);
+    }
+
+    #[IgnoreDeprecations]
+    public function testDeprecatedSignerTriggersDeprecation(): void
+    {
+        $this->expectUserDeprecationMessage(\sprintf(
+            'Since eonx-com/easy-webhook 7.2: The "%s" signer is deprecated, use "%s" instead.',
+            Rs256WebhookSigner::class,
+            HmacSha256WebhookSigner::class
+        ));
+
+        $app = $this->getApplication(null, [
+            'easy-webhook.signature.enabled' => true,
+            'easy-webhook.signature.secret' => 'own-secret',
+            'easy-webhook.signature.signer' => Rs256WebhookSigner::class,
+        ]);
+
+        self::assertInstanceOf(Rs256WebhookSigner::class, $app->make(WebhookSignerInterface::class));
     }
 
     public function testNullSignatureSecretIsAcceptedWhenSignatureIsEnabled(): void

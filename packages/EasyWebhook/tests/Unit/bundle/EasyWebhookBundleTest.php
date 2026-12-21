@@ -11,9 +11,11 @@ use EonX\EasyWebhook\Common\HttpClient\AllowedHostsHttpClient;
 use EonX\EasyWebhook\Common\Middleware\BodyFormatterMiddleware;
 use EonX\EasyWebhook\Common\Middleware\MethodMiddleware;
 use EonX\EasyWebhook\Common\Middleware\SendWebhookMiddleware;
+use EonX\EasyWebhook\Common\Signer\HmacSha256WebhookSigner;
 use EonX\EasyWebhook\Common\Signer\Rs256WebhookSigner;
 use EonX\EasyWebhook\Common\Stack\Stack;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -55,7 +57,7 @@ final class EasyWebhookBundleTest extends AbstractSymfonyTestCase
             static function (ContainerInterface $container): void {
                 self::assertNull($container->getParameter(ConfigParam::Secret->value));
                 self::assertNull($container->getParameter(ConfigParam::SignatureHeader->value));
-                self::assertInstanceOf(Rs256WebhookSigner::class, $container->get(ConfigServiceId::Signer->value));
+                self::assertInstanceOf(HmacSha256WebhookSigner::class, $container->get(ConfigServiceId::Signer->value));
             },
         ];
 
@@ -129,6 +131,22 @@ final class EasyWebhookBundleTest extends AbstractSymfonyTestCase
     public function testConfigAndDependenciesSanity(array $configs, callable $tests): void
     {
         $tests($this->getKernel($configs)->getContainer());
+    }
+
+    #[IgnoreDeprecations]
+    public function testDeprecatedSignerServiceTriggersDeprecation(): void
+    {
+        $this->expectUserDeprecationMessage(\sprintf(
+            'Since eonx-com/easy-webhook 7.2: The "%s" service is deprecated, use "%s" instead.',
+            Rs256WebhookSigner::class,
+            HmacSha256WebhookSigner::class
+        ));
+        $container = $this->getKernel([__DIR__ . '/../../Fixture/config/signature_deprecated_signer.php'])
+            ->getContainer();
+
+        $result = $container->get(ConfigServiceId::Signer->value);
+
+        self::assertInstanceOf(Rs256WebhookSigner::class, $result);
     }
 
     /**
