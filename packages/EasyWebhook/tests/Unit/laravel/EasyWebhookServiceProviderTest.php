@@ -96,17 +96,6 @@ final class EasyWebhookServiceProviderTest extends AbstractLaravelTestCase
         self::assertInstanceOf(WebhookClientInterface::class, $app->make(WebhookClientInterface::class));
     }
 
-    public function testSyncRetryMiddlewareLogsToWebhookChannelWithEasyLogging(): void
-    {
-        $app = $this->getApplication([EasyUtilsServiceProvider::class, EasyLoggingServiceProvider::class]);
-
-        $middleware = $app->make(SyncRetryMiddleware::class);
-
-        $logger = self::getPrivatePropertyValue($middleware, 'logger');
-        self::assertInstanceOf(Logger::class, $logger);
-        self::assertSame(BundleParam::LogChannel->value, $logger->getName());
-    }
-
     /**
      * @param class-string<\Throwable>|'null' $expectedThrowable
      */
@@ -154,5 +143,16 @@ final class EasyWebhookServiceProviderTest extends AbstractLaravelTestCase
         $httpClient->request('GET', 'https://other.example/webhooks', [
             'resolve' => ['other.example' => '10.24.80.5'],
         ]);
+    }
+
+    public function testSyncRetryMiddlewareLogsToWebhookChannelWithEasyLogging(): void
+    {
+        $app = $this->getApplication([EasyUtilsServiceProvider::class, EasyLoggingServiceProvider::class]);
+
+        $middleware = $app->make(SyncRetryMiddleware::class);
+
+        $logger = self::getPrivatePropertyValue($middleware, 'logger');
+        self::assertInstanceOf(Logger::class, $logger);
+        self::assertSame(BundleParam::LogChannel->value, $logger->getName());
     }
 }
