@@ -12,6 +12,7 @@ use EonX\EasyDecision\Tests\Stub\Rule\StopPropagationRuleStub;
 use EonX\EasyDecision\Tests\Stub\Rule\WithExtraOutputRuleStub;
 use EonX\EasyDecision\Tests\Unit\AbstractUnitTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 
 final class DecisionTest extends AbstractUnitTestCase
 {
@@ -99,24 +100,6 @@ final class DecisionTest extends AbstractUnitTestCase
                 ],
             ],
         ];
-
-        yield 'Exit on propagation stopped' => [
-            new ValueDecision()
-                ->setExitOnPropagationStopped(),
-            [
-                self::createLanguageRule('add(5)'),
-                new StopPropagationRuleStub('exit-on-propagation-stopped', 10, true),
-                self::createLanguageRule('add(10)'),
-            ],
-            [
-                'value' => 5,
-            ],
-            10,
-            [
-                'add(5)' => 10,
-                'exit-on-propagation-stopped' => 10,
-            ],
-        ];
     }
 
     /**
@@ -144,5 +127,39 @@ final class DecisionTest extends AbstractUnitTestCase
         self::assertEquals($decision::class, $context->getDecisionType());
         self::assertEquals($input, $context->getOriginalInput());
         self::assertEquals($expectedRulesOutput, $context->getRuleOutputs());
+    }
+
+    #[TestWith([[false], [
+        'add(5)' => 10,
+        'some-stop-propagation' => 10,
+        'add(10)' => 'skipped',
+    ]], 'false')]
+    #[TestWith([[null], [
+        'add(5)' => 10,
+        'some-stop-propagation' => 10,
+    ]], 'null')]
+    #[TestWith([[], [
+        'add(5)' => 10,
+        'some-stop-propagation' => 10,
+    ]], 'no argument')]
+    public function testSetExitOnPropagationStopped(array $arguments, array $expectedRulesOutput): void
+    {
+        $expressionLanguage = $this->createExpressionLanguage();
+        $expressionLanguage->addFunctions(new ValueExpressionFunctionProvider()->getFunctions());
+        $decision = new ValueDecision()
+            ->addRules([
+                self::createLanguageRule('add(5)'),
+                new StopPropagationRuleStub('some-stop-propagation', 10, true),
+                self::createLanguageRule('add(10)'),
+            ])
+            ->setExpressionLanguage($expressionLanguage);
+
+        $decision->setExitOnPropagationStopped(...$arguments);
+        $output = $decision->make([
+            'value' => 5,
+        ]);
+
+        self::assertSame(10, $output);
+        self::assertSame($expectedRulesOutput, $decision->getContext()->getRuleOutputs());
     }
 }
