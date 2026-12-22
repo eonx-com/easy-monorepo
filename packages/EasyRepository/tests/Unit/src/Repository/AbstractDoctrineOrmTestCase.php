@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace EonX\EasyRepository\Tests\Unit\Repository;
 
+use Doctrine\DBAL\Schema\Schema;
+use Doctrine\ORM\Tools\SchemaTool;
 use EonX\EasyRepository\Repository\DatabaseRepositoryInterface;
 use EonX\EasyRepository\Tests\Stub\Entity\Item;
 use EonX\EasyRepository\Tests\Unit\AbstractUnitTestCase;
@@ -13,11 +15,18 @@ abstract class AbstractDoctrineOrmTestCase extends AbstractUnitTestCase
     {
         parent::setUp();
 
-        self::getEntityManager()
-            ->getConnection()
-            ->executeStatement(
-                'CREATE TABLE items (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, title VARCHAR(255) NOT NULL)'
-            );
+        $entityManager = self::getEntityManager();
+        $configuration = $entityManager->getConfiguration();
+
+        // @todo Remove the checks when Doctrine ORM < 3.8 and Doctrine DBAL < 4.5 support is dropped
+        if (\method_exists($configuration, 'setUseSchemaEditorApi') && \method_exists(Schema::class, 'edit')) {
+            $configuration->setUseSchemaEditorApi(true);
+        }
+
+        $metaData = $entityManager->getMetadataFactory()
+            ->getAllMetadata();
+        new SchemaTool($entityManager)
+            ->createSchema($metaData);
     }
 
     /**
