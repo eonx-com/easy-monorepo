@@ -4,14 +4,24 @@ declare(strict_types=1);
 namespace EonX\EasyLogging\Tests\Unit\Laravel;
 
 use EonX\EasyLogging\Bundle\Enum\BundleParam;
+use EonX\EasyLogging\Bundle\Enum\ConfigTag;
+use EonX\EasyLogging\Config\HandlerConfig;
+use EonX\EasyLogging\Config\ProcessorConfig;
 use EonX\EasyLogging\Factory\LoggerFactoryInterface;
+use EonX\EasyLogging\Laravel\EasyLoggingServiceProvider;
 use EonX\EasyLogging\Logger\LazyLogger;
 use EonX\EasyLogging\Processor\SensitiveDataSanitizerProcessor;
+use EonX\EasyLogging\Provider\ArrayHandlerConfigProvider;
+use EonX\EasyLogging\Tests\Stub\Configurator\HandlerLoggerConfiguratorStub;
+use EonX\EasyLogging\Tests\Stub\Processor\SensitiveExtraProcessorStub;
+use EonX\EasyLogging\Tests\Stub\Provider\ProcessorConfigProviderStub;
 use Illuminate\Foundation\Application;
 use Illuminate\Log\LogManager;
+use Illuminate\Support\ServiceProvider;
 use LogicException;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
+use Monolog\Handler\TestHandler;
 use Monolog\Level;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Log\LoggerInterface;
@@ -45,6 +55,87 @@ final class EasyLoggingServiceProviderTest extends AbstractLaravelTestCase
         ]);
 
         self::assertInstanceOf(LogManager::class, $app->get(LoggerInterface::class));
+    }
+
+    public function testItMasksSensitiveDataAfterOtherProcessors(): void
+    {
+        $handler = new TestHandler();
+        $app = $this->getApp();
+        self::tagInstance(
+            $app,
+            new ArrayHandlerConfigProvider([HandlerConfig::create($handler)]),
+            ConfigTag::HandlerConfigProvider
+        );
+        self::tagInstance(
+            $app,
+            new ProcessorConfigProviderStub([ProcessorConfig::create(new SensitiveExtraProcessorStub())]),
+            ConfigTag::ProcessorConfigProvider
+        );
+
+        $app->get(LoggerInterface::class)
+            ->warning('some-message', [
+                'password' => 'some-context-secret',
+                'some-key' => 'some-value',
+            ]);
+
+        $record = $handler->getRecords()[0];
+        self::assertSame([
+            'password' => '*REDACTED*',
+            'some-key' => 'some-value',
+        ], $record->context);
+        self::assertSame([
+            'password' => '*REDACTED*',
+        ], $record->extra);
+    }
+
+    public function testItPublishesConfig(): void
+    {
+        $app = $this->getApp();
+
+        self::assertSame(
+            [
+                \dirname(__DIR__, 3) . '/laravel/config/easy-logging.php' => $app->basePath('config/easy-logging.php'),
+            ],
+            ServiceProvider::pathsToPublish(EasyLoggingServiceProvider::class)
+        );
+    }
+
+    public function testItUsesDefaultChannelOfConfig(): void
+    {
+        $app = $this->getApp([
+            'easy-logging.default_channel' => 'some-channel',
+        ]);
+
+        /** @var \Monolog\Logger $logger */
+        $logger = $app->get(LoggerInterface::class);
+        /** @var \Monolog\Logger $factoryLogger */
+        $factoryLogger = $app->get(LoggerFactoryInterface::class)
+            ->create();
+
+        self::assertSame('some-channel', $logger->getName());
+        self::assertSame('some-channel', $factoryLogger->getName());
+    }
+
+    public function testItUsesTaggedHandlersInsteadOfDefaultStreamHandler(): void
+    {
+        $handler = new TestHandler();
+        $app = $this->getApp();
+        self::tagInstance(
+            $app,
+            new ArrayHandlerConfigProvider([HandlerConfig::create($handler)]),
+            ConfigTag::HandlerConfigProvider
+        );
+
+        self::assertSame([$handler], self::getDefaultChannelHandlers($app));
+    }
+
+    public function testItUsesTaggedLoggerConfigurators(): void
+    {
+        $handler = new TestHandler();
+        $app = $this->getApp();
+        self::tagInstance($app, new HandlerLoggerConfiguratorStub($handler), ConfigTag::LoggerConfigurator);
+
+        self::assertSame([$handler], self::getDefaultChannelHandlers($app));
     }
 
     public function testLazyLogger(): void
@@ -187,6 +278,7 @@ final class EasyLoggingServiceProviderTest extends AbstractLaravelTestCase
         $app = $this->getApp(null, []);
 
         $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('eonx-com/easy-utils must be installed');
 
         $app->get(LoggerInterface::class);
     }
@@ -201,6 +293,12 @@ final class EasyLoggingServiceProviderTest extends AbstractLaravelTestCase
             ->create();
 
         return $logger->getHandlers();
+    }
+
+    private static function tagInstance(Application $app, object $instance, ConfigTag $tag): void
+    {
+        $app->instance($instance::class, $instance);
+        $app->tag($instance::class, [$tag->value]);
     }
 
     private function hasSensitiveDataSanitizerProcessor(array $processors): bool
