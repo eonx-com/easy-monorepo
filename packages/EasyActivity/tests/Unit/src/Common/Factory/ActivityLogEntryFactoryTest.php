@@ -90,6 +90,33 @@ final class ActivityLogEntryFactoryTest extends AbstractUnitTestCase
     }
 
     /**
+     * @see packages/EasyActivity/tests/Fixture/app/config/packages/allowed_properties_of_related_object
+     */
+    public function testCreateSucceedsWithAllowedPropertiesOfRelatedObject(): void
+    {
+        self::bootKernel(['environment' => 'allowed_properties_of_related_object']);
+        $sut = self::getService(ActivityLogEntryFactoryInterface::class);
+        $author = new Author();
+        $author->setId('some-author-id');
+        $author->setName('John');
+        $author->setPosition(1);
+
+        $result = $sut->create(
+            ActivityAction::Create,
+            new Article()
+                ->setId('some-article-id'),
+            [
+                'author' => [null, $author],
+                'content' => [null, 'Content'],
+                'title' => [null, 'Title'],
+            ]
+        );
+
+        self::assertNotNull($result);
+        self::assertSame('{"author":{"id":"some-author-id","name":"John"},"title":"Title"}', $result->getSubjectData());
+    }
+
+    /**
      * @see packages/EasyActivity/tests/Fixture/app/config/packages/default_subject_config
      */
     public function testCreateSucceedsWithCollections(): void

@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace EonX\EasyActivity\Tests\Unit\EasyEncryption\Serializer;
 
 use EonX\EasyActivity\Bundle\Enum\ConfigServiceId;
+use EonX\EasyActivity\Common\Serializer\ActivitySubjectDataSerializerInterface;
 use EonX\EasyActivity\Common\Serializer\SymfonyActivitySubjectDataSerializer;
 use EonX\EasyActivity\EasyEncryption\Serializer\EncryptableFieldMaskingSerializer;
 use EonX\EasyActivity\Tests\Fixture\App\Entity\ActivityLogEntity;
@@ -55,6 +56,24 @@ final class EncryptableFieldMaskingSerializerTest extends AbstractUnitTestCase
                 'creditCard' => '*ENCRYPTED*',
             ],
         ];
+    }
+
+    /**
+     * @see packages/EasyActivity/tests/Fixture/app/config/packages/subject_class_not_found
+     */
+    public function testSerializeSkipsMaskingWhenConfiguredSubjectClassDoesNotExist(): void
+    {
+        self::bootKernel(['environment' => 'subject_class_not_found']);
+        $sut = self::getService(ActivitySubjectDataSerializerInterface::class);
+        $subject = new ActivityLogEntity(
+            id: '999',
+            subjectType: 'removed_user',
+            allowedProperties: []
+        );
+
+        $result = $sut->serialize(['creditCard' => '9999-8888-7777-6666'], $subject);
+
+        self::assertSame('{"creditCard":"9999-8888-7777-6666"}', $result);
     }
 
     public function testSerializeSkipsMaskingWhenSubjectTypeIsNotAClass(): void

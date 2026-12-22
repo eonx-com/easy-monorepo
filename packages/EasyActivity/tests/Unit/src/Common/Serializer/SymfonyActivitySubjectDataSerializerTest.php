@@ -10,6 +10,7 @@ use EonX\EasyActivity\Bundle\Enum\ConfigServiceId;
 use EonX\EasyActivity\Common\Entity\ActivitySubject;
 use EonX\EasyActivity\Common\Entity\ActivitySubjectInterface;
 use EonX\EasyActivity\Common\Serializer\SymfonyActivitySubjectDataSerializer;
+use EonX\EasyActivity\Tests\Fixture\App\Entity\ActivityLogEntity;
 use EonX\EasyActivity\Tests\Fixture\App\Entity\Article;
 use EonX\EasyActivity\Tests\Fixture\App\Entity\Author;
 use EonX\EasyActivity\Tests\Fixture\App\Entity\Comment;
@@ -44,6 +45,16 @@ final class SymfonyActivitySubjectDataSerializerTest extends AbstractUnitTestCas
             'disallowedProperties' => [],
             'fullySerializableProperties' => [],
             'expectedResult' => '{"id":"00000000-0000-0000-0000-000000000000","name":"John Doe","position":1}',
+        ];
+
+        yield 'Subject with null allowed_properties' => [
+            'data' => [
+                'id' => $entityId,
+            ],
+            'subject' => new ActivityLogEntity($entityId, Author::class, null),
+            'disallowedProperties' => [],
+            'fullySerializableProperties' => [],
+            'expectedResult' => null,
         ];
 
         $disallowedProperties = [
