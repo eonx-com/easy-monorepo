@@ -26,6 +26,7 @@
         "eonx-com/easy-random": "^7.2",
         "eonx-com/easy-serverless": "^7.2",
         "eonx-com/easy-test": "^7.2",
+        "laravel/framework": "^13.0",
         "phpunit/phpunit": "^12.5|^13.0",
         "symfony/doctrine-bridge": "^7.4 || ^8.0",
         "symfony/framework-bundle": "^7.4 || ^8.0",
@@ -44,7 +45,8 @@
             "EonX\\EasyAsync\\Tests\\": "tests",
             "EonX\\EasyAsync\\Tests\\Fixture\\App\\": "tests/Fixture/app/src",
             "EonX\\EasyAsync\\Tests\\Unit\\": "tests/Unit/src",
-            "EonX\\EasyAsync\\Tests\\Unit\\Bundle\\": "tests/Unit/bundle"
+            "EonX\\EasyAsync\\Tests\\Unit\\Bundle\\": "tests/Unit/bundle",
+            "EonX\\EasyAsync\\Tests\\Unit\\Laravel\\": "tests/Unit/laravel"
         }
     },
     "suggest": {
