@@ -7,10 +7,20 @@ use EonX\EasyErrorHandler\Bugsnag\Provider\BugsnagErrorReporterProvider;
 use EonX\EasyTest\Common\Trait\PrivatePropertyAccessTrait;
 use Monolog\Level;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Psr\Log\InvalidArgumentException;
 
 final class EasyErrorHandlerServiceProviderTest extends AbstractLaravelTestCase
 {
     use PrivatePropertyAccessTrait;
+
+    private const string THRESHOLD_ENV = 'EASY_ERROR_HANDLER_EASY_BUGSNAG_THRESHOLD';
+
+    protected function tearDown(): void
+    {
+        \putenv(self::THRESHOLD_ENV);
+
+        parent::tearDown();
+    }
 
     /**
      * @see testBugsnagThreshold
@@ -57,5 +67,31 @@ final class EasyErrorHandlerServiceProviderTest extends AbstractLaravelTestCase
         $provider = $app->make(BugsnagErrorReporterProvider::class);
 
         self::assertSame($expectedThreshold, self::getPrivatePropertyValue($provider, 'threshold'));
+    }
+
+    public function testBugsnagThresholdFromEnv(): void
+    {
+        \putenv(self::THRESHOLD_ENV . '=warning');
+        $app = $this->getApplication();
+
+        $provider = $app->make(BugsnagErrorReporterProvider::class);
+
+        self::assertSame(Level::Warning, self::getPrivatePropertyValue($provider, 'threshold'));
+    }
+
+    public function testBugsnagThresholdThrowsExceptionOnUnknownLevel(): void
+    {
+        $app = $this->getApplication([
+            'easy-error-handler' => [
+                'bugsnag' => [
+                    'threshold' => 'foo',
+                ],
+            ],
+        ]);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Level "foo" is not defined');
+
+        $app->make(BugsnagErrorReporterProvider::class);
     }
 }

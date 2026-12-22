@@ -40,7 +40,7 @@ use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Debug\ExceptionHandler as IlluminateExceptionHandlerInterface;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
-use Monolog\Level;
+use Monolog\Logger;
 use Psr\Log\LoggerInterface;
 
 final class EasyErrorHandlerServiceProvider extends ServiceProvider
@@ -185,7 +185,7 @@ final class EasyErrorHandlerServiceProvider extends ServiceProvider
                         $app->make(Client::class),
                         $app->tagged(ConfigTag::BugsnagExceptionIgnorer->value),
                         $app->make(ErrorLogLevelResolverInterface::class),
-                        \is_string($threshold) ? Level::fromName($threshold) : $threshold
+                        $threshold !== null ? Logger::toMonologLevel($threshold) : null
                     );
                 }
             );
