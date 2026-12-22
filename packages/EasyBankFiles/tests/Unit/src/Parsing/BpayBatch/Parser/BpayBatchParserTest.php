@@ -4,11 +4,15 @@ declare(strict_types=1);
 namespace EonX\EasyBankFiles\Tests\Unit\Parsing\BpayBatch\Parser;
 
 use EonX\EasyBankFiles\Parsing\BpayBatch\Parser\BpayBatchParser;
+use EonX\EasyBankFiles\Parsing\BpayBatch\ValueObject\DetailRecord;
+use EonX\EasyBankFiles\Parsing\BpayBatch\ValueObject\TrailerRecord;
 use EonX\EasyBankFiles\Tests\Unit\AbstractUnitTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 
 #[CoversClass(BpayBatchParser::class)]
+#[CoversClass(DetailRecord::class)]
+#[CoversClass(TrailerRecord::class)]
 final class BpayBatchParserTest extends AbstractUnitTestCase
 {
     /**

@@ -11,11 +11,20 @@ use EonX\EasyBankFiles\Generation\Common\Enum\ValidationRule;
 use EonX\EasyBankFiles\Generation\Common\Exception\InvalidArgumentException;
 use EonX\EasyBankFiles\Generation\Common\Exception\LengthMismatchesException;
 use EonX\EasyBankFiles\Generation\Common\Exception\ValidationFailedException;
+use EonX\EasyBankFiles\Generation\Common\Generator\AbstractGenerator;
+use EonX\EasyBankFiles\Generation\Common\ValueObject\AbstractObject;
 use EonX\EasyBankFiles\Tests\Unit\AbstractUnitTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 
 #[CoversClass(AbaGenerator::class)]
+#[CoversClass(AbstractGenerator::class)]
+#[CoversClass(AbstractObject::class)]
+#[CoversClass(DescriptiveRecord::class)]
+#[CoversClass(FileTotalRecord::class)]
+#[CoversClass(Transaction::class)]
+#[CoversClass(ValidationFailedException::class)]
 final class AbaGeneratorTest extends AbstractUnitTestCase
 {
     private const int TRANSACTION_CODE_CREDIT = 50;
@@ -23,18 +32,86 @@ final class AbaGeneratorTest extends AbstractUnitTestCase
     private const int TRANSACTION_CODE_DEBIT = 13;
 
     /**
-     * Generator should throw exception when required attributes not set.
-     *
-     * @throws \EonX\EasyBankFiles\Generation\Common\Exception\InvalidArgumentException
+     * @see testShouldThrowExceptionWithInvalidAttributes
      */
-    public function testAttributesWithDefinedRuleAreRequiredException(): void
+    public static function provideInvalidTransactionAttributes(): iterable
     {
-        $this->expectException(ValidationFailedException::class);
+        yield 'not allowed symbol' => [
+            'attributes' => [
+                'titleOfAccount' => 'SOME~TITLE',
+            ],
+            'expectedErrors' => [
+                [
+                    'attribute' => 'titleOfAccount',
+                    'value' => 'SOME~TITLE',
+                    'rule' => ValidationRule::Alpha,
+                ],
+            ],
+            'expectedMessage' => 'Validation Errors. [attribute => titleOfAccount, value => SOME~TITLE, rule => Alpha]',
+        ];
+        yield 'amount with a decimal point and invalid BSB' => [
+            'attributes' => [
+                'amount' => '434.52',
+                'bsbNumber' => '1112333',
+            ],
+            'expectedErrors' => [
+                [
+                    'attribute' => 'amount',
+                    'value' => '434.52',
+                    'rule' => ValidationRule::Numeric,
+                ],
+                [
+                    'attribute' => 'bsbNumber',
+                    'value' => '1112333',
+                    'rule' => ValidationRule::Bsb,
+                ],
+            ],
+            'expectedMessage' => 'Validation Errors. [attribute => amount, value => 434.52, rule => Numeric]'
+                . '[attribute => bsbNumber, value => 1112333, rule => Bsb]',
+        ];
+    }
 
-        $transaction = $this->createTransaction();
-        $transaction->setAttribute('transactionCode');
-
-        new AbaGenerator($this->createDescriptiveRecord(), [$transaction])->getContents();
+    /**
+     * @see testShouldCalculateFileTotals
+     */
+    public static function provideTransactionAmounts(): iterable
+    {
+        yield 'only credits' => [
+            'creditAmounts' => ['100', '250'],
+            'debitAmounts' => [],
+            'expectedTotalLine' => '7999-999            000000035000000003500000000000                        000002'
+                . '                                        ',
+        ];
+        yield 'only debits' => [
+            'creditAmounts' => [],
+            'debitAmounts' => ['1', '99'],
+            'expectedTotalLine' => '7999-999            000000010000000000000000000100                        000002'
+                . '                                        ',
+        ];
+        yield 'more credits than debits' => [
+            'creditAmounts' => ['1000'],
+            'debitAmounts' => ['1'],
+            'expectedTotalLine' => '7999-999            000000099900000010000000000001                        000002'
+                . '                                        ',
+        ];
+        yield 'more debits than credits' => [
+            'creditAmounts' => ['1'],
+            'debitAmounts' => ['1000'],
+            'expectedTotalLine' => '7999-999            000000099900000000010000001000                        000002'
+                . '                                        ',
+        ];
+        yield 'balanced' => [
+            'creditAmounts' => ['500', '500'],
+            'debitAmounts' => ['1000'],
+            'expectedTotalLine' => '7999-999            000000000000000010000000001000                        000003'
+                . '                                        ',
+        ];
+        yield 'maximum amount' => [
+            'creditAmounts' => ['9999999999'],
+            'debitAmounts' => [],
+            'expectedTotalLine' => '7999-999            999999999999999999990000000000                        000001'
+                . '                                        ',
+        ];
     }
 
     /**
@@ -59,6 +136,73 @@ final class AbaGeneratorTest extends AbstractUnitTestCase
         $this->expectException(InvalidArgumentException::class);
 
         new AbaGenerator($this->createDescriptiveRecord(), ['invalid'])->getContents();
+    }
+
+    /**
+     * @param string[] $creditAmounts
+     * @param string[] $debitAmounts
+     *
+     * @throws \EonX\EasyBankFiles\Generation\Common\Exception\InvalidArgumentException
+     */
+    #[DataProvider('provideTransactionAmounts')]
+    #[Group('Generator-Aba')]
+    public function testShouldCalculateFileTotals(
+        array $creditAmounts,
+        array $debitAmounts,
+        string $expectedTotalLine,
+    ): void {
+        $transactions = [];
+        foreach ($creditAmounts as $amount) {
+            $transactions[] = $this->createTransaction()
+                ->setAttribute('amount', $amount);
+        }
+        foreach ($debitAmounts as $amount) {
+            $transactions[] = $this->createTransaction(self::TRANSACTION_CODE_DEBIT)
+                ->setAttribute('amount', $amount);
+        }
+
+        $generator = new AbaGenerator($this->createDescriptiveRecord(), $transactions);
+
+        self::assertStringEndsWith("\r\n" . $expectedTotalLine . "\r\n", $generator->getContents());
+    }
+
+    /**
+     * @throws \EonX\EasyBankFiles\Generation\Common\Exception\InvalidArgumentException
+     */
+    #[Group('Generator-Aba')]
+    public function testShouldGenerateFile(): void
+    {
+        $debitTransaction = new Transaction([
+            'bsbNumber' => '111-222',
+            'accountNumber' => '123456789',
+            'indicator' => 'N',
+            'transactionCode' => self::TRANSACTION_CODE_DEBIT,
+            'amount' => 1,
+            'titleOfAccount' => 'SOME TITLE',
+            'lodgementReference' => 'some-reference',
+            'traceBsb' => '333-444',
+            'traceAccountNumber' => '7654321',
+            'nameOfRemitter' => 'SOME REMITTER',
+            'amountOfWithholdingTax' => 25,
+        ]);
+
+        $generator = new AbaGenerator(
+            $this->createDescriptiveRecord(),
+            [$this->createTransaction(), $debitTransaction]
+        );
+
+        $expectedLines = [
+            '0                 01UFI       SOME USER NAME            123456PAYMENTS    100817'
+                . '                                        ',
+            '1123-456  1234567 500000043452TRUST ME                        some-lodgement-ref'
+                . '654-321987654321TEST REMITTER 1600000000',
+            '1111-222123456789N130000000001SOME TITLE                      some-reference    '
+                . '333-444  7654321SOME REMITTER   00000025',
+            '7999-999            000004345100000434520000000001                        000002'
+                . '                                        ',
+            '',
+        ];
+        self::assertSame(\implode("\r\n", $expectedLines), $generator->getContents());
     }
 
     /**
@@ -127,6 +271,47 @@ final class AbaGeneratorTest extends AbstractUnitTestCase
     }
 
     /**
+     * @throws \EonX\EasyBankFiles\Generation\Common\Exception\InvalidArgumentException
+     */
+    #[Group('Generator-Aba')]
+    public function testShouldThrowExceptionWithEmptyRequiredAttribute(): void
+    {
+        $transaction = $this->createTransaction();
+        $transaction->setAttribute('transactionCode');
+
+        $this->expectException(ValidationFailedException::class);
+        $this->expectExceptionMessage(
+            'Validation Errors. [attribute => transactionCode, value => , rule => Required]'
+        );
+
+        new AbaGenerator($this->createDescriptiveRecord(), [$transaction])->getContents();
+    }
+
+    /**
+     * @throws \EonX\EasyBankFiles\Generation\Common\Exception\InvalidArgumentException
+     */
+    #[DataProvider('provideInvalidTransactionAttributes')]
+    #[Group('Generator-Aba')]
+    public function testShouldThrowExceptionWithInvalidAttributes(
+        array $attributes,
+        array $expectedErrors,
+        string $expectedMessage,
+    ): void {
+        $transaction = $this->createTransaction();
+        foreach ($attributes as $attribute => $value) {
+            $transaction->setAttribute($attribute, $value);
+        }
+
+        try {
+            new AbaGenerator($this->createDescriptiveRecord(), [$transaction])->getContents();
+            self::fail('Exception was not thrown.');
+        } /** @noinspection PhpRedundantCatchClauseInspection */ catch (ValidationFailedException $exception) {
+            self::assertSame($expectedErrors, $exception->getErrors());
+            self::assertSame($expectedMessage, $exception->getMessage());
+        }
+    }
+
+    /**
      * Should thrown validation exception if BSB format is invalid.
      *
      * @throws \EonX\EasyBankFiles\Generation\Common\Exception\InvalidArgumentException
@@ -189,8 +374,8 @@ final class AbaGeneratorTest extends AbstractUnitTestCase
         return new DescriptiveRecord([
             'reelSequenceNumber' => '01',
             'userFinancialInstitution' => 'UFI',
-            'nameOfUserSupplyingFile' => 'LOYALTY CORP AUSTRALIA',
-            'numberOfUserSupplyingFile' => 492627,
+            'nameOfUserSupplyingFile' => 'SOME USER NAME',
+            'numberOfUserSupplyingFile' => 123456,
             'descriptionOfEntries' => 'PAYMENTS',
             'dateToBeProcessed' => '100817',
         ]);
@@ -217,15 +402,15 @@ final class AbaGeneratorTest extends AbstractUnitTestCase
     protected function createTransaction(?int $transactionCode = null): Transaction
     {
         return new Transaction([
-            'bsbNumber' => '083-163',
-            'accountNumber' => '1234356',
+            'bsbNumber' => '123-456',
+            'accountNumber' => '1234567',
             'transactionCode' => $transactionCode ?? self::TRANSACTION_CODE_CREDIT,
             'amount' => '0000043452',
             'titleOfAccount' => 'TRUST ME',
-            'lodgementReference' => '0049e2d7dd1288d086',
-            'traceBsb' => '083-170',
-            'traceAccountNumber' => '739827524',
-            'nameOfRemitter' => 'TEST PAY RENT RE',
+            'lodgementReference' => 'some-lodgement-ref',
+            'traceBsb' => '654-321',
+            'traceAccountNumber' => '987654321',
+            'nameOfRemitter' => 'TEST REMITTER 16',
             'amountOfWithholdingTax' => '00000000',
         ]);
     }

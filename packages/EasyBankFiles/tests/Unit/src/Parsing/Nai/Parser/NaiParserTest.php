@@ -137,6 +137,29 @@ final class NaiParserTest extends AbstractUnitTestCase
         }
     }
 
+    public function testParserConnectsGroupsAccountsAndTransactions(): void
+    {
+        $parser = new NaiParser($this->getSampleFileContents('two_groups.NAI'));
+
+        $file = $parser->getFile();
+        self::assertInstanceOf(File::class, $file);
+        [$firstGroup, $secondGroup] = $parser->getGroups();
+        [$firstAccount, $secondAccount, $thirdAccount] = $parser->getAccounts();
+        $transactions = $parser->getTransactions();
+        self::assertSame([$firstGroup, $secondGroup], $file->getGroups());
+        self::assertSame($file, $firstGroup->getFile());
+        self::assertSame([$firstAccount, $secondAccount], $firstGroup->getAccounts());
+        self::assertSame([$thirdAccount], $secondGroup->getAccounts());
+        self::assertSame($firstGroup, $secondAccount->getGroup());
+        self::assertSame($secondGroup, $thirdAccount->getGroup());
+        self::assertSame([$transactions[0], $transactions[1]], $firstAccount->getTransactions());
+        self::assertSame([$transactions[2]], $secondAccount->getTransactions());
+        self::assertSame([$transactions[3]], $thirdAccount->getTransactions());
+        self::assertSame($firstAccount, $transactions[1]->getAccount());
+        self::assertSame($thirdAccount, $transactions[3]->getAccount());
+        self::assertSame([], $parser->getErrors());
+    }
+
     /**
      * Parser should handle structure errors as expected.
      */
@@ -145,6 +168,28 @@ final class NaiParserTest extends AbstractUnitTestCase
         $parser = new NaiParser($this->getSampleFileContents('structure_errors.NAI'));
 
         self::assertCount(8, $parser->getErrors());
+    }
+
+    public function testParserParsesAccountSummaryCodes(): void
+    {
+        $parser = new NaiParser($this->getSampleFileContents('two_groups.NAI'));
+
+        [$account] = $parser->getAccounts();
+        $identifier = $account->getIdentifier();
+        self::assertSame('111111111', $identifier->getCommercialAccountNumber());
+        self::assertSame('AUD', $identifier->getCurrencyCode());
+        self::assertSame([
+            [
+                'amount' => '12345',
+                'code' => '015',
+                'description' => 'Closing balance',
+            ],
+            [
+                'amount' => '5000',
+                'code' => '100',
+                'description' => 'Total credits',
+            ],
+        ], $identifier->getTransactionCodes());
     }
 
     public function testParserParsesBaiTransactionWithEmptyFundsType(): void
@@ -158,6 +203,27 @@ final class NaiParserTest extends AbstractUnitTestCase
         self::assertSame('TRANSFER REFERENCE1 FROM CUSTOMER', $parser->getTransactions()[0]->getText());
         self::assertCount(1, $parser->getErrors());
         self::assertSame('16,475,330', $parser->getErrors()[0]->getLine());
+    }
+
+    public function testParserParsesControlTotals(): void
+    {
+        $parser = new NaiParser($this->getSampleFileContents('two_groups.NAI'));
+
+        $file = $parser->getFile();
+        self::assertInstanceOf(File::class, $file);
+        self::assertSame(238.45, $file->getTrailer()->getFileControlTotalA());
+        self::assertSame(-166.44, $file->getTrailer()->getFileControlTotalB());
+        self::assertSame('2', $file->getTrailer()->getNumberOfGroups());
+        self::assertSame('16', $file->getTrailer()->getNumberOfRecords());
+        [$group] = $parser->getGroups();
+        $groupTrailer = $group->getTrailer();
+        self::assertSame(224.45, $groupTrailer->getGroupControlTotalA());
+        self::assertSame(-173.44, $groupTrailer->getGroupControlTotalB());
+        self::assertSame('2', $groupTrailer->getNumberOfAccounts());
+        [$account] = $parser->getAccounts();
+        $accountTrailer = $account->getTrailer();
+        self::assertSame(223.45, $accountTrailer->getAccountControlTotalA());
+        self::assertSame(-173.45, $accountTrailer->getAccountControlTotalB());
     }
 
     /**
@@ -297,6 +363,35 @@ final class NaiParserTest extends AbstractUnitTestCase
         }
 
         self::assertSame($expectedTransactions, $actualTransactions);
+    }
+
+    public function testParserParsesTransactionWithDistributedAvailability(): void
+    {
+        $parser = new NaiParser($this->getSampleFileContents('two_groups.NAI'));
+
+        $transaction = $parser->getTransactions()[2];
+        self::assertSame('100', $transaction->getAmount());
+        self::assertSame('S', $transaction->getFundsType());
+        self::assertSame('50', $transaction->getImmediateAvailabilityAmount());
+        self::assertSame('30', $transaction->getOneDayAvailabilityAmount());
+        self::assertSame('20', $transaction->getPlusTwoDayAvailabilityAmount());
+        self::assertSame('SOME-REF-3', $transaction->getReferenceNumber());
+        self::assertSame('SOME THIRD TEXT', $transaction->getText());
+        self::assertNull($transaction->getValueDate());
+    }
+
+    public function testParserParsesTransactionWithValueDate(): void
+    {
+        $parser = new NaiParser($this->getSampleFileContents('two_groups.NAI'));
+
+        $transaction = $parser->getTransactions()[1];
+        self::assertSame('1', $transaction->getAmount());
+        self::assertSame('V', $transaction->getFundsType());
+        self::assertSame('261223', $transaction->getValueDate());
+        self::assertSame('0900', $transaction->getValueTime());
+        self::assertSame('SOME-REF-2', $transaction->getReferenceNumber());
+        self::assertSame('SOME SECOND TEXT', $transaction->getText());
+        self::assertNull($transaction->getImmediateAvailabilityAmount());
     }
 
     public function testParserRejectsNaiTransactionWithEmptyFundsType(): void

@@ -4,11 +4,13 @@ declare(strict_types=1);
 namespace EonX\EasyBankFiles\Tests\Unit\Parsing\Brf\Parser;
 
 use EonX\EasyBankFiles\Parsing\Brf\Parser\BrfParser;
+use EonX\EasyBankFiles\Parsing\Brf\ValueObject\HeaderRecord;
 use EonX\EasyBankFiles\Tests\Unit\AbstractUnitTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 
 #[CoversClass(BrfParser::class)]
+#[CoversClass(HeaderRecord::class)]
 final class BrfParserTest extends AbstractUnitTestCase
 {
     /**

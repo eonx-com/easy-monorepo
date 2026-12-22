@@ -5,6 +5,8 @@ namespace EonX\EasyBankFiles\Tests\Unit\Parsing\DirectEntryBatch\Parser;
 
 use DateTime;
 use EonX\EasyBankFiles\Parsing\DirectEntryBatch\Parser\DirectEntryBatchParser;
+use EonX\EasyBankFiles\Parsing\DirectEntryBatch\ValueObject\Batch;
+use EonX\EasyBankFiles\Parsing\DirectEntryBatch\ValueObject\FileTotalRecord;
 use EonX\EasyBankFiles\Parsing\DirectEntryBatch\ValueObject\PaymentDetailRecord;
 use EonX\EasyBankFiles\Parsing\DirectEntryBatch\ValueObject\RefusalDetailRecord;
 use EonX\EasyBankFiles\Parsing\DirectEntryBatch\ValueObject\ReturnDetailRecord;
@@ -12,7 +14,12 @@ use EonX\EasyBankFiles\Tests\Unit\AbstractUnitTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 
+#[CoversClass(Batch::class)]
 #[CoversClass(DirectEntryBatchParser::class)]
+#[CoversClass(FileTotalRecord::class)]
+#[CoversClass(PaymentDetailRecord::class)]
+#[CoversClass(RefusalDetailRecord::class)]
+#[CoversClass(ReturnDetailRecord::class)]
 final class DirectEntryBatchParserTest extends AbstractUnitTestCase
 {
     /**

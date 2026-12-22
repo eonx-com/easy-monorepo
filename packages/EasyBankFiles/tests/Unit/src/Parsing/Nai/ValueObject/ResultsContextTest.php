@@ -59,4 +59,22 @@ final class ResultsContextTest extends AbstractUnitTestCase
 
         self::assertCount(4, $context->getErrors());
     }
+
+    public function testTransactionLineEndsWithSlash(): void
+    {
+        $transactions = [
+            [
+                'account' => 1,
+                'line' => '16,475,12300,0,1112223/',
+                'line_number' => 1,
+            ],
+        ];
+
+        $context = new ResultsContext([], [], [], [], $transactions);
+
+        self::assertCount(1, $context->getTransactions());
+        self::assertSame('1112223', $context->getTransactions()[0]->getReferenceNumber());
+        self::assertSame('', $context->getTransactions()[0]->getText());
+        self::assertSame([], $context->getErrors());
+    }
 }

@@ -7,11 +7,139 @@ use EonX\EasyBankFiles\Parsing\Brf\Exception\InvalidSignFieldException;
 use EonX\EasyBankFiles\Parsing\Brf\ValueObject\TrailerRecord;
 use EonX\EasyBankFiles\Tests\Unit\AbstractUnitTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 
 #[CoversClass(TrailerRecord::class)]
 final class TrailerRecordTest extends AbstractUnitTestCase
 {
+    /**
+     * @see testShouldReturnAmountForSignCode
+     */
+    public static function provideSignCodes(): iterable
+    {
+        yield '{' => [
+            'signCode' => '{',
+            'expectedAmount' => '120',
+            'expectedType' => 'credit',
+        ];
+        yield 'A' => [
+            'signCode' => 'A',
+            'expectedAmount' => '121',
+            'expectedType' => 'credit',
+        ];
+        yield 'B' => [
+            'signCode' => 'B',
+            'expectedAmount' => '122',
+            'expectedType' => 'credit',
+        ];
+        yield 'C' => [
+            'signCode' => 'C',
+            'expectedAmount' => '123',
+            'expectedType' => 'credit',
+        ];
+        yield 'D' => [
+            'signCode' => 'D',
+            'expectedAmount' => '124',
+            'expectedType' => 'credit',
+        ];
+        yield 'E' => [
+            'signCode' => 'E',
+            'expectedAmount' => '125',
+            'expectedType' => 'credit',
+        ];
+        yield 'F' => [
+            'signCode' => 'F',
+            'expectedAmount' => '126',
+            'expectedType' => 'credit',
+        ];
+        yield 'G' => [
+            'signCode' => 'G',
+            'expectedAmount' => '127',
+            'expectedType' => 'credit',
+        ];
+        yield 'H' => [
+            'signCode' => 'H',
+            'expectedAmount' => '128',
+            'expectedType' => 'credit',
+        ];
+        yield 'I' => [
+            'signCode' => 'I',
+            'expectedAmount' => '129',
+            'expectedType' => 'credit',
+        ];
+        yield '}' => [
+            'signCode' => '}',
+            'expectedAmount' => '120',
+            'expectedType' => 'debit',
+        ];
+        yield 'J' => [
+            'signCode' => 'J',
+            'expectedAmount' => '121',
+            'expectedType' => 'debit',
+        ];
+        yield 'K' => [
+            'signCode' => 'K',
+            'expectedAmount' => '122',
+            'expectedType' => 'debit',
+        ];
+        yield 'L' => [
+            'signCode' => 'L',
+            'expectedAmount' => '123',
+            'expectedType' => 'debit',
+        ];
+        yield 'M' => [
+            'signCode' => 'M',
+            'expectedAmount' => '124',
+            'expectedType' => 'debit',
+        ];
+        yield 'N' => [
+            'signCode' => 'N',
+            'expectedAmount' => '125',
+            'expectedType' => 'debit',
+        ];
+        yield 'O' => [
+            'signCode' => 'O',
+            'expectedAmount' => '126',
+            'expectedType' => 'debit',
+        ];
+        yield 'P' => [
+            'signCode' => 'P',
+            'expectedAmount' => '127',
+            'expectedType' => 'debit',
+        ];
+        yield 'Q' => [
+            'signCode' => 'Q',
+            'expectedAmount' => '128',
+            'expectedType' => 'debit',
+        ];
+        yield 'R' => [
+            'signCode' => 'R',
+            'expectedAmount' => '129',
+            'expectedType' => 'debit',
+        ];
+    }
+
+    /**
+     * @throws \EonX\EasyBankFiles\Parsing\Brf\Exception\InvalidSignFieldException
+     */
+    #[DataProvider('provideSignCodes')]
+    #[Group('Brf-Trailer')]
+    public function testShouldReturnAmountForSignCode(
+        string $signCode,
+        string $expectedAmount,
+        string $expectedType,
+    ): void {
+        $trailer = new TrailerRecord([
+            'settlementAmount' => '00000000000012' . $signCode,
+        ]);
+
+        self::assertSame([
+            'amount' => $expectedAmount,
+            'type' => $expectedType,
+        ], $trailer->getSettlementAmount());
+    }
+
     /**
      * Should return amount of error corrections.
      *
@@ -133,27 +261,6 @@ final class TrailerRecordTest extends AbstractUnitTestCase
 
         self::assertCount(2, $trailer->getNumberOfReversals());
         self::assertSame($expected, $trailer->getNumberOfReversals());
-    }
-
-    /**
-     * Should return settlement amount.
-     *
-     * @throws \EonX\EasyBankFiles\Parsing\Brf\Exception\InvalidSignFieldException
-     */
-    #[Group('Brf-Trailer')]
-    public function testShouldReturnSettlementAmount(): void
-    {
-        $expected = [
-            'amount' => '12517',
-            'type' => 'credit',
-        ];
-
-        $trailer = new TrailerRecord([
-            'settlementAmount' => '00000000001251G',
-        ]);
-
-        self::assertCount(2, $trailer->getSettlementAmount());
-        self::assertSame($expected, $trailer->getSettlementAmount());
     }
 
     /**
