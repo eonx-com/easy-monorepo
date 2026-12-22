@@ -9,6 +9,7 @@ use EonX\EasyUtils\Tests\Unit\AbstractUnitTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Serializer\Exception\NotNormalizableValueException;
 use Symfony\Component\Serializer\Normalizer\DateTimeNormalizer;
+use Symfony\Component\Serializer\Serializer;
 
 final class CarbonImmutableNormalizerTest extends AbstractUnitTestCase
 {
@@ -79,6 +80,25 @@ final class CarbonImmutableNormalizerTest extends AbstractUnitTestCase
         $result = $normalizer->hasCacheableSupportsMethod();
 
         self::assertTrue($result);
+    }
+
+    public function testSerializerDenormalizesDateToCarbonImmutable(): void
+    {
+        $serializer = new Serializer([new CarbonImmutableNormalizer(new DateTimeNormalizer())]);
+
+        $result = $serializer->denormalize('2021-12-16T17:00:00+07:00', CarbonImmutable::class);
+
+        self::assertInstanceOf(CarbonImmutable::class, $result);
+        self::assertSame('2021-12-16T17:00:00+07:00', $result->toAtomString());
+    }
+
+    public function testSerializerNormalizesDate(): void
+    {
+        $serializer = new Serializer([new CarbonImmutableNormalizer(new DateTimeNormalizer())]);
+
+        $result = $serializer->normalize(new CarbonImmutable('2021-12-16T17:00:00+07:00'));
+
+        self::assertSame('2021-12-16T17:00:00+07:00', $result);
     }
 
     /**

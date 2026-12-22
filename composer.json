@@ -326,6 +326,8 @@
             "EonX\\EasyTest\\Tests\\Unit\\": "packages/EasyTest/tests/Unit/src",
             "EonX\\EasyTest\\Tests\\Unit\\Bundle\\": "packages/EasyTest/tests/Unit/bundle",
             "EonX\\EasyUtils\\Tests\\": "packages/EasyUtils/tests",
+            "EonX\\EasyUtils\\Tests\\Application\\Bundle\\": "packages/EasyUtils/tests/Application/bundle",
+            "EonX\\EasyUtils\\Tests\\Fixture\\App\\": "packages/EasyUtils/tests/Fixture/app/src",
             "EonX\\EasyUtils\\Tests\\Unit\\": "packages/EasyUtils/tests/Unit/src",
             "EonX\\EasyUtils\\Tests\\Unit\\Bundle\\": "packages/EasyUtils/tests/Unit/bundle",
             "EonX\\EasyUtils\\Tests\\Unit\\Laravel\\": "packages/EasyUtils/tests/Unit/laravel",

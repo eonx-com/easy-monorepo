@@ -16,6 +16,16 @@ use EonX\EasyUtils\Tests\Unit\AbstractSensitiveDataSanitizerTestCase;
 
 final class SensitiveDataSanitizerTest extends AbstractSensitiveDataSanitizerTestCase
 {
+    public function testSanitizeKeepsEmbeddedJsonWithoutSensitiveDataUnchanged(): void
+    {
+        $string = 'Request { "name":  "Nathan" } failed';
+        $sut = $this->getSanitizer('*REDACTED*', ['password']);
+
+        $result = $sut->sanitize($string);
+
+        self::assertSame($string, $result);
+    }
+
     /**
      * @param string[]|null $keysToMask
      */

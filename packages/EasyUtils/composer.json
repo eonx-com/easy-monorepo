@@ -32,6 +32,8 @@
     "autoload-dev": {
         "psr-4": {
             "EonX\\EasyUtils\\Tests\\": "tests",
+            "EonX\\EasyUtils\\Tests\\Application\\Bundle\\": "tests/Application/bundle",
+            "EonX\\EasyUtils\\Tests\\Fixture\\App\\": "tests/Fixture/app/src",
             "EonX\\EasyUtils\\Tests\\Unit\\": "tests/Unit/src",
             "EonX\\EasyUtils\\Tests\\Unit\\Bundle\\": "tests/Unit/bundle",
             "EonX\\EasyUtils\\Tests\\Unit\\Laravel\\": "tests/Unit/laravel"

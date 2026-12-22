@@ -410,6 +410,10 @@ final class NumberTest extends TestCase
      */
     public static function provideMaxData(): iterable
     {
+        yield 'Null values are skipped' => [
+            'values' => [null, new Number(-30), null, new Number(-10), null],
+            'expectedValue' => -10,
+        ];
         yield [
             'values' => [new Number('100'), new Number('10'), new Number(400)],
             'expectedValue' => 400,
@@ -433,6 +437,10 @@ final class NumberTest extends TestCase
      */
     public static function provideMinData(): iterable
     {
+        yield 'Null values are skipped' => [
+            'values' => [null, new Number(10), null, new Number(30), null],
+            'expectedValue' => 10,
+        ];
         yield [
             'values' => [new Number('100'), new Number(10), new Number('400')],
             'expectedValue' => 10,
@@ -706,7 +714,7 @@ final class NumberTest extends TestCase
     }
 
     /**
-     * @param \EonX\EasyUtils\Math\ValueObject\Number[] $values
+     * @param (\EonX\EasyUtils\Math\ValueObject\Number|null)[] $values
      */
     #[DataProvider('provideMaxData')]
     public function testMaxSucceeds(array $values, ?int $expectedValue = null): void
@@ -717,7 +725,7 @@ final class NumberTest extends TestCase
     }
 
     /**
-     * @param \EonX\EasyUtils\Math\ValueObject\Number[] $values
+     * @param (\EonX\EasyUtils\Math\ValueObject\Number|null)[] $values
      */
     #[DataProvider('provideMinData')]
     public function testMinSucceeds(array $values, ?int $expectedValue = null): void

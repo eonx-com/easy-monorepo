@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace EonX\EasyUtils\Tests\Unit\Csv\Parser;
 
+use EonX\EasyUtils\Csv\Exception\MissingRequiredHeadersException;
 use EonX\EasyUtils\Csv\Exception\MissingValueForRequiredHeadersException;
 use EonX\EasyUtils\Csv\Parser\CsvWithHeadersParser;
 use EonX\EasyUtils\Csv\Provider\FromFileCsvContentsProvider;
@@ -134,6 +135,15 @@ final class CsvWithHeadersParserTest extends AbstractUnitTestCase
             __DIR__ . '/../../../../Fixture/Csv/missing_value_for_required_header.csv',
             CsvParserConfig::create(['required']),
             MissingValueForRequiredHeadersException::class,
+            'Missing values for required headers ["required"] for record 2',
+        ];
+
+        yield 'Required header missing' => [
+            __DIR__ . '/../../../../Fixture/Csv/ignore_case.csv',
+            CsvParserConfig::create(['requiredHeader', 'secondheader']),
+            MissingRequiredHeadersException::class,
+            'Missing required headers ["requiredHeader"], '
+            . 'given headers: ["requiredheader","secondheader","third_header"]',
         ];
     }
 
@@ -162,8 +172,10 @@ final class CsvWithHeadersParserTest extends AbstractUnitTestCase
         string $filename,
         CsvParserConfig $config,
         string $expectedException,
+        string $expectedMessage,
     ): void {
         $this->expectException($expectedException);
+        $this->expectExceptionMessage($expectedMessage);
 
         $parser = new CsvWithHeadersParser();
         $result = $parser->parse(new FromFileCsvContentsProvider($filename), $config);
