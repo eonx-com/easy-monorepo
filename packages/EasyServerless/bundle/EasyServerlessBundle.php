@@ -89,6 +89,14 @@ final class EasyServerlessBundle extends AbstractBundle
             $container->import('config/easy_bugsnag.php');
         }
 
+        if ($this->isBundleEnabled('EasyLockBundle', $builder) && $config['easy_lock']['enabled']) {
+            $container
+                ->parameters()
+                ->set(ConfigParam::EasyLockTtlMarginSeconds->value, $config['easy_lock']['ttl_margin_seconds']);
+
+            $container->import('config/easy_lock.php');
+        }
+
         if ($this->isBundleEnabled('EasyPaginationBundle', $builder)) {
             $container->import('config/easy_pagination.php');
         }

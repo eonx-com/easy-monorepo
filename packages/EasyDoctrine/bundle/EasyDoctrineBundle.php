@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace EonX\EasyDoctrine\Bundle;
 
+use EonX\EasyDoctrine\AwsRds\Resolver\AwsRdsConnectionParamsResolver;
 use EonX\EasyDoctrine\Bundle\CompilerPass\MigrationsFactoryCompilerPass;
 use EonX\EasyDoctrine\Bundle\CompilerPass\WithEventsEntityManagerCompilerPass;
 use EonX\EasyDoctrine\Bundle\Enum\BundleParam;
@@ -75,8 +76,31 @@ final class EasyDoctrineBundle extends AbstractBundle
         array $config,
         ContainerConfigurator $container,
     ): void {
-        if ($config['aws_rds']['iam']['enabled'] || $config['aws_rds']['ssl']['enabled']) {
+        $iamConfig = $config['aws_rds']['iam'];
+        $sslConfig = $config['aws_rds']['ssl'];
+
+        if ($iamConfig['enabled'] || $sslConfig['enabled']) {
+            $container
+                ->parameters()
+                ->set(
+                    ConfigParam::AwsRdsIamAwsUsername->value,
+                    $iamConfig['enabled'] ? $iamConfig['aws_username'] : null
+                )
+                ->set(ConfigParam::AwsRdsSslMode->value, $sslConfig['enabled'] ? $sslConfig['mode'] : null);
+
             $container->import('config/aws_rds.php');
+
+            // The application can register its own providers, so disabled features must not get them
+            $resolver = $container->services()
+                ->get(AwsRdsConnectionParamsResolver::class);
+
+            if ($iamConfig['enabled'] === false) {
+                $resolver->arg('$authTokenProvider', null);
+            }
+
+            if ($sslConfig['enabled'] === false) {
+                $resolver->arg('$certificateAuthorityProvider', null);
+            }
         }
 
         $this->registerAwsRdsIamConfiguration($config, $container);
@@ -104,8 +128,7 @@ final class EasyDoctrineBundle extends AbstractBundle
             ->set(ConfigParam::AwsRdsIamAssumeRoleRegion->value, $config['assume_role_region'])
             ->set(ConfigParam::AwsRdsIamAssumeRoleSessionName->value, $config['assume_role_session_name'])
             ->set(ConfigParam::AwsRdsIamAuthTokenLifetimeInMinutes->value, $config['auth_token_lifetime_in_minutes'])
-            ->set(ConfigParam::AwsRdsIamAwsRegion->value, $config['aws_region'])
-            ->set(ConfigParam::AwsRdsIamAwsUsername->value, $config['aws_username']);
+            ->set(ConfigParam::AwsRdsIamAwsRegion->value, $config['aws_region']);
 
         $container->import('config/aws_rds_iam.php');
     }
@@ -126,8 +149,7 @@ final class EasyDoctrineBundle extends AbstractBundle
 
         $container
             ->parameters()
-            ->set(ConfigParam::AwsRdsSslCaPath->value, $config['ca_path'])
-            ->set(ConfigParam::AwsRdsSslMode->value, $config['mode']);
+            ->set(ConfigParam::AwsRdsSslCaPath->value, $config['ca_path']);
 
         $container->import('config/aws_rds_ssl.php');
     }

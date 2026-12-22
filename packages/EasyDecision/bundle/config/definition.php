@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+use EonX\EasyDecision\Factory\DecisionFactoryInterface;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 
 return static function (DefinitionConfigurator $definition) {
@@ -17,10 +18,7 @@ return static function (DefinitionConfigurator $definition) {
                         ->thenInvalid('Class %s does not exist.')
                     ->end()
                 ->end()
-                ->info(
-                    'Decision type mapping to be used by '
-                    . '\EonX\EasyDecision\Factory\DecisionFactoryInterface::createByName'
-                )
+                ->info('Decision type mapping to be used by ' . DecisionFactoryInterface::class . '::createByName')
             ->end()
         ->end();
 };

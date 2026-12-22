@@ -29,6 +29,12 @@ return App::config([
                             'prefix' => 'EonX\EasyApiPlatform\Tests\Fixture\App\CustomPaginator\ApiResource',
                             'type' => 'attribute',
                         ],
+                        'AppNestedResourceInputApiResource' => [
+                            'dir' => param('kernel.project_dir') . '/src/NestedResourceInput/ApiResource',
+                            'is_bundle' => false,
+                            'prefix' => 'EonX\EasyApiPlatform\Tests\Fixture\App\NestedResourceInput\ApiResource',
+                            'type' => 'attribute',
+                        ],
                         'AppReturnNotFoundOnReadOperationApiResource' => [
                             'dir' => param('kernel.project_dir') . '/src/ReturnNotFoundOnReadOperation/ApiResource',
                             'is_bundle' => false,

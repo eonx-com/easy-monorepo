@@ -7,6 +7,7 @@ use DeepCopy\DeepCopy;
 use DeepCopy\Matcher\PropertyTypeMatcher;
 use Doctrine\Common\Collections\Collection;
 use EonX\EasyDoctrine\Bundle\Enum\ConfigServiceId;
+use EonX\EasyDoctrine\Common\Listener\OrmSessionHandlerSchemaListener;
 use EonX\EasyDoctrine\Common\Listener\TimestampableListener;
 use EonX\EasyDoctrine\DeepCopy\Filter\DoctrineInitializedCollectionDeepCopyFilter;
 use EonX\EasyDoctrine\EntityEvent\Copier\ObjectCopier;
@@ -21,6 +22,9 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         ->autoconfigure();
 
     $services->set(TimestampableListener::class);
+
+    $services->set(OrmSessionHandlerSchemaListener::class)
+        ->arg('$sessionHandler', service('session.handler')->nullOnInvalid());
 
     $services
         ->set(ConfigServiceId::DeletedEntityCopier->value, ObjectCopier::class)

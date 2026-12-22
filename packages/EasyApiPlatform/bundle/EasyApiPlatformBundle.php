@@ -39,6 +39,17 @@ final class EasyApiPlatformBundle extends AbstractBundle
             $container->import('config/output_sanitizer.php');
         }
 
+        if ($config['reject_existing_resources_in_nested_input']['enabled']) {
+            $container
+                ->parameters()
+                ->set(
+                    ConfigParam::RejectExistingResourcesInNestedInputIgnoredResources->value,
+                    $config['reject_existing_resources_in_nested_input']['ignored_resources']
+                );
+
+            $container->import('config/reject_existing_resources_in_nested_input.php');
+        }
+
         if ($config['return_not_found_on_read_operations']['enabled']) {
             $container->import('config/state_provider.php');
         }
@@ -65,8 +76,9 @@ final class EasyApiPlatformBundle extends AbstractBundle
         if ($this->isBundleEnabled('EasyErrorHandlerBundle', $builder)) {
             $easyErrorHandlerEnabled = \array_all(
                 $builder->getExtensionConfig('easy_api_platform'),
-                // @phpstan-ignore offsetAccess.nonOffsetAccessible
-                static fn(array $config): bool => ($config['easy_error_handler']['enabled'] ?? true) === true
+                static fn(mixed $config): bool => \is_array($config) === false
+                    // @phpstan-ignore offsetAccess.nonOffsetAccessible
+                    || ($config['easy_error_handler']['enabled'] ?? true) === true
             );
             if ($easyErrorHandlerEnabled) {
                 $builder->prependExtensionConfig('api_platform', [

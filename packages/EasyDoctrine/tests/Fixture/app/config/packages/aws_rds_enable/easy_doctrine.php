@@ -7,7 +7,9 @@ return App::config([
     'easy_doctrine' => [
         'aws_rds' => [
             'iam' => true,
-            'ssl' => true,
+            'ssl' => [
+                'ca_path' => __FILE__,
+            ],
         ],
     ],
 ]);

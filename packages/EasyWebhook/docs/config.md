@@ -12,9 +12,8 @@ You can configure global settings for the EasyWebhook package via a configuratio
 For Laravel applications, the EasyWebhook configuration file must be called `easy-webhook.php` and be located in the
 `config` directory.
 
-For Symfony applications, the EasyWebhook configuration file can be a YAML, XML or PHP file located under the
-`config/packages` directory, with a name like `easy_webhook.<format>`. The root node of the configuration must be called
-`easy_webhook`.
+For Symfony applications, write the configuration in PHP in `config/packages/easy_webhook.php`.
+YAML also works. The root node must be `easy_webhook`.
 
 ## Configuration options
 
