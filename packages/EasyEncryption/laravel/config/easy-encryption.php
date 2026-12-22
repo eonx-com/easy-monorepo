@@ -50,10 +50,7 @@ return [
 
         'role_arn' => null,
 
-        /**
-         * Key name to sign hashes with. When empty, default_key_name is used.
-         */
-        'sign_key_name' => null,
+        'sign_key_name' => 'app-sign',
 
         'use_aws_cloud_hsm_configure_tool' => false,
 

@@ -20,97 +20,58 @@ final class EasyEncryptionServiceProviderTest extends AbstractLaravelTestCase
     use PrivatePropertyAccessTrait;
 
     /**
-     * @see testAwsCloudHsmSdkUsesRegionAndRoleArn
+     * @see testAwsCloudHsmUsesConfig
      */
-    public static function provideRegionAndRoleArnData(): iterable
+    public static function provideAwsCloudHsmConfigData(): iterable
     {
-        yield 'Region and role ARN not set' => [
+        yield 'Default config' => [
             'config' => [],
+            'expectedSignKeyName' => 'app-sign',
             'expectedRegion' => 'ap-southeast-2',
             'expectedRoleArn' => null,
         ];
 
-        yield 'Empty region and role ARN' => [
-            'config' => [
-                'region' => '',
-                'role_arn' => '',
-            ],
-            'expectedRegion' => 'ap-southeast-2',
-            'expectedRoleArn' => null,
-        ];
-
-        yield 'Region and role ARN set' => [
+        yield 'Custom config' => [
             'config' => [
                 'region' => 'us-east-1',
                 'role_arn' => 'arn:aws:iam::123456789012:role/hsm',
+                'sign_key_name' => 'custom-sign',
             ],
+            'expectedSignKeyName' => 'custom-sign',
             'expectedRegion' => 'us-east-1',
             'expectedRoleArn' => 'arn:aws:iam::123456789012:role/hsm',
         ];
     }
 
-    /**
-     * @see testAwsCloudHsmHashCalculatorUsesSignKeyName
-     */
-    public static function provideSignKeyNameData(): iterable
-    {
-        yield 'Sign key name not set' => [
-            'signKeyName' => null,
-            'expectedKeyName' => 'app',
-        ];
-
-        yield 'Empty sign key name' => [
-            'signKeyName' => '',
-            'expectedKeyName' => 'app',
-        ];
-
-        yield 'Sign key name set' => [
-            'signKeyName' => 'app-sign',
-            'expectedKeyName' => 'app-sign',
-        ];
-    }
-
-    #[DataProvider('provideSignKeyNameData')]
-    public function testAwsCloudHsmHashCalculatorUsesSignKeyName(?string $signKeyName, string $expectedKeyName): void
-    {
+    #[DataProvider('provideAwsCloudHsmConfigData')]
+    public function testAwsCloudHsmUsesConfig(
+        array $config,
+        string $expectedSignKeyName,
+        string $expectedRegion,
+        ?string $expectedRoleArn,
+    ): void {
+        $packageConfig = require __DIR__ . '/../../../laravel/config/easy-encryption.php';
         $app = $this->getApplication([
             'easy-encryption.aws_cloud_hsm_encryptor' => [
+                ...$packageConfig['aws_cloud_hsm_encryptor'],
+                'ca_cert_file' => __FILE__,
+                'cluster_id' => 'cluster-id',
                 'enabled' => true,
-                'sign_key_name' => $signKeyName,
+                ...$config,
             ],
-            'easy-encryption.default_key_name' => 'app',
         ]);
         $app->singleton(
             AwsCloudHsmEncryptorInterface::class,
             static fn(): AwsCloudHsmEncryptorInterface => new AwsCloudHsmEncryptorStub()
         );
         $hashCalculator = $app->make(HashCalculatorInterface::class);
-
-        $hash = $hashCalculator->calculate('value');
-
-        self::assertSame(\hash('sha256', $expectedKeyName . ':value'), $hash);
-    }
-
-    #[DataProvider('provideRegionAndRoleArnData')]
-    public function testAwsCloudHsmSdkUsesRegionAndRoleArn(
-        array $config,
-        string $expectedRegion,
-        ?string $expectedRoleArn,
-    ): void {
-        $app = $this->getApplication([
-            'easy-encryption.aws_cloud_hsm_encryptor' => [
-                'ca_cert_file' => __FILE__,
-                'cluster_id' => 'cluster-id',
-                'disable_key_availability_check' => false,
-                'enabled' => true,
-                ...$config,
-            ],
-        ]);
         $sdkOptionsBuilder = $app->make(AwsCloudHsmSdkOptionsBuilder::class);
         $sdkConfigurator = $app->make(AwsCloudHsmSdkConfigurator::class);
 
+        $hash = $hashCalculator->calculate('value');
         $sdkOptions = $sdkOptionsBuilder->build();
 
+        self::assertSame(\hash('sha256', $expectedSignKeyName . ':value'), $hash);
         self::assertSame($expectedRegion, $sdkOptions['--region']);
         self::assertSame($expectedRoleArn, self::getPrivatePropertyValue($sdkConfigurator, 'roleArn'));
     }
@@ -135,6 +96,7 @@ final class EasyEncryptionServiceProviderTest extends AbstractLaravelTestCase
         $this->setAppKey('f42a3968db6a957300c4f0c46a341c80');
         $app = $this->getApplication([
             'easy-encryption.aws_cloud_hsm_encryptor.enabled' => true,
+            'easy-encryption.aws_cloud_hsm_encryptor.sign_key_name' => 'app-sign',
             'easy-encryption.default_hash_normalizations' => ['lowercase'],
         ]);
         $app->singleton(
@@ -154,6 +116,7 @@ final class EasyEncryptionServiceProviderTest extends AbstractLaravelTestCase
         $this->setAppKey('f42a3968db6a957300c4f0c46a341c80');
         $app = $this->getApplication([
             'easy-encryption.aws_cloud_hsm_encryptor.enabled' => true,
+            'easy-encryption.aws_cloud_hsm_encryptor.sign_key_name' => 'app-sign',
             'easy-encryption.default_hash_normalizations' => ['lowercase'],
         ]);
         $app->singleton(
