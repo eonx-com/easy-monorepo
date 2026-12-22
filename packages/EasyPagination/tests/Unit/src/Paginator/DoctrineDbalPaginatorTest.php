@@ -8,6 +8,7 @@ use Doctrine\DBAL\Query\QueryBuilder;
 use EonX\EasyPagination\Pagination\Pagination;
 use EonX\EasyPagination\Pagination\PaginationInterface;
 use EonX\EasyPagination\Paginator\DoctrineDbalPaginator;
+use EonX\EasyPagination\Tests\Stub\Driver\RowsEstimateDriverStub;
 use PHPUnit\Framework\Attributes\DataProvider;
 use stdClass;
 use Symfony\Component\Uid\Uuid;
@@ -305,6 +306,25 @@ final class DoctrineDbalPaginatorTest extends AbstractDoctrineDbalPaginatorTestC
         yield 'a UUID key' => [
             'ownKey' => '0f8fad5b-d9cb-469f-a165-70867728950e',
         ];
+    }
+
+    public function testGetItemsSendsOneQueryWhenNoPrimaryKeysMatch(): void
+    {
+        $driver = new RowsEstimateDriverStub(self::createSqlitePlatform());
+        $connection = $this->getDoctrineDbalConnection($driver);
+        self::createItemsTable($connection);
+        self::addItemToTable($connection, 'my-title');
+        $paginator = new DoctrineDbalPaginator(Pagination::create(1, 15), $connection, 'items', 'i');
+        $paginator->hasJoinsInQuery();
+        $paginator->setFilterCriteria(static function (QueryBuilder $queryBuilder): void {
+            $queryBuilder->where("i.title = 'my-title-1'");
+        });
+        $driver->resetQueries();
+
+        $result = $paginator->getItems();
+
+        self::assertSame([], $result);
+        self::assertCount(1, $driver->getQueries());
     }
 
     /**

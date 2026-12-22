@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace EonX\EasyPagination\Tests\Unit\Paginator;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Driver;
 use Doctrine\DBAL\DriverManager;
 use EonX\EasyPagination\Tests\Stub\Enum\Status;
 use EonX\EasyPagination\Tests\Unit\AbstractUnitTestCase;
@@ -62,16 +63,18 @@ abstract class AbstractDoctrineDbalPaginatorTestCase extends AbstractUnitTestCas
     /**
      * @throws \Doctrine\DBAL\Exception
      */
-    protected function getDoctrineDbalConnection(): Connection
+    protected function getDoctrineDbalConnection(?Driver $driver = null): Connection
     {
         if ($this->connection !== null) {
             return $this->connection;
         }
 
-        $this->connection = DriverManager::getConnection([
-            'driver' => 'pdo_sqlite',
-            'memory' => true,
-        ]);
+        $this->connection = $driver !== null
+            ? new Connection([], $driver)
+            : DriverManager::getConnection([
+                'driver' => 'pdo_sqlite',
+                'memory' => true,
+            ]);
 
         return $this->connection;
     }

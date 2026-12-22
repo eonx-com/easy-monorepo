@@ -74,6 +74,17 @@ final class IterablePaginatorTest extends AbstractUnitTestCase
         ];
     }
 
+    public function testJsonSerializeSucceeds(): void
+    {
+        $paginator = new IterablePaginator(Pagination::create(2, 15), ['some-item']);
+
+        self::assertJsonStringEqualsJsonString(
+            '{"items":["some-item"],"pagination":{"nextPageUrl":"?page=3&perPage=15","page":2,"perPage":15,'
+            . '"previousPageUrl":"?page=1&perPage=15"}}',
+            (string) \json_encode($paginator)
+        );
+    }
+
     #[DataProvider('providePaginatorGetItemsData')]
     public function testPaginatorGetItems(iterable $items, callable $assert, ?callable $transformer = null): void
     {

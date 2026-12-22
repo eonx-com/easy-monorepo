@@ -166,6 +166,40 @@ final class DoctrineOrmPaginatorTest extends AbstractDoctrineOrmPaginatorTestCas
             },
         ];
 
+        yield '2 items indexed by title' => [
+            Pagination::create(1, 15),
+            Item::class,
+            'i',
+            'i.title',
+            function (EntityManagerInterface $manager): void {
+                self::createItemsTable($manager);
+                self::addItemToTable($manager, 'my-title');
+                self::addItemToTable($manager, 'my-title-1');
+            },
+            static function (DoctrineOrmPaginator $paginator): void {
+                self::assertSame(['my-title', 'my-title-1'], \array_keys($paginator->getItems()));
+            },
+        ];
+
+        yield 'No items when no primary keys match' => [
+            Pagination::create(1, 15),
+            Item::class,
+            'i',
+            null,
+            function (EntityManagerInterface $manager, DoctrineOrmPaginator $paginator): void {
+                self::createItemsTable($manager);
+                self::addItemToTable($manager, 'my-title');
+
+                $paginator->hasJoinsInQuery();
+                $paginator->setFilterCriteria(static function (QueryBuilder $queryBuilder): void {
+                    $queryBuilder->where("i.title = 'my-title-1'");
+                });
+            },
+            static function (DoctrineOrmPaginator $paginator): void {
+                self::assertSame([], $paginator->getItems());
+            },
+        ];
+
         yield 'Paginate children of item by title' => [
             Pagination::create(1, 15),
             ChildItem::class,

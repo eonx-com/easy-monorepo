@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace EonX\EasyPagination\Tests\Unit;
 
+use Doctrine\DBAL\DriverManager;
+use Doctrine\DBAL\Platforms\AbstractPlatform;
 use EonX\EasyPagination\Provider\PaginationConfigProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
@@ -24,6 +26,14 @@ abstract class AbstractUnitTestCase extends TestCase
         if ($filesystem->exists($var)) {
             $filesystem->remove($var);
         }
+    }
+
+    protected static function createSqlitePlatform(): AbstractPlatform
+    {
+        return DriverManager::getConnection([
+            'driver' => 'pdo_sqlite',
+            'memory' => true,
+        ])->getDatabasePlatform();
     }
 
     protected function createConfig(

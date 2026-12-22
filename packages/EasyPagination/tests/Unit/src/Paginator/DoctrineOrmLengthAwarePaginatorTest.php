@@ -3,30 +3,23 @@ declare(strict_types=1);
 
 namespace EonX\EasyPagination\Tests\Unit\Paginator;
 
-use Doctrine\Common\Collections\ArrayCollection;
-use Doctrine\DBAL\Connection;
-use Doctrine\DBAL\ParameterType;
-use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
-use Doctrine\DBAL\Result;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Query;
-use Doctrine\ORM\Query\Parameter;
+use Doctrine\ORM\Query\QueryException;
 use Doctrine\ORM\QueryBuilder;
 use EonX\EasyPagination\Pagination\Pagination;
 use EonX\EasyPagination\Pagination\PaginationInterface;
 use EonX\EasyPagination\Paginator\DoctrineOrmLengthAwarePaginator;
+use EonX\EasyPagination\Tests\Stub\Driver\RowsEstimateDriverStub;
 use EonX\EasyPagination\Tests\Stub\Entity\ChildItem;
 use EonX\EasyPagination\Tests\Stub\Entity\Item;
 use EonX\EasyPagination\Tests\Stub\Enum\Status;
+use EonX\EasyPagination\Tests\Stub\Walker\StatementListSqlWalkerStub;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Prophecy\Argument;
-use Prophecy\PhpUnit\ProphecyTrait;
 use Symfony\Component\Uid\Uuid;
 
 final class DoctrineOrmLengthAwarePaginatorTest extends AbstractDoctrineOrmPaginatorTestCase
 {
-    use ProphecyTrait;
-
     /**
      * @see testPaginator
      */
@@ -261,21 +254,92 @@ final class DoctrineOrmLengthAwarePaginatorTest extends AbstractDoctrineOrmPagin
     }
 
     /**
-     * @see testPaginatorGetTotalItems
+     * @see testGetTotalItemsInLargeDataset
      */
-    public static function provideRowsCount(): iterable
+    public static function providePreciseResultsLimits(): iterable
     {
-        yield 'Without precise calculation' => [
-            'approximateRowsCount' => 10000,
-            'preciseRowsCount' => 10,
-            'expectedRowsCount' => 10000,
+        yield 'Estimate above the limit' => [
+            'preciseResultsLimit' => 1999,
+            'expectedTotalItems' => 2000,
         ];
 
-        yield 'With precise calculation' => [
-            'approximateRowsCount' => 99,
-            'preciseRowsCount' => 97,
-            'expectedRowsCount' => 97,
+        yield 'Estimate equal to the limit' => [
+            'preciseResultsLimit' => 2000,
+            'expectedTotalItems' => 2,
         ];
+    }
+
+    #[DataProvider('providePreciseResultsLimits')]
+    public function testGetTotalItemsInLargeDataset(int $preciseResultsLimit, int $expectedTotalItems): void
+    {
+        $sut = $this->createLargeDatasetPaginator();
+        $sut->setFilterCriteria(static function (QueryBuilder $queryBuilder): void {
+            $queryBuilder
+                ->where('i.status = :status')
+                ->andWhere('i.title >= :from AND i.title < :to AND LENGTH(i.title) = LENGTH(:from)')
+                ->setParameter('from', 'title-1')
+                ->setParameter('status', Status::Active)
+                ->setParameter('to', 'title-3');
+        });
+        $sut->setLargeDatasetPaginationPreciseResultsLimit($preciseResultsLimit);
+
+        self::assertSame($expectedTotalItems, $sut->getTotalItems());
+    }
+
+    public function testGetTotalItemsInLargeDatasetIsPreciseWhenQueryHasStatementList(): void
+    {
+        $sut = $this->createLargeDatasetPaginator();
+        $this->getEntityManager()
+            ->getConfiguration()
+            ->setDefaultQueryHint(Query::HINT_CUSTOM_OUTPUT_WALKER, StatementListSqlWalkerStub::class);
+
+        self::assertSame(3, $sut->getTotalItems());
+    }
+
+    public function testGetTotalItemsInLargeDatasetSucceedsWithListParameter(): void
+    {
+        $sut = $this->createLargeDatasetPaginator();
+        $sut->setFilterCriteria(static function (QueryBuilder $queryBuilder): void {
+            $queryBuilder
+                ->where('i.title IN (:titles)')
+                ->setParameter('titles', ['title-1', 'title-3']);
+        });
+
+        self::assertSame(1000, $sut->getTotalItems());
+    }
+
+    public function testGetTotalItemsInLargeDatasetThrowsWhenParameterIsNotBound(): void
+    {
+        $sut = $this->createLargeDatasetPaginator();
+        $sut->setFilterCriteria(static function (QueryBuilder $queryBuilder): void {
+            $queryBuilder->where('i.title = :title');
+        });
+        $this->expectException(QueryException::class);
+        $this->expectExceptionMessage(
+            'Too few parameters: the query defines 1 parameters but you only bound 0'
+        );
+
+        $sut->getTotalItems();
+    }
+
+    public function testGetTotalItemsReturnsNumberOfDifferentItemsWhenJoinRepeatsRows(): void
+    {
+        $entityManager = $this->getEntityManager();
+        self::createItemsTable($entityManager);
+        self::createParentsTable($entityManager);
+        $firstItem = self::addItemToTable($entityManager, 'title-1');
+        $secondItem = self::addItemToTable($entityManager, 'title-2');
+        self::addChildItemToTable($entityManager, 'child-1', $firstItem);
+        self::addChildItemToTable($entityManager, 'child-2', $firstItem);
+        self::addChildItemToTable($entityManager, 'child-3', $secondItem);
+        $sut = new DoctrineOrmLengthAwarePaginator(Pagination::create(1, 15), $entityManager, Item::class, 'i');
+        $sut->setCommonCriteria(static function (QueryBuilder $queryBuilder): void {
+            $queryBuilder
+                ->join(ChildItem::class, 'ci')
+                ->where('ci.item = i');
+        });
+
+        self::assertSame(2, $sut->getTotalItems());
     }
 
     /**
@@ -298,82 +362,24 @@ final class DoctrineOrmLengthAwarePaginatorTest extends AbstractDoctrineOrmPagin
         $assert($paginator);
     }
 
-    #[DataProvider('provideRowsCount')]
-    public function testPaginatorGetTotalItems(
-        int $approximateRowsCount,
-        int $preciseRowsCount,
-        int $expectedRowsCount,
-    ): void {
-        $connection = $this->prophesize(Connection::class);
-        $entityManager = $this->prophesize(EntityManagerInterface::class);
-        $queryBuilder = $this->prophesize(QueryBuilder::class);
-        $query = $this->prophesize(Query::class);
-        $queryBuilder
-            ->from(Item::class, 'i', null)
-            ->willReturn($queryBuilder->reveal());
-        $entityManager
-            ->createQueryBuilder()
-            ->willReturn($queryBuilder->reveal());
-        $queryBuilder
-            ->getQuery()
-            ->willReturn($query->reveal());
-        $query->getSQL()
-            ->willReturn('some sql');
-        $queryBuilder
-            ->getParameters()
-            ->willReturn(new ArrayCollection([new Parameter('baz', 'test', ParameterType::STRING)]));
-        $query->getParameter('baz')
-            ->willReturn(new Parameter('baz', 'test', ParameterType::STRING));
-        $query->getDQL()
-            ->willReturn('SELECT i FROM ' . Item::class . ' i WHERE i.title LIKE :baz OR i.title LIKE :baz');
-        $query->getEntityManager()
-            ->willReturn($this->getEntityManager());
-        $query->getHints()
-            ->willReturn([]);
-        $query->hasHint(Argument::any())
-            ->willReturn(false);
-        $query->getHint(Argument::any())
-            ->willReturn(false);
-        $query->getHydrationMode()
-            ->willReturn(Query::HYDRATE_OBJECT);
-        $query->setResultSetMapping(Argument::any())
-            ->willReturn(null);
-        $entityManager
-            ->getConnection()
-            ->willReturn($connection->reveal());
-        $connection
-            ->getDatabasePlatform()
-            ->willReturn(new PostgreSQLPlatform());
-        $result = $this->prophesize(Result::class);
-        $connection
-            ->executeQuery(Argument::any(), ['test', 'test'], [ParameterType::STRING, ParameterType::STRING])
-            ->willReturn($result->reveal());
-        $result
-            ->fetchAssociative()
-            ->willReturn([
-                'QUERY PLAN' => \sprintf('rows=%d', $approximateRowsCount),
-            ]);
-        $queryBuilder
-            ->select('1')
-            ->willReturn($queryBuilder)
-            ->shouldBeCalled();
-        $queryBuilder
-            ->select('COUNT(DISTINCT i.id) as _count_i')
-            ->willReturn($queryBuilder->reveal());
-        $query
-            ->getResult()
-            ->willReturn([['_count_i' => $preciseRowsCount]]);
+    private function createLargeDatasetPaginator(): DoctrineOrmLengthAwarePaginator
+    {
+        $entityManager = $this->getEntityManager(
+            new RowsEstimateDriverStub(self::createSqlitePlatform(), 1000)
+        );
+        self::createItemsTable($entityManager);
+        self::addItemToTable($entityManager, 'title-1', Status::Active);
+        self::addItemToTable($entityManager, 'title-2', Status::Active);
+        self::addItemToTable($entityManager, 'title-2', Status::Inactive);
         $paginator = new DoctrineOrmLengthAwarePaginator(
             Pagination::create(1, 1),
-            $entityManager->reveal(),
+            $entityManager,
             Item::class,
-            'i',
-            null
+            'i'
         );
-        self::createItemsTable($this->getEntityManager());
         $paginator->setLargeDatasetEnabled();
         $paginator->setLargeDatasetPaginationPreciseResultsLimit(100);
 
-        self::assertEquals($expectedRowsCount, $paginator->getTotalItems());
+        return $paginator;
     }
 }

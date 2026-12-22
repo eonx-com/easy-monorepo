@@ -283,6 +283,8 @@
             "EonX\\EasyNotification\\Tests\\Unit\\Bundle\\": "packages/EasyNotification/tests/Unit/bundle",
             "EonX\\EasyNotification\\Tests\\Unit\\Laravel\\": "packages/EasyNotification/tests/Unit/laravel",
             "EonX\\EasyPagination\\Tests\\": "packages/EasyPagination/tests",
+            "EonX\\EasyPagination\\Tests\\Application\\": "packages/EasyPagination/tests/Application/src",
+            "EonX\\EasyPagination\\Tests\\Fixture\\App\\": "packages/EasyPagination/tests/Fixture/app/src",
             "EonX\\EasyPagination\\Tests\\Unit\\": "packages/EasyPagination/tests/Unit/src",
             "EonX\\EasyPagination\\Tests\\Unit\\Bundle\\": "packages/EasyPagination/tests/Unit/bundle",
             "EonX\\EasyPagination\\Tests\\Unit\\Laravel\\": "packages/EasyPagination/tests/Unit/laravel",
