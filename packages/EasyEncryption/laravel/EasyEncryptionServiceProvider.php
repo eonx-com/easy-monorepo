@@ -70,7 +70,8 @@ final class EasyEncryptionServiceProvider extends ServiceProvider
                 disableKeyAvailabilityCheck: $disableKeyAvailabilityCheck,
                 ipAddress: \config('easy-encryption.aws_cloud_hsm_encryptor.ip_address'),
                 clusterId: \config('easy-encryption.aws_cloud_hsm_encryptor.cluster_id'),
-                region: \config('easy-encryption.aws_cloud_hsm_encryptor.region'),
+                region: \config('easy-encryption.aws_cloud_hsm_encryptor.region')
+                    ?: AwsCloudHsmSdkOptionsBuilder::DEFAULT_REGION,
                 serverClientCertFile: \config('easy-encryption.aws_cloud_hsm_encryptor.server_client_cert_file'),
                 serverClientKeyFile: \config('easy-encryption.aws_cloud_hsm_encryptor.server_client_key_file'),
                 sdkOptions: \config('easy-encryption.aws_cloud_hsm_encryptor.sdk_options')
@@ -84,7 +85,7 @@ final class EasyEncryptionServiceProvider extends ServiceProvider
             AwsCloudHsmSdkConfigurator::class,
             static fn(Container $app): AwsCloudHsmSdkConfigurator => new AwsCloudHsmSdkConfigurator(
                 awsCloudHsmSdkOptionsBuilder: $app->make(AwsCloudHsmSdkOptionsBuilder::class),
-                roleArn: \config('easy-encryption.aws_cloud_hsm_encryptor.role_arn'),
+                roleArn: \config('easy-encryption.aws_cloud_hsm_encryptor.role_arn') ?: null,
                 useConfigureTool: $useConfigureTool
             )
         );
@@ -104,7 +105,8 @@ final class EasyEncryptionServiceProvider extends ServiceProvider
             HashCalculatorInterface::class,
             static fn(Container $app): HashCalculatorInterface => new AwsCloudHsmHashCalculator(
                 encryptor: $app->make(AwsCloudHsmEncryptorInterface::class),
-                signKeyName: \config('easy-encryption.default_key_name')
+                signKeyName: \config('easy-encryption.aws_cloud_hsm_encryptor.sign_key_name')
+                    ?: \config('easy-encryption.default_key_name')
             )
         );
 

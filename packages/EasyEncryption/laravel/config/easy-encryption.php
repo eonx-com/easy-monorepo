@@ -40,7 +40,7 @@ return [
 
         'cluster_id' => '',
 
-        'region' => '',
+        'region' => 'ap-southeast-2',
 
         'server_client_cert_file' => '',
 
@@ -48,7 +48,12 @@ return [
 
         'sdk_options' => [],
 
-        'role_arn' => '',
+        'role_arn' => null,
+
+        /**
+         * Key name to sign hashes with. When empty, default_key_name is used.
+         */
+        'sign_key_name' => null,
 
         'use_aws_cloud_hsm_configure_tool' => false,
 
