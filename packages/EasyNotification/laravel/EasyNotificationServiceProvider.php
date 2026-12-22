@@ -25,6 +25,7 @@ use EonX\EasyNotification\Provider\SubscribeInfoProvider;
 use EonX\EasyNotification\Provider\SubscribeInfoProviderInterface;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Support\ServiceProvider;
+use LogicException;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 
 final class EasyNotificationServiceProvider extends ServiceProvider
@@ -57,7 +58,7 @@ final class EasyNotificationServiceProvider extends ServiceProvider
         // Config + ConfigFinder
         $this->app->singleton(
             ConfigProviderInterface::class,
-            static fn(): ConfigProviderInterface => new ConfigProvider(\config('easy-notification.api_url'))
+            static fn(): ConfigProviderInterface => new ConfigProvider(self::getApiUrl())
         );
 
         $this->app->singleton(ConfigServiceId::ConfigCache->value, ArrayAdapter::class);
@@ -79,7 +80,7 @@ final class EasyNotificationServiceProvider extends ServiceProvider
         $this->app->singleton(
             SubscribeInfoProviderInterface::class,
             static fn(): SubscribeInfoProviderInterface => new SubscribeInfoProvider(
-                \config('easy-notification.api_url')
+                self::getApiUrl()
             )
         );
 
@@ -100,5 +101,16 @@ final class EasyNotificationServiceProvider extends ServiceProvider
 
         // SQS Queue
         $this->app->singleton(QueueTransportFactoryInterface::class, SqsQueueTransportFactory::class);
+    }
+
+    private static function getApiUrl(): string
+    {
+        $apiUrl = \config('easy-notification.api_url');
+
+        if (\is_string($apiUrl) === false || $apiUrl === '') {
+            throw new LogicException('The "easy-notification.api_url" config option must be set.');
+        }
+
+        return $apiUrl;
     }
 }

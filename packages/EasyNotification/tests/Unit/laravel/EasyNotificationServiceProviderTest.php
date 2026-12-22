@@ -14,9 +14,43 @@ use EonX\EasyNotification\Provider\SubscribeInfoProviderInterface;
 use EonX\EasyNotification\Tests\Stub\Factory\SqsQueueTransportFactoryStub;
 use EonX\EasyNotification\Tests\Stub\SqsClient\SqsClientStub;
 use EonX\EasyNotification\ValueObject\Config;
+use LogicException;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 final class EasyNotificationServiceProviderTest extends AbstractLaravelTestCase
 {
+    /**
+     * @see testApiUrlIsRequired
+     */
+    public static function provideApiUrlIsRequiredData(): iterable
+    {
+        yield 'ConfigProvider without api_url' => [
+            'serviceId' => ConfigProviderInterface::class,
+            'apiUrl' => null,
+        ];
+
+        yield 'ConfigProvider with empty api_url' => [
+            'serviceId' => ConfigProviderInterface::class,
+            'apiUrl' => '',
+        ];
+
+        yield 'SubscribeInfoProvider without api_url' => [
+            'serviceId' => SubscribeInfoProviderInterface::class,
+            'apiUrl' => null,
+        ];
+    }
+
+    #[DataProvider('provideApiUrlIsRequiredData')]
+    public function testApiUrlIsRequired(string $serviceId, ?string $apiUrl): void
+    {
+        $app = $this->getApp(apiUrl: $apiUrl);
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('The "easy-notification.api_url" config option must be set.');
+
+        $app->make($serviceId);
+    }
+
     public function testSanity(): void
     {
         $app = $this->getApp(static::$defaultConfig);

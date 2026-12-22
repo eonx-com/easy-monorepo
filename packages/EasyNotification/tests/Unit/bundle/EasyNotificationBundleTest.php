@@ -15,6 +15,16 @@ use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 
 final class EasyNotificationBundleTest extends AbstractSymfonyTestCase
 {
+    public function testApiUrlCannotBeEmpty(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage(
+            'The path "easy_notification.api_url" cannot contain an empty value, but got "".'
+        );
+
+        $this->getKernel([__DIR__ . '/../../Fixture/config/empty_api_url_config.php']);
+    }
+
     public function testApiUrlIsRequired(): void
     {
         $this->expectException(InvalidConfigurationException::class);
