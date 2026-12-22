@@ -5,6 +5,7 @@ namespace EonX\EasyServerless\Tests\Unit\src\Aws\Helper;
 
 use EonX\EasyServerless\Aws\Helper\LambdaContextHelper;
 use EonX\EasyServerless\Tests\Unit\AbstractUnitTestCase;
+use PHPUnit\Framework\Attributes\WithEnvironmentVariable;
 
 final class LambdaContextHelperTest extends AbstractUnitTestCase
 {
@@ -29,6 +30,17 @@ final class LambdaContextHelperTest extends AbstractUnitTestCase
         }
 
         parent::tearDown();
+    }
+
+    #[WithEnvironmentVariable('LAMBDA_TASK_ROOT', '/var/task')]
+    public function testGetAbsolutePathReturnsPathInTaskRootInLambda(): void
+    {
+        self::assertSame('/var/task/some/path', LambdaContextHelper::getAbsolutePath('some/path'));
+    }
+
+    public function testGetAbsolutePathReturnsSamePathOutsideLambda(): void
+    {
+        self::assertSame('some/path', LambdaContextHelper::getAbsolutePath('some/path'));
     }
 
     public function testGetDeadlineInMillisecondsReturnsDeadline(): void

@@ -8,11 +8,15 @@ use EonX\EasyServerless\Bundle\EasyServerlessBundle;
 use EonX\EasyServerless\Tests\Stub\Kernel\FrameworkKernelStub;
 use EonX\EasyServerless\Tests\Unit\AbstractUnitTestCase;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\Cache\CacheBundle;
 use Symfony\Component\Cache\DependencyInjection\CachePoolPass;
+use Symfony\Component\DependencyInjection\ChildDefinition;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\Compiler\ResettableServicePass;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\Definition;
+use Symfony\Component\DependencyInjection\Exception\InvalidArgumentException;
 use Symfony\Component\DependencyInjection\Kernel\ServicesBundle;
 use Symfony\Component\HttpKernel\DependencyInjection\ResettableServicePass as HttpKernelResettableServicePass;
 
@@ -61,6 +65,35 @@ final class PersistentSystemCacheCompilerPassTest extends AbstractUnitTestCase
         }
 
         parent::tearDown();
+    }
+
+    public function testPassDoesNotAcceptCacheWithAnotherAdapterInLambda(): void
+    {
+        \putenv('LAMBDA_TASK_ROOT=/var/task');
+        $container = new ContainerBuilder();
+        $container->setDefinition('cache.app', new ChildDefinition('cache.adapter.filesystem'));
+
+        $this->expectExceptionObject(new InvalidArgumentException(
+            'For Serverless, "cache.app" service must extend "cache.adapter.array", got "cache.adapter.filesystem".'
+        ));
+
+        new PersistentSystemCacheCompilerPass()
+            ->process($container);
+    }
+
+    public function testPassDoesNotAcceptCacheWithoutAdapterInLambda(): void
+    {
+        \putenv('LAMBDA_TASK_ROOT=/var/task');
+        $container = new ContainerBuilder();
+        $container->register('cache.system', ArrayAdapter::class);
+
+        $this->expectExceptionObject(new InvalidArgumentException(\sprintf(
+            'For Serverless, "cache.system" service must be a ChildDefinition, got "%s".',
+            Definition::class
+        )));
+
+        new PersistentSystemCacheCompilerPass()
+            ->process($container);
     }
 
     public function testPassRunsBetweenCachePoolPassAndResettableServicePass(): void
