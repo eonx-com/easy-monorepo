@@ -13,6 +13,7 @@ return static function (DefinitionConfigurator $definition) {
             ->end()
             ->arrayNode('type_mapping')
                 ->normalizeKeys(false)
+                ->useAttributeAsKey('name')
                 ->stringPrototype()
                 ->validate()
                     ->ifTrue(static fn($class): bool => \class_exists($class) === false)
