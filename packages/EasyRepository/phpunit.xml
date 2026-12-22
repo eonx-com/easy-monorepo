@@ -16,8 +16,13 @@
 
     <source ignoreSuppressionOfDeprecations="true">
         <include>
+            <directory>bundle</directory>
+            <directory>laravel</directory>
             <directory>src</directory>
         </include>
+        <exclude>
+            <directory>bundle/Enum</directory>
+        </exclude>
     </source>
 
     <php>

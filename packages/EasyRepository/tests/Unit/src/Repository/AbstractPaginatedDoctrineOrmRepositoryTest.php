@@ -3,57 +3,61 @@ declare(strict_types=1);
 
 namespace EonX\EasyRepository\Tests\Unit\Repository;
 
-use Doctrine\ORM\Configuration;
-use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\Query;
-use Doctrine\ORM\QueryBuilder;
 use EonX\EasyPagination\Pagination\Pagination;
-use EonX\EasyPagination\Paginator\DoctrineOrmLengthAwarePaginator;
-use EonX\EasyRepository\Tests\Unit\AbstractUnitTestCase;
-use Mockery\LegacyMockInterface;
+use EonX\EasyRepository\Tests\Stub\Entity\Item;
+use EonX\EasyRepository\Tests\Stub\Repository\PaginatedDoctrineOrmItemRepositoryStub;
+use PHPUnit\Framework\Attributes\DataProvider;
 
-final class AbstractPaginatedDoctrineOrmRepositoryTest extends AbstractUnitTestCase
+final class AbstractPaginatedDoctrineOrmRepositoryTest extends AbstractDoctrineOrmTestCase
 {
-    public function testPaginateSetResultsSuccessfully(): void
+    /**
+     * @see testAddPaginationToQueryLimitsResults
+     */
+    public static function providePaginationData(): iterable
     {
-        $registry = $this->mockRegistry(null, function (LegacyMockInterface $repository): void {
-            $repository
-                ->shouldReceive('getClassName')
-                ->once()
-                ->withNoArgs()
-                ->andReturn('my-entity-class');
-            $repository
-                ->shouldReceive('createQueryBuilder')
-                ->once()
-                ->with('m', null)
-                ->andReturn($this->mockQueryBuilderAndQuery());
-        });
+        yield 'default pagination' => [
+            'pagination' => null,
+            'expectedTitles' => ['title-1', 'title-2'],
+        ];
 
-        $repository = new PaginatedDoctrineOrmRepositoryStub($registry, new Pagination(1, 10));
-        $paginator = $repository->paginate();
-
-        self::assertInstanceOf(DoctrineOrmLengthAwarePaginator::class, $paginator);
+        yield 'given pagination' => [
+            'pagination' => new Pagination(3, 1),
+            'expectedTitles' => ['title-3'],
+        ];
     }
 
-    private function mockQueryBuilderAndQuery(): LegacyMockInterface
+    /**
+     * @param string[] $expectedTitles
+     */
+    #[DataProvider('providePaginationData')]
+    public function testAddPaginationToQueryLimitsResults(?Pagination $pagination, array $expectedTitles): void
     {
-        return $this->mock(QueryBuilder::class, function (LegacyMockInterface $queryBuilder): void {
-            $entityManager = $this->mock(
-                EntityManagerInterface::class,
-                function (LegacyMockInterface $entityManager): void {
-                    $entityManager
-                        ->shouldReceive('getConfiguration')
-                        ->once()
-                        ->withNoArgs()
-                        ->andReturn(new Configuration());
-                }
-            );
+        $this->storeItems('title-1', 'title-2', 'title-3');
+        $repository = $this->getRepository();
+        $query = self::getEntityManager()
+            ->createQuery('SELECT i.title FROM ' . Item::class . ' i ORDER BY i.id');
 
-            $queryBuilder
-                ->shouldReceive('getQuery')
-                ->once()
-                ->withNoArgs()
-                ->andReturn(new Query($entityManager));
-        });
+        $this->getMethodAsPublic($repository::class, 'addPaginationToQuery')
+            ->invoke($repository, $query, $pagination);
+
+        self::assertSame($expectedTitles, $query->getSingleColumnResult());
+    }
+
+    public function testPaginateUsesGivenPaginationOverDefaultOne(): void
+    {
+        [$item1, $item2, $item3] = $this->storeItems('title-1', 'title-2', 'title-3');
+        $repository = self::getService(PaginatedDoctrineOrmItemRepositoryStub::class);
+
+        $defaultPaginator = $repository->paginate();
+        $customPaginator = $repository->paginate(new Pagination(3, 1));
+
+        self::assertSame([$item1, $item2], $defaultPaginator->getItems());
+        self::assertSame(3, $defaultPaginator->getTotalItems());
+        self::assertSame([$item3], $customPaginator->getItems());
+    }
+
+    protected static function getRepositoryClass(): string
+    {
+        return PaginatedDoctrineOrmItemRepositoryStub::class;
     }
 }

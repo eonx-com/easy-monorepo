@@ -3,64 +3,203 @@ declare(strict_types=1);
 
 namespace EonX\EasyRepository\Tests\Unit\Repository;
 
-use EonX\EasyRepository\Tests\Stub\Repository\EloquentRepositoryStub;
-use EonX\EasyRepository\Tests\Unit\AbstractUnitTestCase;
-use Illuminate\Database\Eloquent\Model;
-use Mockery\MockInterface;
-use stdClass;
+use EonX\EasyRepository\Repository\DatabaseRepositoryInterface;
+use EonX\EasyRepository\Tests\Stub\Model\ItemModel;
+use EonX\EasyRepository\Tests\Stub\Repository\EloquentItemRepositoryStub;
+use EonX\EasyRepository\Tests\Unit\Laravel\AbstractLaravelTestCase;
+use Illuminate\Database\Connection;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Foundation\Application;
+use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
 
-final class AbstractEloquentRepositoryTest extends AbstractUnitTestCase
+final class AbstractEloquentRepositoryTest extends AbstractLaravelTestCase
 {
-    public function testDeleteUsesGivenModel(): void
+    protected function setUp(): void
     {
-        $repo = $this->createEloquentRepository();
+        parent::setUp();
 
-        $model = $this->mock(Model::class, function (MockInterface $model): void {
-            $model->shouldReceive('delete')
-                ->once()
-                ->withNoArgs();
-        });
-
-        $repo->delete($model);
-
-        $this->addToAssertionCount(1);
+        $this->getConnection()
+            ->getSchemaBuilder()
+            ->create('items', static function (Blueprint $table): void {
+                $table->integer('id', true);
+                $table->string('title');
+            });
     }
 
-    public function testFindUsesModelAndReturnExpectedValue(): void
+    /**
+     * @see testTransactionalCommitsAndReturnsValue
+     */
+    public static function provideTransactionalReturnData(): iterable
     {
-        $object = new stdClass();
+        yield 'closure value' => [
+            'closureReturn' => 'value',
+            'expectedReturn' => 'value',
+        ];
 
-        $repo = $this->createEloquentRepository(function (MockInterface $model) use ($object): void {
-            $model->shouldReceive('find')
-                ->once()
-                ->with('identifier')
-                ->andReturn($object);
+        yield 'false is kept' => [
+            'closureReturn' => false,
+            'expectedReturn' => false,
+        ];
+
+        yield 'null becomes true' => [
+            'closureReturn' => null,
+            'expectedReturn' => true,
+        ];
+    }
+
+    public function testAllReturnsListOfStoredModels(): void
+    {
+        $repository = $this->getRepository();
+        $repository->save([new ItemModel(['title' => 'title-1']), new ItemModel(['title' => 'title-2'])]);
+
+        $models = $repository->all();
+
+        self::assertSame([0, 1], \array_keys($models));
+        self::assertContainsOnlyInstancesOf(ItemModel::class, $models);
+        self::assertSame(['title-1', 'title-2'], \array_column($models, 'title'));
+    }
+
+    public function testCommitStoresChanges(): void
+    {
+        $repository = $this->getRepository();
+
+        $repository->beginTransaction();
+        $repository->save(new ItemModel(['title' => 'title']));
+        $repository->commit();
+
+        self::assertSame(0, $this->getConnection()->transactionLevel());
+        self::assertSame(['title'], $this->fetchTitles());
+    }
+
+    public function testDeleteRemovesOneOrManyModels(): void
+    {
+        $repository = $this->getRepository();
+        $model1 = new ItemModel(['title' => 'title-1']);
+        $model2 = new ItemModel(['title' => 'title-2']);
+        $model3 = new ItemModel(['title' => 'title-3']);
+        $repository->save([$model1, $model2, $model3, new ItemModel(['title' => 'title-4'])]);
+
+        $repository->delete($model1);
+        $repository->delete([$model2, $model3]);
+
+        self::assertSame(['title-4'], $this->fetchTitles());
+    }
+
+    public function testFindReturnsStoredModel(): void
+    {
+        $repository = $this->getRepository();
+        $model = new ItemModel(['title' => 'title']);
+        $repository->save($model);
+        /** @var int $identifier */
+        $identifier = $model->getKey();
+
+        $foundModel = $repository->find($identifier);
+
+        self::assertInstanceOf(ItemModel::class, $foundModel);
+        self::assertTrue($model->is($foundModel));
+        self::assertNull($repository->find(999));
+    }
+
+    public function testFlushDoesNotChangeStoredModels(): void
+    {
+        $repository = $this->getRepository();
+        $model = new ItemModel(['title' => 'title']);
+        $repository->save($model);
+        $model->setAttribute('title', 'new-title');
+
+        $repository->flush();
+
+        self::assertSame(['title'], $this->fetchTitles());
+        self::assertTrue($model->isDirty());
+    }
+
+    public function testRollbackDiscardsChanges(): void
+    {
+        $repository = $this->getRepository();
+
+        $repository->beginTransaction();
+        $repository->save(new ItemModel(['title' => 'title']));
+        $repository->rollback();
+
+        self::assertSame(0, $this->getConnection()->transactionLevel());
+        self::assertSame([], $this->fetchTitles());
+    }
+
+    #[DataProvider('provideTransactionalReturnData')]
+    public function testTransactionalCommitsAndReturnsValue(mixed $closureReturn, mixed $expectedReturn): void
+    {
+        $repository = $this->getRepository();
+
+        $return = $repository->transactional(static function () use ($repository, $closureReturn): mixed {
+            $repository->save(new ItemModel(['title' => 'title']));
+
+            return $closureReturn;
         });
 
-        $found = $repo->find('identifier');
+        self::assertSame($expectedReturn, $return);
+        self::assertSame(0, $this->getConnection()->transactionLevel());
+        self::assertSame(['title'], $this->fetchTitles());
+    }
 
-        if ($found !== null) {
-            self::assertEquals(\spl_object_hash($object), \spl_object_hash($found));
+    public function testTransactionalRollsBackAndRethrowsException(): void
+    {
+        $repository = $this->getRepository();
+        $expectedException = new RuntimeException('Application error');
+        $thrownException = null;
+
+        try {
+            $repository->transactional(static function () use ($repository, $expectedException): never {
+                $repository->save(new ItemModel(['title' => 'title']));
+
+                throw $expectedException;
+            });
+        } catch (RuntimeException $exception) {
+            $thrownException = $exception;
         }
+
+        self::assertSame($expectedException, $thrownException);
+        self::assertSame(0, $this->getConnection()->transactionLevel());
+        self::assertSame([], $this->fetchTitles());
     }
 
-    public function testSaveUsesGivenModel(): void
+    /**
+     * @return string[]
+     */
+    private function fetchTitles(): array
     {
-        $repo = $this->createEloquentRepository();
+        /** @var string[] $titles */
+        $titles = $this->getConnection()
+            ->table('items')
+            ->orderBy('id')
+            ->pluck('title')
+            ->all();
 
-        $model = $this->mock(Model::class, function (MockInterface $model): void {
-            $model->shouldReceive('save')
-                ->once()
-                ->withNoArgs();
-        });
-
-        $repo->save($model);
-
-        $this->addToAssertionCount(1);
+        return $titles;
     }
 
-    private function createEloquentRepository(?callable $expectations = null): EloquentRepositoryStub
+    private function getConnection(): Connection
     {
-        return new EloquentRepositoryStub($expectations);
+        /** @var \Illuminate\Database\Connection $connection */
+        $connection = $this->getItemApplication()
+            ->get('db.connection');
+
+        return $connection;
+    }
+
+    private function getItemApplication(): Application
+    {
+        return $this->getApplication([
+            DatabaseRepositoryInterface::class => EloquentItemRepositoryStub::class,
+        ]);
+    }
+
+    private function getRepository(): DatabaseRepositoryInterface
+    {
+        /** @var \EonX\EasyRepository\Repository\DatabaseRepositoryInterface $repository */
+        $repository = $this->getItemApplication()
+            ->get(DatabaseRepositoryInterface::class);
+
+        return $repository;
     }
 }
