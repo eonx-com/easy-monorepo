@@ -13,8 +13,6 @@ enum ConfigParam: string
 
     case AwsEcsFargateMetaUrl = 'easy_bugsnag.aws_ecs_fargate_meta_url';
 
-    case DoctrineDbalConnections = 'easy_bugsnag.doctrine_dbal.connections';
-
     case DoctrineDbalLogQueryValues = 'easy_bugsnag.doctrine_dbal.log_query_values';
 
     case ProjectRoot = 'easy_bugsnag.project_root';
