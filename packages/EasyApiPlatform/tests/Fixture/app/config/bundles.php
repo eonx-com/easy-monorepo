@@ -25,6 +25,9 @@ return [
     ],
     EasyErrorHandlerBundle::class => [
         'all' => true,
+        'easy_error_handler_not_installed' => false,
+        'easy_error_handler_not_installed_with_its_option' => false,
+        'no_easy_error_handler_bundle' => false,
     ],
     EasyLoggingBundle::class => [
         'all' => true,

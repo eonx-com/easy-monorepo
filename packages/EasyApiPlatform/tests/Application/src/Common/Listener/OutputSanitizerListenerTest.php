@@ -42,4 +42,32 @@ final class OutputSanitizerListenerTest extends AbstractApplicationTestCase
 
         self::assertSame($title, $responseData['title']);
     }
+
+    public function testItSucceedsAndDoesNothingWhenResponseIsNotJson(): void
+    {
+        self::setUpClient(['environment' => 'enable_output_sanitizer']);
+
+        $response = self::request('GET', '/output-sanitizer/html');
+
+        self::assertSame('<p>Some text</p>', $response->getContent());
+    }
+
+    public function testItSucceedsAndDoesNothingWhenResponseIsStreamed(): void
+    {
+        self::setUpClient(['environment' => 'enable_output_sanitizer']);
+
+        $response = self::request('GET', '/output-sanitizer/streamed-json');
+
+        self::assertSame('application/json', $response->headers->get('Content-Type'));
+        self::assertSame('{"title":"<Some title>"}', self::$client->getInternalResponse()->getContent());
+    }
+
+    public function testItSucceedsAndDoesNothingWhenSubRequest(): void
+    {
+        self::setUpClient(['environment' => 'enable_output_sanitizer']);
+
+        $response = self::request('GET', '/output-sanitizer/html-with-sub-request');
+
+        self::assertSame('{"title":"<Some title>"}', $response->getContent());
+    }
 }

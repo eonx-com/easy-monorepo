@@ -1345,6 +1345,26 @@ final class NestedResourceInputDenormalizerTest extends AbstractApplicationTestC
         );
     }
 
+    public function testItSucceedsWithNewNestedResourceInJsonLd(): void
+    {
+        self::setUpClient(['environment' => 'enable_reject_existing_resources_in_nested_input']);
+        $this->initDatabase();
+
+        $response = self::request('POST', '/baskets', [
+            'headers' => [
+                'content-type' => 'application/ld+json',
+            ],
+            'json' => [
+                'mainItem' => [
+                    'name' => 'New main item',
+                ],
+            ],
+        ]);
+
+        self::assertSame(201, $response->getStatusCode());
+        self::assertSame('New main item', self::getResponseData($response)['mainItem']['name']);
+    }
+
     public function testItSucceedsWithNewNestedResourcesAndPlainIriReference(): void
     {
         self::setUpClient(['environment' => 'enable_reject_existing_resources_in_nested_input']);
