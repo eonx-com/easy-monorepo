@@ -37,7 +37,11 @@ final class EasyPaginationServiceProvider extends ServiceProvider
      */
     private function registerDefaultResolver(): void
     {
-        if (\filter_var(\config('easy-pagination.use_default_resolver', true), \FILTER_VALIDATE_BOOL) === false) {
+        if (\filter_var(
+            \config('easy-pagination.use_default_resolver', true),
+            \FILTER_VALIDATE_BOOL,
+            \FILTER_NULL_ON_FAILURE
+        ) === false) {
             return;
         }
 
