@@ -43,7 +43,7 @@ final readonly class LambdaDeadlineLocker implements LockerInterface
         );
 
         // LockData::update() changes the object, and a message can return the same object for each attempt
-        $limitedLockData = new LockData($lockData->getResource(), $ttl, $lockData->shouldRetry());
+        $limitedLockData = (clone $lockData)->update(ttl: $ttl);
 
         return $this->decorated->processWithLock($limitedLockData, $func);
     }

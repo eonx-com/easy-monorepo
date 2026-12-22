@@ -191,6 +191,8 @@ Conditions:
 - The SQS visibility timeout must be longer than the function timeout plus `ttl_margin_seconds`. Otherwise, SQS can
   deliver the message again before the lock expires.
 - The minimum TTL is 1 second.
+- For a lock with `blocking: true`, the limit is calculated before the wait starts, but the TTL starts when the lock is
+  acquired. If the invocation stops without releasing the lock, the lock can stay longer by the duration of the wait.
 - `createLock()` is not limited. A lock that the application creates directly keeps its TTL.
 - The limit is for the Symfony bundle only. Laravel applications keep the TTL of the lock data.
 - When the lock is already acquired, the TTL in the log record of `ProcessWithLockMiddleware` (`ttl`) and of

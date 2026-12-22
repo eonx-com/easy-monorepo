@@ -112,20 +112,22 @@ final class LambdaDeadlineLockerTest extends AbstractUnitTestCase
         self::assertNotSame($decorated->getReceivedLockData()[0], $decorated->getReceivedLockData()[1]);
     }
 
-    public function testProcessWithLockKeepsResourceAndRetry(): void
+    public function testProcessWithLockKeepsResourceRetryAndBlocking(): void
     {
         $this->setDeadline(100);
         $decorated = new LockerStub();
         $sut = new LambdaDeadlineLocker($decorated);
 
-        $sut->processWithLock(LockData::create('resource-1', 7200.0, true), static fn(): bool => true);
-        $sut->processWithLock(LockData::create('resource-2', 7200.0, false), static fn(): bool => true);
+        $sut->processWithLock(LockData::create('resource-1', 7200.0, true, false), static fn(): bool => true);
+        $sut->processWithLock(LockData::create('resource-2', 7200.0, false, true), static fn(): bool => true);
 
         $receivedLockData = $decorated->getReceivedLockData();
         self::assertSame('resource-1', $receivedLockData[0]->getResource());
         self::assertTrue($receivedLockData[0]->shouldRetry());
+        self::assertFalse($receivedLockData[0]->isBlocking());
         self::assertSame('resource-2', $receivedLockData[1]->getResource());
         self::assertFalse($receivedLockData[1]->shouldRetry());
+        self::assertTrue($receivedLockData[1]->isBlocking());
     }
 
     #[DataProvider('provideTtlData')]

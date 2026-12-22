@@ -79,6 +79,41 @@ that name as soon as `framework.lock` is enabled, which is the default once `sym
 default factory uses a **flock** store that does not lock across application instances. A plain `LockFactory`
 type-hint therefore resolves to whatever the application configured, which is why the wiring above is explicit.
 
+### Blocking lock
+
+By default, `LockerInterface::processWithLock()` does not wait for a busy lock. It returns `null`, or throws
+`EonX\EasyLock\Common\Exception\ShouldRetryException` when the `retry` value of the lock data is `true`.
+
+Set `blocking` to `true` to wait until the lock is released, and then call the closure:
+
+```php
+use EonX\EasyLock\Common\ValueObject\LockData;
+
+$result = $this->locker->processWithLock(
+    LockData::create('my-resource', ttl: 60, blocking: true),
+    static fn (): string => 'result'
+);
+
+// Or change existing lock data
+$lockData->update(blocking: true);
+```
+
+Before you use a blocking lock, make sure that these conditions are correct for your code:
+
+- The wait has no time limit. It ends when the lock is released, when the TTL of the lock ends, or when the process
+  stops (for example, on the timeout of a Lambda function or `request_terminate_timeout` of PHP-FPM). The timeout of a
+  load balancer or an HTTP client does not stop the process. Some stores, such as the flock store, do not support the
+  TTL. With these stores, the wait ends only when the lock is released.
+- Do not wait for a lock in an open transaction on the database connection of the store. On PostgreSQL, the waiting
+  process keeps the row of the lock locked until its transaction ends, so the owner cannot release the lock. Both
+  processes can then wait without end. Acquire the lock before you start the transaction, or use a different
+  connection for the store.
+- The `retry` value has no effect on a busy lock, because the locker waits for the lock.
+- The lock is not reentrant. If the closure acquires a blocking lock for the same resource, it waits for itself until
+  the TTL ends, or without end when the store does not support the TTL. The advisory lock stores of PostgreSQL and MySQL
+  throw `Symfony\Component\Lock\Exception\LockConflictedException` immediately in this case.
+- The state can change during the wait. Read the data that the closure uses again after the lock is acquired.
+
 ### Messenger middleware and busy locks
 
 `EonX\EasyLock\Messenger\Middleware\ProcessWithLockMiddleware` handles messages consumed by a worker when the
@@ -86,7 +121,15 @@ message implements `EonX\EasyLock\Common\ValueObject\WithLockDataInterface` or t
 `EonX\EasyLock\Messenger\Stamp\WithLockDataStamp`. The middleware acquires the lock before it calls the handler and
 releases the lock after the handler returns.
 
-When another process holds the lock, the result depends on the `retry` value of the lock data:
+When another process holds the lock and the `blocking` value of the lock data is `true`, the worker waits for the lock
+and then calls the handler. The worker does not handle other messages during the wait. The visibility timeout of the
+transport (`redeliver_timeout` for the Doctrine transport) must be longer than the wait plus the time of the handler.
+Otherwise, the transport delivers the message again, and the handler runs two times for the same message. For transports
+that support it, such as SQS, the `--keepalive` option of `messenger:consume` extends the timeout while the worker runs.
+The option needs the `pcntl` extension, and stores that wait natively (flock, semaphore, advisory locks) can delay it
+until the wait ends. Make the handler idempotent, because the duration of the wait is not limited.
+
+When `blocking` is `false` (default), the result depends on the `retry` value of the lock data:
 
 - `retry` is `false` (default): the handler is not called and the message is **removed from the transport**. The
   worker acknowledges the message as if it was handled. The middleware:
