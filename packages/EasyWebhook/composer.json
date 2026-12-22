@@ -22,6 +22,7 @@
     },
     "require-dev": {
         "doctrine/dbal": "^3.8 || ^4.4",
+        "eonx-com/easy-logging": "^7.2",
         "eonx-com/easy-test": "^7.2",
         "illuminate/database": "^13.0",
         "laravel/framework": "^13.0",
@@ -44,6 +45,7 @@
     },
     "suggest": {
         "doctrine/dbal": "To use Doctrine DBAL for persistence",
+        "eonx-com/easy-logging": "For EasyLogging integration",
         "symfony/messenger": "To send webhooks asynchronously using Symfony Messenger"
     },
     "extra": {

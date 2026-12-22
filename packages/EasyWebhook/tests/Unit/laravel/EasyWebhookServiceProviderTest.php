@@ -3,6 +3,10 @@ declare(strict_types=1);
 
 namespace EonX\EasyWebhook\Tests\Unit\Laravel;
 
+use EonX\EasyLogging\Laravel\EasyLoggingServiceProvider;
+use EonX\EasyTest\Common\Trait\PrivatePropertyAccessTrait;
+use EonX\EasyUtils\Laravel\EasyUtilsServiceProvider;
+use EonX\EasyWebhook\Bundle\Enum\BundleParam;
 use EonX\EasyWebhook\Bundle\Enum\ConfigServiceId;
 use EonX\EasyWebhook\Common\Client\WebhookClientInterface;
 use EonX\EasyWebhook\Common\Entity\Webhook;
@@ -10,8 +14,10 @@ use EonX\EasyWebhook\Common\Exception\InvalidWebhookSecretException;
 use EonX\EasyWebhook\Common\Exception\WebhookHttpClientOptionNotAllowedException;
 use EonX\EasyWebhook\Common\HttpClient\AllowedHostsHttpClient;
 use EonX\EasyWebhook\Common\Middleware\SendWebhookMiddleware;
+use EonX\EasyWebhook\Common\Middleware\SyncRetryMiddleware;
 use EonX\EasyWebhook\Common\Stack\Stack;
 use EonX\EasyWebhook\Laravel\EasyWebhookServiceProvider;
+use Monolog\Logger;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
@@ -19,6 +25,8 @@ use Symfony\Contracts\HttpClient\ResponseInterface;
 
 final class EasyWebhookServiceProviderTest extends AbstractLaravelTestCase
 {
+    use PrivatePropertyAccessTrait;
+
     /**
      * @see testSendWebhookMiddlewareFollowsSsrfProtectionConfig
      */
@@ -135,5 +143,16 @@ final class EasyWebhookServiceProviderTest extends AbstractLaravelTestCase
         $httpClient->request('GET', 'https://other.example/webhooks', [
             'resolve' => ['other.example' => '10.24.80.5'],
         ]);
+    }
+
+    public function testSyncRetryMiddlewareLogsToWebhookChannelWithEasyLogging(): void
+    {
+        $app = $this->getApplication([EasyUtilsServiceProvider::class, EasyLoggingServiceProvider::class]);
+
+        $middleware = $app->make(SyncRetryMiddleware::class);
+
+        $logger = self::getPrivatePropertyValue($middleware, 'logger');
+        self::assertInstanceOf(Logger::class, $logger);
+        self::assertSame(BundleParam::LogChannel->value, $logger->getName());
     }
 }
