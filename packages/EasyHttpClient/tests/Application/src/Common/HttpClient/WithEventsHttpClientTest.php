@@ -12,6 +12,7 @@ use EonX\EasyHttpClient\Common\ValueObject\ResponseData;
 use EonX\EasyHttpClient\Tests\Application\AbstractApplicationTestCase;
 use EonX\EasyHttpClient\Tests\Fixture\App\Client\SomeClient;
 use EonX\EasyHttpClient\Tests\Stub\HttpClient\TimeoutChunkHttpClientStub;
+use EonX\EasyHttpClient\Tests\Stub\Modifier\RequestDataModifierStub;
 use EonX\EasyTest\HttpClient\Factory\TestResponseFactory;
 use EonX\EasyTest\HttpClient\Response\SimpleTestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -65,6 +66,66 @@ final class WithEventsHttpClientTest extends AbstractApplicationTestCase
         yield 'closure that returns true' => [static fn(): bool => true];
 
         yield 'closure that returns a stream resource' => [static fn(): mixed => \fopen('php://temp', 'w+')];
+    }
+
+    /**
+     * @see testRequestDataModifiersEnabled
+     */
+    public static function provideRequestDataModifiersEnabledData(): iterable
+    {
+        yield 'Global true, request true' => [
+            'globalEnabled' => true,
+            'options' => [HttpOption::RequestDataModifiersEnabled->value => true],
+            'expectedCalls' => 1,
+        ];
+
+        yield 'Global true, request false' => [
+            'globalEnabled' => true,
+            'options' => [HttpOption::RequestDataModifiersEnabled->value => false],
+            'expectedCalls' => 0,
+        ];
+
+        yield 'Global true, request not set' => [
+            'globalEnabled' => true,
+            'options' => [],
+            'expectedCalls' => 1,
+        ];
+
+        yield 'Global false, request true' => [
+            'globalEnabled' => false,
+            'options' => [HttpOption::RequestDataModifiersEnabled->value => true],
+            'expectedCalls' => 1,
+        ];
+
+        yield 'Global false, request false' => [
+            'globalEnabled' => false,
+            'options' => [HttpOption::RequestDataModifiersEnabled->value => false],
+            'expectedCalls' => 0,
+        ];
+
+        yield 'Global false, request not set' => [
+            'globalEnabled' => false,
+            'options' => [],
+            'expectedCalls' => 0,
+        ];
+
+        yield 'Global null, request true' => [
+            'globalEnabled' => null,
+            'options' => [HttpOption::RequestDataModifiersEnabled->value => true],
+            'expectedCalls' => 1,
+        ];
+
+        yield 'Global null, request false' => [
+            'globalEnabled' => null,
+            'options' => [HttpOption::RequestDataModifiersEnabled->value => false],
+            'expectedCalls' => 0,
+        ];
+
+        yield 'Global null, request not set' => [
+            'globalEnabled' => null,
+            'options' => [],
+            'expectedCalls' => 1,
+        ];
     }
 
     #[DataProvider('provideBufferedRequestOptions')]
@@ -220,6 +281,23 @@ final class WithEventsHttpClientTest extends AbstractApplicationTestCase
         self::assertNull($event->getResponseData());
         self::assertInstanceOf(TimeoutException::class, $event->getThrowable());
         self::assertSame('Idle timeout reached for "https://eonx.com/".', $event->getThrowable()->getMessage());
+    }
+
+    #[DataProvider('provideRequestDataModifiersEnabledData')]
+    public function testRequestDataModifiersEnabled(?bool $globalEnabled, array $options, int $expectedCalls): void
+    {
+        $modifier = new RequestDataModifierStub();
+        $sut = new WithEventsHttpClient(
+            self::getContainer()->get(EasyEventDispatcherInterface::class),
+            new MockHttpClient(new MockResponse('some-content')),
+            [$modifier],
+            $globalEnabled
+        );
+
+        $sut->request('GET', 'https://eonx.com/', $options)
+            ->getContent();
+
+        self::assertSame($expectedCalls, $modifier->getCalls());
     }
 
     public function testRequestReturnsResponse(): void
