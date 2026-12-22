@@ -92,5 +92,6 @@ final class ScheduleTest extends AbstractUnitTestCase
             ->setApplication($app);
 
         self::assertSame($app, $schedule->getApplication());
+        self::assertFalse($app->isAutoExitEnabled());
     }
 }
