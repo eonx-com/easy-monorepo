@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
+use EonX\EasyBugsnag\Tests\Fixture\App\Recorder\RequestRecorder;
+
 return static function (ContainerConfigurator $containerConfigurator): void {
     $services = $containerConfigurator->services();
 
@@ -18,4 +20,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
             '../src/**/DataTransferObject',
             '../src/**/Entity',
         ]);
+
+    $services->set(RequestRecorder::class)
+        ->public();
 };

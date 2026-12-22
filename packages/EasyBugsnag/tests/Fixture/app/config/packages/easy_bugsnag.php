@@ -8,7 +8,7 @@ return App::config([
         'api_key' => 'my-bugsnag-api-key',
         'sensitive_data_sanitizer' => true,
         'session_tracking' => [
-            'exclude_urls' => ['^/ping'],
+            'exclude_urls' => ['/ping'],
         ],
     ],
 ]);

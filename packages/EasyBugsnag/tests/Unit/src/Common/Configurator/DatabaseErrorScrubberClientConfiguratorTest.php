@@ -5,8 +5,10 @@ namespace EonX\EasyBugsnag\Tests\Unit\Common\Configurator;
 
 use Bugsnag\Client;
 use Bugsnag\Report;
+use DateTimeImmutable;
 use Doctrine\DBAL\Driver\Exception as DriverException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use EonX\EasyBugsnag\Common\Enum\ServerParam;
 use EonX\EasyBugsnag\Tests\Unit\AbstractUnitTestCase;
 use PDOException;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -94,6 +96,49 @@ final class DatabaseErrorScrubberClientConfiguratorTest extends AbstractUnitTest
             ],
             \json_decode(\substr($payload, \strlen('Sync failed: ')), true)
         );
+    }
+
+    public function testItKeepsMetadataWithoutDbMessage(): void
+    {
+        self::bootKernel(['environment' => 'sensitive_data_sanitizer_off']);
+        $client = self::getService(Client::class);
+        $metaData = [
+            'context' => [
+                'count' => 5,
+                'date' => new DateTimeImmutable('2026-01-02 03:04:05 UTC'),
+                'json' => '{"url": "https:\\/\\/example.com"}',
+                'object' => (object) ['name' => 'some-name'],
+                'server_param' => ServerParam::ResolveRequestInCli,
+                'text' => 'Some text',
+                'throwable' => new RuntimeException('Some message'),
+            ],
+        ];
+        $report = Report::fromPHPThrowable(
+            $client->getConfig(),
+            self::driverException("1062 Duplicate entry 'john@example.com' for key 'users.email_unique'", '23000')
+        );
+        $report->setMetaData($metaData);
+
+        $client->notify($report);
+
+        self::assertSame($metaData['context'], $this->getFirstReport($client)->getMetaData()['context']);
+    }
+
+    public function testItKeepsShortDbMessageInMetadata(): void
+    {
+        $client = self::getService(Client::class);
+        $report = Report::fromPHPThrowable($client->getConfig(), self::driverException('Table is locked', 'HY000'));
+        $report->setMetaData([
+            'context' => [
+                'note' => 'Table is locked for repair',
+            ],
+        ]);
+
+        $client->notify($report);
+
+        $firstReport = $this->getFirstReport($client);
+        self::assertStringStartsWith('SQLSTATE[HY000] ', (string) $firstReport->getMessage());
+        self::assertSame('Table is locked for repair', $firstReport->getMetaData()['context']['note']);
     }
 
     public function testItLeavesNonDatabaseExceptionUntouched(): void

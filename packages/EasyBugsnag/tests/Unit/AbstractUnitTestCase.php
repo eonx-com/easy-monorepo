@@ -3,13 +3,16 @@ declare(strict_types=1);
 
 namespace EonX\EasyBugsnag\Tests\Unit;
 
+use Bugsnag\Client;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\ORM\Tools\SchemaTool;
 use EonX\EasyBugsnag\Tests\Fixture\App\Kernel\ApplicationKernel;
+use EonX\EasyBugsnag\Tests\Fixture\App\Recorder\RequestRecorder;
 use EonX\EasyTest\Common\Trait\ContainerServiceTrait;
 use EonX\EasyTest\Common\Trait\PrivatePropertyAccessTrait;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\HttpFoundation\Request;
 
 abstract class AbstractUnitTestCase extends KernelTestCase
 {
@@ -33,6 +36,13 @@ abstract class AbstractUnitTestCase extends KernelTestCase
         return ApplicationKernel::class;
     }
 
+    protected function handleRequest(string $uri): void
+    {
+        $kernel = self::$booted ? self::$kernel : self::bootKernel();
+
+        $kernel?->handle(Request::create($uri));
+    }
+
     protected function initDatabase(): void
     {
         $entityManager = self::getEntityManager();
@@ -48,5 +58,14 @@ abstract class AbstractUnitTestCase extends KernelTestCase
         $schemaTool = new SchemaTool($entityManager);
         $schemaTool->dropDatabase();
         $schemaTool->updateSchema($metaData);
+    }
+
+    protected function sendReport(): array
+    {
+        self::getService(Client::class)->flush();
+        $reports = self::getService(RequestRecorder::class)->getReports();
+        self::assertCount(1, $reports);
+
+        return $reports[0];
     }
 }

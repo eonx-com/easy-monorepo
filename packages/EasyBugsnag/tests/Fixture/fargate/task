@@ -1,0 +1,12 @@
+{
+    "AvailabilityZone": "ap-southeast-2a",
+    "Cluster": "some-cluster",
+    "Containers": [
+        {
+            "Image": "some-registry/some-image:1.2.3"
+        }
+    ],
+    "Family": "some-family",
+    "Revision": "7",
+    "TaskARN": "some-task-arn"
+}

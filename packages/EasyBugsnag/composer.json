@@ -30,7 +30,9 @@
         "eonx-com/easy-test": "^7.2",
         "laravel/framework": "^13.0",
         "phpunit/phpunit": "^12.5|^13.0",
+        "symfony/clock": "^7.4 || ^8.0",
         "symfony/doctrine-bridge": "^7.4 || ^8.0",
+        "symfony/polyfill-php83": "^1.30",
         "symfony/runtime": "^7.4 || ^8.0",
         "symfony/uid": "^7.4 || ^8.0",
         "symfony/validator": "^7.4 || ^8.0"
