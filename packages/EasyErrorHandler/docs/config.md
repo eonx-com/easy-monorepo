@@ -160,3 +160,6 @@ return [
     'use_extended_response' => false,
 ];
 ```
+
+In Laravel, `bugsnag.threshold` takes a `Monolog\Level` case or a level name, such as `error`. Set the level name with
+the `EASY_ERROR_HANDLER_EASY_BUGSNAG_THRESHOLD` environment variable.

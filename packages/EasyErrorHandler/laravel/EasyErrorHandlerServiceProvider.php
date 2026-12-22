@@ -40,6 +40,7 @@ use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Debug\ExceptionHandler as IlluminateExceptionHandlerInterface;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
+use Monolog\Level;
 use Psr\Log\LoggerInterface;
 
 final class EasyErrorHandlerServiceProvider extends ServiceProvider
@@ -175,13 +176,16 @@ final class EasyErrorHandlerServiceProvider extends ServiceProvider
                 [ConfigTag::BugsnagExceptionIgnorer->value]
             );
 
+            $threshold = \config('easy-error-handler.bugsnag.threshold') ?: null;
+            $threshold = \is_string($threshold) ? Level::fromName($threshold) : $threshold;
+
             $this->app->singleton(
                 BugsnagErrorReporterProvider::class,
                 static fn(Container $app): BugsnagErrorReporterProvider => new BugsnagErrorReporterProvider(
                     $app->make(Client::class),
                     $app->tagged(ConfigTag::BugsnagExceptionIgnorer->value),
                     $app->make(ErrorLogLevelResolverInterface::class),
-                    \config('easy-error-handler.bugsnag.threshold')
+                    $threshold
                 )
             );
 
