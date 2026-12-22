@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace EonX\EasyHttpClient\Tests\Unit;
 
-use Mockery;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
 
@@ -25,33 +24,15 @@ abstract class AbstractUnitTestCase extends TestCase
         }
     }
 
-    protected function tearDown(): void
+    protected static function hideClass(string $hiddenClass): void
     {
-        /** @var non-negative-int $expectationCount */
-        $expectationCount = Mockery::getContainer()->mockery_getExpectationCount();
-        $this->addToAssertionCount($expectationCount);
-
-        Mockery::close();
-
-        parent::tearDown();
-    }
-
-    /**
-     * @template TMock of object
-     *
-     * @param class-string<TMock> $target
-     *
-     * @return \Mockery\LegacyMockInterface&\Mockery\MockInterface&TMock
-     */
-    protected function mock(mixed $target, ?callable $expectations = null): object
-    {
-        /** @var \Mockery\LegacyMockInterface&\Mockery\MockInterface&TMock $mock */
-        $mock = Mockery::mock($target);
-
-        if ($expectations !== null) {
-            $expectations($mock);
+        foreach (\spl_autoload_functions() as $autoloader) {
+            \spl_autoload_unregister($autoloader);
+            \spl_autoload_register(static function (string $class) use ($autoloader, $hiddenClass): void {
+                if ($class !== $hiddenClass) {
+                    $autoloader($class);
+                }
+            });
         }
-
-        return $mock;
     }
 }

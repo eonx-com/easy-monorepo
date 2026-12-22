@@ -5,18 +5,21 @@ namespace EonX\EasyHttpClient\Tests\Unit\EasyBugsnag\Listener;
 
 use Bugsnag\Breadcrumbs\Breadcrumb;
 use Bugsnag\Client;
+use Bugsnag\Configuration;
 use Carbon\CarbonImmutable;
 use EonX\EasyHttpClient\Common\Event\HttpRequestSentEvent;
 use EonX\EasyHttpClient\Common\ValueObject\RequestData;
 use EonX\EasyHttpClient\Common\ValueObject\ResponseData;
 use EonX\EasyHttpClient\EasyBugsnag\Listener\HttpRequestSentBreadcrumbListener;
 use EonX\EasyHttpClient\Tests\Unit\AbstractUnitTestCase;
+use EonX\EasyTest\Common\Trait\PrivatePropertyAccessTrait;
 use Exception;
-use Mockery\MockInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 final class HttpRequestSentBreadcrumbListenerTest extends AbstractUnitTestCase
 {
+    use PrivatePropertyAccessTrait;
+
     /**
      * @see testPrepareMetadataSucceeds
      */
@@ -227,25 +230,17 @@ final class HttpRequestSentBreadcrumbListenerTest extends AbstractUnitTestCase
     #[DataProvider('provideEvents')]
     public function testPrepareMetadataSucceeds(HttpRequestSentEvent $event, array $expectedMetadata): void
     {
-        $bugsnagClient = $this->mockBugsnagClient($expectedMetadata);
+        $bugsnagClient = new Client(new Configuration('some-api-key'));
         $sut = new HttpRequestSentBreadcrumbListener($bugsnagClient);
 
         $sut($event);
-    }
 
-    private function mockBugsnagClient(array $expectedMetadata): Client
-    {
-        return $this->mock(
-            Client::class,
-            static function (MockInterface $mock) use ($expectedMetadata): void {
-                $mock->shouldReceive('leaveBreadcrumb')
-                    ->once()
-                    ->with(
-                        'HTTP Request Sent',
-                        Breadcrumb::REQUEST_TYPE,
-                        $expectedMetadata
-                    );
-            }
-        );
+        /** @var \Bugsnag\Breadcrumbs\Recorder $recorder */
+        $recorder = self::getPrivatePropertyValue($bugsnagClient, 'recorder');
+        $breadcrumbs = \iterator_to_array($recorder);
+        self::assertCount(1, $breadcrumbs);
+        self::assertSame('HTTP Request Sent', $breadcrumbs[0]->toArray()['name']);
+        self::assertSame(Breadcrumb::REQUEST_TYPE, $breadcrumbs[0]->toArray()['type']);
+        self::assertSame($expectedMetadata, $breadcrumbs[0]->getMetaData());
     }
 }

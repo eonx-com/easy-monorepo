@@ -1,0 +1,13 @@
+<?php
+declare(strict_types=1);
+
+namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+return App::config([
+    'easy_http_client' => [
+        'easy_bugsnag' => false,
+        'modifiers' => [
+            'whitelist' => [123],
+        ],
+    ],
+]);
