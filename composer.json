@@ -262,6 +262,7 @@
             "EonX\\EasyErrorHandler\\Tests\\Unit\\Bundle\\": "packages/EasyErrorHandler/tests/Unit/bundle",
             "EonX\\EasyErrorHandler\\Tests\\Unit\\Laravel\\": "packages/EasyErrorHandler/tests/Unit/laravel",
             "EonX\\EasyEventDispatcher\\Tests\\": "packages/EasyEventDispatcher/tests",
+            "EonX\\EasyEventDispatcher\\Tests\\Fixture\\App\\": "packages/EasyEventDispatcher/tests/Fixture/app/src",
             "EonX\\EasyEventDispatcher\\Tests\\Unit\\Bundle\\": "packages/EasyEventDispatcher/tests/Unit/bundle",
             "EonX\\EasyEventDispatcher\\Tests\\Unit\\Laravel\\": "packages/EasyEventDispatcher/tests/Unit/laravel",
             "EonX\\EasyHttpClient\\Tests\\": "packages/EasyHttpClient/tests",

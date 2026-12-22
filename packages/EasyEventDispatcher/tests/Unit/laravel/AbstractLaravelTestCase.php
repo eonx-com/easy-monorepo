@@ -4,15 +4,25 @@ declare(strict_types=1);
 namespace EonX\EasyEventDispatcher\Tests\Unit\Laravel;
 
 use EonX\EasyEventDispatcher\Laravel\EasyEventDispatcherServiceProvider;
-use EonX\EasyEventDispatcher\Tests\Stub\Dispatcher\LaravelEventDispatcherStub;
+use EonX\EasyEventDispatcher\Tests\Stub\Event\EventStub;
+use EonX\EasyEventDispatcher\Tests\Stub\Listener\EventListenerStub;
 use EonX\EasyEventDispatcher\Tests\Unit\AbstractUnitTestCase;
-use Illuminate\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Events\Dispatcher as IlluminateDispatcherContract;
 use Illuminate\Foundation\Application;
 
 abstract class AbstractLaravelTestCase extends AbstractUnitTestCase
 {
     private ?Application $app = null;
+
+    protected function tearDown(): void
+    {
+        $this->app?->flush();
+        $this->app = null;
+
+        Application::setInstance();
+
+        parent::tearDown();
+    }
 
     protected function getApp(): Application
     {
@@ -21,9 +31,12 @@ abstract class AbstractLaravelTestCase extends AbstractUnitTestCase
         }
 
         $this->app = new Application(__DIR__);
-        $this->app->instance('config', new ConfigRepository());
         $this->app->register(EasyEventDispatcherServiceProvider::class);
-        $this->app->instance(IlluminateDispatcherContract::class, new LaravelEventDispatcherStub());
+        $this->app->singleton(EventListenerStub::class);
+
+        $eventDispatcher = $this->app->make(IlluminateDispatcherContract::class);
+        $eventDispatcher->listen(EventStub::class, [EventListenerStub::class, 'onEventClass']);
+        $eventDispatcher->listen('some-event-name', [EventListenerStub::class, 'onEventName']);
 
         return $this->app;
     }

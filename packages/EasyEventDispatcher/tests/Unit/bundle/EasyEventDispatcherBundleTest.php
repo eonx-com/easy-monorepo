@@ -3,27 +3,51 @@ declare(strict_types=1);
 
 namespace EonX\EasyEventDispatcher\Tests\Unit\Bundle;
 
-use EonX\EasyEventDispatcher\Dispatcher\EventDispatcherInterface;
+use EonX\EasyEventDispatcher\Dispatcher\EventDispatcher;
 use EonX\EasyEventDispatcher\Tests\Stub\Event\EventStub;
-use EonX\EasyTest\EasyEventDispatcher\Dispatcher\EventDispatcherStub;
-use Symfony\Contracts\EventDispatcher\EventDispatcherInterface as SymfonyEventDispatcherInterface;
+use EonX\EasyEventDispatcher\Tests\Stub\Listener\EventListenerStub;
+use EonX\EasyEventDispatcher\Tests\Unit\AbstractUnitTestCase;
 
-final class EasyEventDispatcherBundleTest extends AbstractSymfonyTestCase
+final class EasyEventDispatcherBundleTest extends AbstractUnitTestCase
 {
-    public function testDispatchInSymfony(): void
+    public function testDispatchWithEventNameNotifiesOnlyListenersOfEventName(): void
     {
-        $container = $this->getKernel()
-            ->getContainer();
-        /** @var \EonX\EasyTest\EasyEventDispatcher\Dispatcher\EventDispatcherStub $symfonyDispatcher */
-        $symfonyDispatcher = $container->get(SymfonyEventDispatcherInterface::class);
-        $easyDispatcher = $container->get(EventDispatcherInterface::class);
         $event = new EventStub();
+        /** @var \EonX\EasyEventDispatcher\Dispatcher\EventDispatcherInterface $sut */
+        $sut = self::getService('test.easy_event_dispatcher');
 
-        $dispatched = $easyDispatcher->dispatch($event);
+        $result = $sut->dispatch($event, 'some-event-name');
 
-        self::assertInstanceOf(EventDispatcherStub::class, $symfonyDispatcher);
-        self::assertNotEmpty($symfonyDispatcher->getDispatchedEvents());
-        self::assertSame($event, $dispatched);
-        self::assertSame($dispatched, $symfonyDispatcher->getDispatchedEvents()[0]['event']);
+        self::assertSame($event, $result);
+        self::assertSame(
+            [
+                'name' => [$event],
+            ],
+            self::getService(EventListenerStub::class)->getReceivedEvents()
+        );
+    }
+
+    public function testDispatchWithoutEventNameNotifiesOnlyListenersOfEventClass(): void
+    {
+        $event = new EventStub();
+        /** @var \EonX\EasyEventDispatcher\Dispatcher\EventDispatcherInterface $sut */
+        $sut = self::getService('test.easy_event_dispatcher');
+
+        $result = $sut->dispatch($event);
+
+        self::assertSame($event, $result);
+        self::assertSame(
+            [
+                'class' => [$event],
+            ],
+            self::getService(EventListenerStub::class)->getReceivedEvents()
+        );
+    }
+
+    public function testEventDispatcherInstance(): void
+    {
+        $result = self::getService('test.easy_event_dispatcher');
+
+        self::assertInstanceOf(EventDispatcher::class, $result);
     }
 }

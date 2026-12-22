@@ -4,23 +4,63 @@ declare(strict_types=1);
 namespace EonX\EasyEventDispatcher\Tests\Unit\Laravel;
 
 use EonX\EasyEventDispatcher\Dispatcher\EventDispatcherInterface;
+use EonX\EasyEventDispatcher\Laravel\Dispatchers\EventDispatcher;
 use EonX\EasyEventDispatcher\Tests\Stub\Event\EventStub;
-use Illuminate\Contracts\Events\Dispatcher as IlluminateDispatcherContract;
+use EonX\EasyEventDispatcher\Tests\Stub\Listener\EventListenerStub;
 
 final class EasyEventDispatcherServiceProviderTest extends AbstractLaravelTestCase
 {
-    public function testDispatchInLaravel(): void
+    public function testDispatchWithEventNameNotifiesOnlyListenersOfEventName(): void
     {
         $app = $this->getApp();
-        /** @var \EonX\EasyEventDispatcher\Tests\Stub\Dispatcher\LaravelEventDispatcherStub $symfonyDispatcher */
-        $symfonyDispatcher = $app->get(IlluminateDispatcherContract::class);
-        $easyDispatcher = $app->get(EventDispatcherInterface::class);
         $event = new EventStub();
+        $sut = $app->make(EventDispatcherInterface::class);
 
-        $dispatched = $easyDispatcher->dispatch($event);
+        $result = $sut->dispatch($event, 'some-event-name');
 
-        self::assertNotEmpty($symfonyDispatcher->getDispatchedEvents());
-        self::assertSame($event, $dispatched);
-        self::assertSame($dispatched, $symfonyDispatcher->getDispatchedEvents()[0]);
+        self::assertSame($event, $result);
+        self::assertSame(
+            [
+                'name' => [$event],
+            ],
+            $app->make(EventListenerStub::class)
+                ->getReceivedEvents()
+        );
+    }
+
+    public function testDispatchWithoutEventNameNotifiesOnlyListenersOfEventClass(): void
+    {
+        $app = $this->getApp();
+        $event = new EventStub();
+        $sut = $app->make(EventDispatcherInterface::class);
+
+        $result = $sut->dispatch($event);
+
+        self::assertSame($event, $result);
+        self::assertSame(
+            [
+                'class' => [$event],
+            ],
+            $app->make(EventListenerStub::class)
+                ->getReceivedEvents()
+        );
+    }
+
+    public function testEventDispatcherInstance(): void
+    {
+        $app = $this->getApp();
+
+        $result = $app->make(EventDispatcherInterface::class);
+
+        self::assertInstanceOf(EventDispatcher::class, $result);
+    }
+
+    public function testEventDispatcherIsSharedInstance(): void
+    {
+        $app = $this->getApp();
+
+        $result = $app->make(EventDispatcherInterface::class);
+
+        self::assertSame($result, $app->make(EventDispatcherInterface::class));
     }
 }
