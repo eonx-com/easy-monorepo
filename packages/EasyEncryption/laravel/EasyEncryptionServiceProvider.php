@@ -85,7 +85,11 @@ final class EasyEncryptionServiceProvider extends ServiceProvider
             static fn(Container $app): AwsCloudHsmSdkConfigurator => new AwsCloudHsmSdkConfigurator(
                 awsCloudHsmSdkOptionsBuilder: $app->make(AwsCloudHsmSdkOptionsBuilder::class),
                 roleArn: \config('easy-encryption.aws_cloud_hsm_encryptor.role_arn'),
-                useConfigureTool: $useConfigureTool
+                useConfigureTool: $useConfigureTool,
+                clusterType: \config('easy-encryption.aws_cloud_hsm_encryptor.cluster_type')
+                    ?? AwsCloudHsmSdkConfigurator::SUPPORTED_CLUSTER_TYPES[0],
+                serverPort: (int) (\config('easy-encryption.aws_cloud_hsm_encryptor.server_port')
+                    ?? AwsCloudHsmSdkConfigurator::SUPPORTED_SERVER_PORTS[0])
             )
         );
 

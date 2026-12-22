@@ -46,6 +46,16 @@ return [
 
         'server_client_key_file' => '',
 
+        /**
+         * Supported types: hsm1, hsm2m.
+         */
+        'cluster_type' => 'hsm1',
+
+        /**
+         * Supported ports: 2223, 2225.
+         */
+        'server_port' => 2223,
+
         'sdk_options' => [],
 
         'role_arn' => '',
