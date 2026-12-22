@@ -12,6 +12,7 @@ return static function (DefinitionConfigurator $definition) {
                 ->info('If set to true, the expression language will be set on all decisions automatically')
             ->end()
             ->arrayNode('type_mapping')
+                ->normalizeKeys(false)
                 ->stringPrototype()
                 ->validate()
                     ->ifTrue(static fn($class): bool => \class_exists($class) === false)

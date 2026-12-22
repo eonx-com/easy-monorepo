@@ -20,6 +20,20 @@ use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 final class EasyDecisionBundleTest extends AbstractUnitTestCase
 {
     /**
+     * @see testCreateByNameDecisionSucceeds
+     */
+    public static function provideDecisionNameData(): iterable
+    {
+        yield 'Name with underscores' => [
+            'name' => 'global_event_value_decision',
+        ];
+
+        yield 'Name with hyphens' => [
+            'name' => 'payment-value-decision',
+        ];
+    }
+
+    /**
      * @see testDecisions
      */
     public static function providerCreateDecision(): iterable
@@ -167,14 +181,15 @@ final class EasyDecisionBundleTest extends AbstractUnitTestCase
         $kernel->boot();
     }
 
-    public function testCreateByNameDecisionSucceeds(): void
+    #[DataProvider('provideDecisionNameData')]
+    public function testCreateByNameDecisionSucceeds(string $name): void
     {
         $kernel = new KernelStub([__DIR__ . '/../../Fixture/config/decision_by_name.php']);
         $kernel->boot();
         $factory = $kernel->getContainer()
             ->get(DecisionFactoryInterface::class);
 
-        $decision = $factory->createByName('global_event_value_decision');
+        $decision = $factory->createByName($name);
 
         self::assertInstanceOf(ValueDecision::class, $decision);
     }
