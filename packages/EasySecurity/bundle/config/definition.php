@@ -54,7 +54,7 @@ return static function (DefinitionConfigurator $definition) {
                 ->validate()
                     ->ifTrue(
                         static fn(array $loginForm): bool => $loginForm['enabled']
-                            && ($loginForm['firewall_name'] ?? '') === ''
+                            && \trim($loginForm['firewall_name'] ?? '') === ''
                     )
                     ->thenInvalid('The firewall_name must be set when login_form is enabled.')
                 ->end()

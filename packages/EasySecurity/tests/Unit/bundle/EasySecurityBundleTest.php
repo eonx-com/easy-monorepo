@@ -40,6 +40,10 @@ final class EasySecurityBundleTest extends AbstractSymfonyTestCase
         yield 'Empty firewall_name' => [
             'fixture' => 'login_form_with_empty_firewall_name.php',
         ];
+
+        yield 'Whitespace-only firewall_name' => [
+            'fixture' => 'login_form_with_blank_firewall_name.php',
+        ];
     }
 
     /**
