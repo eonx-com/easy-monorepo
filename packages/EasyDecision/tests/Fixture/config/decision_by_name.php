@@ -9,6 +9,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $containerConfigurator->extension('easy_decision', [
         'type_mapping' => [
             'global_event_value_decision' => ValueDecision::class,
+            'payment-value-decision' => ValueDecision::class,
         ],
     ]);
 };
