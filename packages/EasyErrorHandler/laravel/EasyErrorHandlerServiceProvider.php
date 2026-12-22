@@ -176,17 +176,18 @@ final class EasyErrorHandlerServiceProvider extends ServiceProvider
                 [ConfigTag::BugsnagExceptionIgnorer->value]
             );
 
-            $threshold = \config('easy-error-handler.bugsnag.threshold') ?: null;
-            $threshold = \is_string($threshold) ? Level::fromName($threshold) : $threshold;
-
             $this->app->singleton(
                 BugsnagErrorReporterProvider::class,
-                static fn(Container $app): BugsnagErrorReporterProvider => new BugsnagErrorReporterProvider(
-                    $app->make(Client::class),
-                    $app->tagged(ConfigTag::BugsnagExceptionIgnorer->value),
-                    $app->make(ErrorLogLevelResolverInterface::class),
-                    $threshold
-                )
+                static function (Container $app): BugsnagErrorReporterProvider {
+                    $threshold = \config('easy-error-handler.bugsnag.threshold') ?: null;
+
+                    return new BugsnagErrorReporterProvider(
+                        $app->make(Client::class),
+                        $app->tagged(ConfigTag::BugsnagExceptionIgnorer->value),
+                        $app->make(ErrorLogLevelResolverInterface::class),
+                        \is_string($threshold) ? Level::fromName($threshold) : $threshold
+                    );
+                }
             );
 
             $this->app->tag(
