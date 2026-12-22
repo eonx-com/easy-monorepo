@@ -29,6 +29,20 @@ final class ClosePersistentConnectionServerlessSubscriberTest extends AbstractUn
         self::assertFalse($connection->isConnected());
     }
 
+    public function testDoesNotCloseConnectionBeforeDefaultMaxIdleTime(): void
+    {
+        self::bootKernel(['environment' => 'serverless_default_idle_time']);
+        $connection = self::getService(EntityManagerInterface::class)->getConnection();
+        $connection->getDatabase();
+        self::getService(EventDispatcherInterface::class)->dispatch(new EnvelopeDispatchedEvent());
+
+        self::getService(EventDispatcherInterface::class)->dispatch(
+            new WorkerMessageReceivedEvent(new Envelope(new stdClass()), 'async')
+        );
+
+        self::assertTrue($connection->isConnected());
+    }
+
     public function testDoesNotCloseConnectionWithoutPreviousEnvelopeDispatchedEvent(): void
     {
         self::bootKernel(['environment' => 'serverless']);

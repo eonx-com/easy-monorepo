@@ -25,6 +25,7 @@ return [
     EasyServerlessBundle::class => [
         'serverless' => true,
         'serverless_close_disabled' => true,
+        'serverless_default_idle_time' => true,
     ],
     FrameworkBundle::class => [
         'all' => true,

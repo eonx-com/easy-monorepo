@@ -63,6 +63,20 @@ final class ReorderMessengerMiddlewareCompilerPassTest extends AbstractUnitTestC
         );
     }
 
+    public function testProcessDoesNotChangeBusWithoutMiddlewareIterator(): void
+    {
+        $container = $this->createContainerBuilder();
+        $container->setDefinition(DoctrineManagersClearMiddleware::class, new Definition());
+        $busDefinition = new Definition();
+        $busDefinition->addTag('messenger.bus');
+        $busDefinition->setArgument(0, ['some-middleware']);
+        $container->setDefinition('messenger.bus.default', $busDefinition);
+
+        $this->process($container);
+
+        self::assertSame(['some-middleware'], $busDefinition->getArgument(0));
+    }
+
     public function testProcessRemovesExistingEasyAsyncMiddlewareDuplicates(): void
     {
         $container = $this->createContainerBuilder();
