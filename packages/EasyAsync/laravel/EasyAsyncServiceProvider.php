@@ -38,7 +38,6 @@ final class EasyAsyncServiceProvider extends ServiceProvider
         $events = $this->app->make('events');
 
         $events->listen(JobFailed::class, ShouldKillWorkerListener::class);
-        $events->listen(WorkerStopping::class, QueueWorkerStoppingListener::class);
 
         if (\interface_exists(EntityManagerInterface::class)) {
             $events->listen(JobProcessing::class, DoctrineManagersSanityCheckListener::class);

@@ -233,6 +233,7 @@
             "EonX\\EasyAsync\\Tests\\Fixture\\App\\": "packages/EasyAsync/tests/Fixture/app/src",
             "EonX\\EasyAsync\\Tests\\Unit\\": "packages/EasyAsync/tests/Unit/src",
             "EonX\\EasyAsync\\Tests\\Unit\\Bundle\\": "packages/EasyAsync/tests/Unit/bundle",
+            "EonX\\EasyAsync\\Tests\\Unit\\Laravel\\": "packages/EasyAsync/tests/Unit/laravel",
             "EonX\\EasyBankFiles\\Tests\\": "packages/EasyBankFiles/tests",
             "EonX\\EasyBankFiles\\Tests\\Unit\\": "packages/EasyBankFiles/tests/Unit/src",
             "EonX\\EasyBatch\\Tests\\": "packages/EasyBatch/tests",
