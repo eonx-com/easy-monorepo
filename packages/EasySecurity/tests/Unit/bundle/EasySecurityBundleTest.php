@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace EonX\EasySecurity\Tests\Unit\Bundle;
 
+use EonX\EasySecurity\Bundle\EasySecurityBundle;
 use EonX\EasySecurity\Common\Configurator\DefaultSecurityContextConfigurator;
 use EonX\EasySecurity\Common\Context\SecurityContextInterface;
 use EonX\EasySecurity\Common\Resolver\SecurityContextResolverInterface;
@@ -13,8 +14,10 @@ use EonX\EasySecurity\Tests\Unit\AbstractSymfonyTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Routing\AttributeRouteControllerLoader as LegacyAttributeRouteControllerLoader;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
+use Symfony\Component\Config\Definition\Processor;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\Config\Loader\LoaderResolver;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
@@ -25,6 +28,36 @@ use Symfony\Component\Routing\Loader\PhpFileLoader;
 
 final class EasySecurityBundleTest extends AbstractSymfonyTestCase
 {
+    /**
+     * @see testLoginFormWithoutFirewallNameThrowsInvalidConfigurationException
+     */
+    public static function provideLoginFormWithoutFirewallNameData(): iterable
+    {
+        yield 'Missing firewall_name' => [
+            'fixture' => 'login_form_without_firewall_name.php',
+        ];
+
+        yield 'Empty firewall_name' => [
+            'fixture' => 'login_form_with_empty_firewall_name.php',
+        ];
+    }
+
+    /**
+     * @see testLoginFormPassesValidation
+     */
+    public static function provideValidLoginFormData(): iterable
+    {
+        yield 'Disabled' => [
+            'loginForm' => false,
+            'expectedLoginForm' => ['enabled' => false],
+        ];
+
+        yield 'Enabled with firewall_name' => [
+            'loginForm' => ['firewall_name' => 'main'],
+            'expectedLoginForm' => ['firewall_name' => 'main', 'enabled' => true],
+        ];
+    }
+
     /**
      * @see testWwwAuthenticateHeaderIsSent
      */
@@ -41,7 +74,23 @@ final class EasySecurityBundleTest extends AbstractSymfonyTestCase
         ];
     }
 
-    public function testLoginFormWithoutFirewallNameThrowsInvalidConfigurationException(): void
+    #[DataProvider('provideValidLoginFormData')]
+    public function testLoginFormPassesValidation(array|bool $loginForm, array $expectedLoginForm): void
+    {
+        /** @var \Symfony\Component\DependencyInjection\Extension\Extension $extension */
+        $extension = new EasySecurityBundle()
+            ->getContainerExtension();
+        /** @var \Symfony\Component\Config\Definition\ConfigurationInterface $configuration */
+        $configuration = $extension->getConfiguration([], new ContainerBuilder());
+
+        $config = new Processor()
+            ->processConfiguration($configuration, [['login_form' => $loginForm]]);
+
+        self::assertSame($expectedLoginForm, $config['login_form']);
+    }
+
+    #[DataProvider('provideLoginFormWithoutFirewallNameData')]
+    public function testLoginFormWithoutFirewallNameThrowsInvalidConfigurationException(string $fixture): void
     {
         $this->expectException(InvalidConfigurationException::class);
         $this->expectExceptionMessage(
@@ -49,7 +98,7 @@ final class EasySecurityBundleTest extends AbstractSymfonyTestCase
             . ' The firewall_name must be set when login_form is enabled.'
         );
 
-        $this->getKernel([__DIR__ . '/../../Fixture/config/login_form_without_firewall_name.php']);
+        $this->getKernel([__DIR__ . '/../../Fixture/config/' . $fixture]);
     }
 
     public function testLoginRouteIsImportedFromRoutesConfig(): void
