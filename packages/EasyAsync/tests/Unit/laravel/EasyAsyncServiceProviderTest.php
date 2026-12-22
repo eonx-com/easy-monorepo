@@ -3,15 +3,11 @@ declare(strict_types=1);
 
 namespace EonX\EasyAsync\Tests\Unit\Laravel;
 
-use EonX\EasyAsync\Laravel\EasyAsyncServiceProvider;
 use EonX\EasyAsync\Laravel\Listeners\QueueWorkerStoppingListener;
-use EonX\EasyAsync\Tests\Unit\AbstractUnitTestCase;
-use Illuminate\Config\Repository as ConfigRepository;
-use Illuminate\Foundation\Application;
 use Illuminate\Queue\Events\WorkerStopping;
 use PHPUnit\Framework\Attributes\DataProvider;
 
-final class EasyAsyncServiceProviderTest extends AbstractUnitTestCase
+final class EasyAsyncServiceProviderTest extends AbstractLaravelTestCase
 {
     /**
      * @see testQueueWorkerStoppingListenerFollowsLogQueueWorkerStopConfig
@@ -30,18 +26,11 @@ final class EasyAsyncServiceProviderTest extends AbstractUnitTestCase
         array $config,
         int $expectedListenersCount,
     ): void {
-        $app = new Application(__DIR__);
-        $app->instance('config', new ConfigRepository());
-        \config($config);
-        $app->register(EasyAsyncServiceProvider::class);
-
-        $app->boot();
+        $app = $this->getApplication($config);
 
         $listeners = $app->make('events')
             ->getRawListeners()[WorkerStopping::class] ?? [];
-        self::assertSame(
-            $expectedListenersCount,
-            \count(\array_keys($listeners, QueueWorkerStoppingListener::class, true))
-        );
+
+        self::assertCount($expectedListenersCount, \array_keys($listeners, QueueWorkerStoppingListener::class, true));
     }
 }
