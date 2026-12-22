@@ -8,6 +8,7 @@ use EonX\EasyPipeline\Exception\PipelineNotFoundException;
 use EonX\EasyPipeline\Factory\IlluminatePipelineFactory;
 use EonX\EasyPipeline\Laravel\EasyPipelineServiceProvider;
 use EonX\EasyPipeline\Pipeline\PipelineInterface;
+use EonX\EasyPipeline\Provider\MiddlewareProviderInterface;
 use EonX\EasyPipeline\Tests\Stub\Provider\PipelineNameAwareProviderMiddlewareProviderStub;
 use EonX\EasyPipeline\Tests\Stub\Provider\ValidMiddlewareProviderStub;
 use EonX\EasyPipeline\Tests\Unit\AbstractLaravelTestCase;
@@ -32,6 +33,9 @@ final class IlluminatePipelineFactoryTest extends AbstractLaravelTestCase
     public function testInvalidMiddlewareProviderForInvalidInterface(): void
     {
         $this->expectException(InvalidMiddlewareProviderException::class);
+        $this->expectExceptionMessage(
+            'middleware provider "stdClass" does not implement ' . MiddlewareProviderInterface::class
+        );
 
         $app = $this->getApplication();
         $app->instance('pipeline', new stdClass());
@@ -52,6 +56,7 @@ final class IlluminatePipelineFactoryTest extends AbstractLaravelTestCase
     public function testPipelineNotFoundException(): void
     {
         $this->expectException(PipelineNotFoundException::class);
+        $this->expectExceptionMessage('no middleware provider configured for pipeline "invalid"');
 
         new IlluminatePipelineFactory($this->getApplication(), [])->create('invalid');
     }

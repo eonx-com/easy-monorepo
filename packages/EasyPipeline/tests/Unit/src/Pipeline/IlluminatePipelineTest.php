@@ -23,8 +23,28 @@ final class IlluminatePipelineTest extends AbstractLaravelTestCase
     public function testEmptyMiddlewareListException(): void
     {
         $this->expectException(EmptyMiddlewareListException::class);
+        $this->expectExceptionMessage('given middleware list is empty');
 
         new IlluminatePipeline(new Pipeline(), []);
+    }
+
+    public function testProcessGroupsLogsByCustomMiddlewareName(): void
+    {
+        $pipeline = new IlluminatePipeline(new Pipeline(), [
+            new LoggerAwareChangeNameMiddlewareStub(new ChangeNameMiddlewareStub('bob'), 'custom-name'),
+            new LoggerAwareChangeNameMiddlewareStub(new ChangeNameMiddlewareStub('harry')),
+            new LoggerAwareChangeNameMiddlewareStub(new ChangeNameMiddlewareStub('brandon'), 'custom-name'),
+        ]);
+
+        $pipeline->process(new InputStub('matt'));
+
+        self::assertSame([
+            'custom-name' => [
+                'Changed name "matt" to "bob"',
+                'Changed name "harry" to "brandon"',
+            ],
+            LoggerAwareChangeNameMiddlewareStub::class => ['Changed name "bob" to "harry"'],
+        ], $pipeline->getLogs());
     }
 
     public function testProcessInputThroughMiddlewareListSuccessfullyWithLogs(): void
