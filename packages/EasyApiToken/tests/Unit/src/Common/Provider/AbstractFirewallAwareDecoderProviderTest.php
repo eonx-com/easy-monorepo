@@ -9,6 +9,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\SecurityBundle\Security\FirewallMap;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\Security\Http\FirewallMap as SecurityFirewallMap;
 
 final class AbstractFirewallAwareDecoderProviderTest extends AbstractSymfonyTestCase
 {
@@ -58,5 +59,18 @@ final class AbstractFirewallAwareDecoderProviderTest extends AbstractSymfonyTest
         $provider->getDecoders();
 
         self::assertSame($expectedFirewall, $provider->getFirewall());
+    }
+
+    public function testGetDecodersUsesNoFirewallWithUnsupportedFirewallMap(): void
+    {
+        $requestStack = new RequestStack();
+        $requestStack->push(new Request());
+        $provider = new FirewallAwareDecoderProviderStub();
+        $provider->setFirewallMap(new SecurityFirewallMap());
+        $provider->setRequestStack($requestStack);
+
+        $provider->getDecoders();
+
+        self::assertNull($provider->getFirewall());
     }
 }

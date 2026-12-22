@@ -8,6 +8,7 @@ use EonX\EasyApiToken\Tests\Unit\AbstractUnitTestCase;
 use Firebase\JWT\ExpiredException;
 use Firebase\JWT\JWT;
 use Firebase\JWT\SignatureInvalidException;
+use UnexpectedValueException;
 
 final class FirebaseJwtDriverTest extends AbstractUnitTestCase
 {
@@ -52,6 +53,27 @@ final class FirebaseJwtDriverTest extends AbstractUnitTestCase
 
         self::assertSame('subject', $result->sub ?? null);
         self::assertSame(300, JWT::$leeway);
+    }
+
+    public function testDecodeThrowsWithPublicKeyUsedAsHmacSecret(): void
+    {
+        $publicKey = (string) \file_get_contents(__DIR__ . '/../../../../Fixture/keys/jwt_public.pem');
+        $token = JWT::encode(['sub' => 'subject'], $publicKey, 'HS256');
+        $sut = new FirebaseJwtDriver('RS256', $publicKey, '');
+
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage('Incorrect key for this algorithm');
+
+        $sut->decode($token);
+    }
+
+    public function testEncodeAcceptsObject(): void
+    {
+        $sut = new FirebaseJwtDriver('HS256', self::KEY, self::KEY);
+
+        $token = $sut->encode((object) ['sub' => 'subject']);
+
+        self::assertSame(['sub' => 'subject'], (array) $sut->decode($token));
     }
 
     private function createExpiredToken(): string

@@ -5,6 +5,8 @@ namespace EonX\EasyApiToken\Tests\Unit\Common\Decoder;
 
 use EonX\EasyApiToken\Common\Decoder\BearerTokenDecoder;
 use EonX\EasyApiToken\Common\ValueObject\Jwt;
+use Psr\Log\LogLevel;
+use Symfony\Component\HttpKernel\Log\Logger;
 
 final class FirebaseBearerTokenDecoderTest extends AbstractFirebaseJwtTokenTestCase
 {
@@ -35,6 +37,27 @@ final class FirebaseBearerTokenDecoderTest extends AbstractFirebaseJwtTokenTestC
                 self::assertEquals($value, $payload[$key]);
             }
         }
+    }
+
+    public function testJwtTokenLogsReasonIfUnableToDecodeToken(): void
+    {
+        /** @var resource $output */
+        $output = \fopen('php://memory', 'r+');
+        $decoder = new BearerTokenDecoder(
+            $this->createFirebaseJwtDriver(),
+            null,
+            new Logger(LogLevel::INFO, $output)
+        );
+
+        $token = $decoder->decode($this->createRequest([
+            'HTTP_AUTHORIZATION' => 'Bearer WeirdTokenHere',
+        ]));
+
+        self::assertNull($token);
+        self::assertStringContainsString(
+            '[info] Invalid JWT token from request: "Wrong number of segments"',
+            (string) \stream_get_contents($output, null, 0)
+        );
     }
 
     public function testJwtTokenNullIfAuthorizationHeaderNotSet(): void

@@ -226,6 +226,8 @@
             "EonX\\EasyApiPlatform\\Tests\\Fixture\\App\\": "packages/EasyApiPlatform/tests/Fixture/app/src",
             "EonX\\EasyApiPlatform\\Tests\\Unit\\": "packages/EasyApiPlatform/tests/Unit/src",
             "EonX\\EasyApiToken\\Tests\\": "packages/EasyApiToken/tests",
+            "EonX\\EasyApiToken\\Tests\\Application\\": "packages/EasyApiToken/tests/Application/src",
+            "EonX\\EasyApiToken\\Tests\\Fixture\\App\\": "packages/EasyApiToken/tests/Fixture/app/src",
             "EonX\\EasyApiToken\\Tests\\Unit\\": "packages/EasyApiToken/tests/Unit/src",
             "EonX\\EasyApiToken\\Tests\\Unit\\Bundle\\": "packages/EasyApiToken/tests/Unit/bundle",
             "EonX\\EasyApiToken\\Tests\\Unit\\Laravel\\": "packages/EasyApiToken/tests/Unit/laravel",

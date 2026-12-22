@@ -22,6 +22,34 @@ final class HashedApiKeyDriverTest extends AbstractUnitTestCase
         yield 'Custom version' => ['id', 'secret', 'my-version'];
     }
 
+    /**
+     * @see testDecodeReturnsNullWithInvalidKey
+     */
+    public static function provideInvalidKeys(): iterable
+    {
+        yield 'Not base64' => ['some-key!'];
+
+        yield 'Not JSON' => [\base64_encode('some-key')];
+
+        yield 'Without id' => [\base64_encode('{"secret":"some-secret"}')];
+
+        yield 'Without secret' => [\base64_encode('{"id":"some-id"}')];
+    }
+
+    #[DataProvider('provideInvalidKeys')]
+    public function testDecodeReturnsNullWithInvalidKey(string $hashedApiKey): void
+    {
+        self::assertNull(new HashedApiKeyDriver()->decode($hashedApiKey));
+    }
+
+    public function testDecodeUsesDefaultVersion(): void
+    {
+        $result = new HashedApiKeyDriver()
+            ->decode(\base64_encode('{"id":"some-id","secret":"some-secret"}'));
+
+        self::assertSame('v1', $result?->getVersion());
+    }
+
     #[DataProvider('provideDriverData')]
     public function testDriver(int|string $id, string $secret, ?string $version = null): void
     {
