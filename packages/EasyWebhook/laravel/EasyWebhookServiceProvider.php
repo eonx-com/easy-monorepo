@@ -148,7 +148,7 @@ final class EasyWebhookServiceProvider extends ServiceProvider
             ),
             SyncRetryMiddleware::class => static function (Container $app): SyncRetryMiddleware {
                 $loggerParams = \enum_exists(EasyLoggingBundleParam::class)
-                    ? [EasyLoggingBundleParam::KeyChannel->value => BundleParam::LogChannel]
+                    ? [EasyLoggingBundleParam::KeyChannel->value => BundleParam::LogChannel->value]
                     : [];
 
                 return new SyncRetryMiddleware(
