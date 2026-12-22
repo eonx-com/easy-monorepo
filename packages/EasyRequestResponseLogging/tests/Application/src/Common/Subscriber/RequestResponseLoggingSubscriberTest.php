@@ -525,6 +525,30 @@ final class RequestResponseLoggingSubscriberTest extends AbstractApplicationTest
         self::assertTrue($request->attributes->get(LastTerminateListener::ATTRIBUTE));
     }
 
+    public function testOnKernelTerminateSucceedsWithBodyFieldHoldingNonJsonStringWithBrackets(): void
+    {
+        /** @var \Symfony\Component\HttpKernel\Kernel $kernel */
+        $kernel = self::bootKernel();
+        $request = Request::create(
+            uri: '/response',
+            method: 'POST',
+            server: [
+                'CONTENT_TYPE' => 'application/json',
+            ],
+            content: '{"note":"[some-tag] 4111111111111111","text":"Hello {name}"}'
+        );
+
+        $response = $kernel->handle($request);
+        $kernel->terminate($request, $response);
+
+        $requestContext = self::getSingleRecord()->context['request'];
+        self::assertIsArray($requestContext);
+        self::assertSame(
+            '{"note":"[some-tag] 411111*REDACTED*1111","text":"Hello {name}"}',
+            $requestContext['body']
+        );
+    }
+
     public function testOnKernelTerminateSucceedsWithDurationFromRequestTimeFloat(): void
     {
         /** @var \Symfony\Component\HttpKernel\Kernel $kernel */

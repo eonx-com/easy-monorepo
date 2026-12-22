@@ -12,8 +12,12 @@ use EonX\EasyRequestResponseLogging\Common\Logger\RequestResponseLogger;
 use EonX\EasyRequestResponseLogging\Laravel\EasyRequestResponseLoggingServiceProvider;
 use EonX\EasyRequestResponseLogging\Laravel\Middleware\RequestResponseLoggingMiddleware;
 use EonX\EasyUtils\Laravel\EasyUtilsServiceProvider;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use LogicException;
+use Monolog\Handler\TestHandler;
 use Monolog\Logger;
+use Psr\Log\LoggerInterface;
 
 final class EasyRequestResponseLoggingServiceProviderTest extends AbstractLaravelTestCase
 {
@@ -61,6 +65,28 @@ final class EasyRequestResponseLoggingServiceProviderTest extends AbstractLarave
             RequestResponseLoggingMiddleware::class,
             $app->make(RequestResponseLoggingMiddleware::class)
         );
+    }
+
+    public function testUsesDefaultLoggerWhenEasyLoggingServiceProviderIsNotRegistered(): void
+    {
+        $logHandler = new TestHandler();
+        $app = $this->createLaravelApplication();
+        $app->instance(LoggerInterface::class, new Logger('default', [$logHandler]));
+        $app->make('config')
+            ->set('easy-request-response-logging.enabled', true);
+        $app->register(EasyRandomServiceProvider::class);
+        $app->register(EasyRequestIdServiceProvider::class);
+        $app->register(EasyUtilsServiceProvider::class);
+        $app->register(EasyRequestResponseLoggingServiceProvider::class);
+        $app->make('router')
+            ->get('/some-path', static fn(): JsonResponse => new JsonResponse([]));
+
+        $this->handle($app, Request::create('/some-path'));
+
+        $records = $logHandler->getRecords();
+        self::assertCount(1, $records);
+        self::assertSame('default', $records[0]->channel);
+        self::assertSame('Request: "GET /some-path" -> 200', $records[0]->message);
     }
 
     public function testUsesEasyLoggingLoggerWhenEasyLoggingServiceProviderIsRegistered(): void
