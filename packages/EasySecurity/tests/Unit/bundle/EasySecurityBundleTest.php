@@ -41,6 +41,17 @@ final class EasySecurityBundleTest extends AbstractSymfonyTestCase
         ];
     }
 
+    public function testLoginFormWithoutFirewallNameThrowsInvalidConfigurationException(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage(
+            'Invalid configuration for path "easy_security.login_form":'
+            . ' The firewall_name must be set when login_form is enabled.'
+        );
+
+        $this->getKernel([__DIR__ . '/../../Fixture/config/login_form_without_firewall_name.php']);
+    }
+
     public function testLoginRouteIsImportedFromRoutesConfig(): void
     {
         $fileLocator = new FileLocator();
