@@ -112,6 +112,20 @@ final class LambdaDeadlineLockerTest extends AbstractUnitTestCase
         self::assertNotSame($decorated->getReceivedLockData()[0], $decorated->getReceivedLockData()[1]);
     }
 
+    public function testProcessWithLockKeepsEarlierDeadline(): void
+    {
+        $this->setDeadline(100);
+        $decorated = new LockerStub();
+        $deadline = \microtime(true) + 10;
+        $sut = new LambdaDeadlineLocker($decorated);
+
+        $sut->processWithLock(LockData::create('resource', deadline: $deadline), static fn(): bool => true);
+
+        $receivedLockData = $decorated->getReceivedLockData()[0];
+        self::assertSame($deadline, $receivedLockData->getDeadline());
+        self::assertEqualsWithDelta(10.0, $receivedLockData->getTtl(), self::TTL_DELTA_SECONDS);
+    }
+
     public function testProcessWithLockKeepsResourceRetryAndBlocking(): void
     {
         $this->setDeadline(100);
@@ -130,6 +144,22 @@ final class LambdaDeadlineLockerTest extends AbstractUnitTestCase
         self::assertTrue($receivedLockData[1]->isBlocking());
     }
 
+    public function testProcessWithLockLimitsLaterDeadline(): void
+    {
+        $this->setDeadline(100);
+        $decorated = new LockerStub();
+        $sut = new LambdaDeadlineLocker($decorated, 5);
+
+        $sut->processWithLock(
+            LockData::create('resource', deadline: \microtime(true) + 1000),
+            static fn(): bool => true
+        );
+
+        $receivedLockData = $decorated->getReceivedLockData()[0];
+        self::assertEqualsWithDelta(\microtime(true) + 105, $receivedLockData->getDeadline(), self::TTL_DELTA_SECONDS);
+        self::assertEqualsWithDelta(105.0, $receivedLockData->getTtl(), self::TTL_DELTA_SECONDS);
+    }
+
     #[DataProvider('provideTtlData')]
     public function testProcessWithLockLimitsTtl(
         ?float $ttl,
@@ -146,6 +176,24 @@ final class LambdaDeadlineLockerTest extends AbstractUnitTestCase
         $receivedLockData = $decorated->getReceivedLockData();
         self::assertCount(1, $receivedLockData);
         self::assertEqualsWithDelta($expectedTtl, $receivedLockData[0]->getTtl(), self::TTL_DELTA_SECONDS);
+    }
+
+    public function testProcessWithLockPassesDeadlineWithMargin(): void
+    {
+        $this->setDeadline(100);
+        $decorated = new LockerStub();
+        $lockData = LockData::create('resource', blocking: true);
+        $sut = new LambdaDeadlineLocker($decorated, 5);
+
+        $sut->processWithLock($lockData, static fn(): bool => true);
+
+        self::assertNull($lockData->getDeadline());
+        self::assertEqualsWithDelta(
+            \microtime(true) + 105,
+            $decorated->getReceivedLockData()[0]
+                ->getDeadline(),
+            self::TTL_DELTA_SECONDS
+        );
     }
 
     public function testProcessWithLockPassesExceptionThrough(): void

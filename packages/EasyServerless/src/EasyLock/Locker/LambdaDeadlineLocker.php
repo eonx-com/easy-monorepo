@@ -30,20 +30,21 @@ final readonly class LambdaDeadlineLocker implements LockerInterface
 
     public function processWithLock(LockData $lockData, Closure $func): mixed
     {
-        $deadline = LambdaContextHelper::getDeadlineInMilliseconds();
+        $invocationDeadline = LambdaContextHelper::getDeadlineInMilliseconds();
 
-        if ($deadline === null) {
+        if ($invocationDeadline === null) {
             return $this->decorated->processWithLock($lockData, $func);
         }
 
-        $remainingSeconds = ($deadline - \microtime(true) * 1000) / 1000;
+        $deadline = $invocationDeadline / 1000 + $this->ttlMarginSeconds;
+        $deadline = \min($lockData->getDeadline() ?? $deadline, $deadline);
         $ttl = \max(
             self::MIN_TTL_SECONDS,
-            \min($lockData->getTtl() ?? LockData::DEFAULT_TTL, $remainingSeconds + $this->ttlMarginSeconds)
+            \min($lockData->getTtl() ?? LockData::DEFAULT_TTL, $deadline - \microtime(true))
         );
 
         // LockData::update() changes the object, and a message can return the same object for each attempt
-        $limitedLockData = (clone $lockData)->update(ttl: $ttl);
+        $limitedLockData = (clone $lockData)->update(ttl: $ttl, deadline: $deadline);
 
         return $this->decorated->processWithLock($limitedLockData, $func);
     }

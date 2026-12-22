@@ -16,6 +16,10 @@ use Symfony\Component\Lock\LockInterface;
 
 final readonly class Locker implements LockerInterface
 {
+    private const int MAX_KEY_EXPIRATIONS = 10;
+
+    private const float MIN_TTL_SECONDS = 1.0;
+
     public function __construct(
         private LockFactory $lockFactory,
     ) {}
@@ -64,18 +68,44 @@ final readonly class Locker implements LockerInterface
 
     private function acquireLock(LockData $lockData): ?LockInterface
     {
-        $lock = $this->createLock($lockData->getResource(), $lockData->getTtl());
+        $lock = $this->createLock($lockData->getResource(), $this->resolveTtl($lockData));
+        $keyExpirationCount = 0;
 
         while (true) {
             try {
-                return $lock->acquire($lockData->isBlocking()) ? $lock : null;
+                if ($lock->acquire($lockData->isBlocking()) === false) {
+                    return null;
+                }
+
+                break;
             } catch (BaseLockAcquiringException $exception) {
-                if ($lockData->isBlocking() && $exception->getPrevious() instanceof LockExpiredException) {
+                if ($lockData->isBlocking()
+                    && $exception->getPrevious() instanceof LockExpiredException
+                    && $keyExpirationCount < self::MAX_KEY_EXPIRATIONS) {
+                    ++$keyExpirationCount;
+
                     continue;
                 }
 
                 throw $exception;
             }
         }
+
+        if ($lockData->isBlocking() && $lockData->getDeadline() !== null) {
+            $lock->refresh($this->resolveTtl($lockData));
+        }
+
+        return $lock;
+    }
+
+    private function resolveTtl(LockData $lockData): float
+    {
+        $ttl = $lockData->getTtl() ?? LockData::DEFAULT_TTL;
+
+        if ($lockData->getDeadline() === null) {
+            return $ttl;
+        }
+
+        return \max(self::MIN_TTL_SECONDS, \min($ttl, $lockData->getDeadline() - \microtime(true)));
     }
 }

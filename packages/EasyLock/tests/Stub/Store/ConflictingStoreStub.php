@@ -15,9 +15,14 @@ final class ConflictingStoreStub implements PersistingStoreInterface
 
     private int $saveCallCount = 0;
 
+    /**
+     * @var float[]
+     */
+    private array $ttls = [];
+
     public function __construct(
         private readonly int $conflictCount,
-        private readonly ?float $initialTtl = null,
+        private readonly int $expirationCount = 0,
     ) {
         $this->decorated = new InMemoryStore();
     }
@@ -37,8 +42,17 @@ final class ConflictingStoreStub implements PersistingStoreInterface
         return $this->saveCallCount;
     }
 
+    /**
+     * @return float[]
+     */
+    public function getTtls(): array
+    {
+        return $this->ttls;
+    }
+
     public function putOffExpiration(Key $key, float $ttl): void
     {
+        $this->ttls[] = $ttl;
         $this->decorated->putOffExpiration($key, $ttl);
     }
 
@@ -46,15 +60,11 @@ final class ConflictingStoreStub implements PersistingStoreInterface
     {
         ++$this->saveCallCount;
 
-        if ($this->initialTtl !== null) {
-            $key->reduceLifetime($this->initialTtl);
-        }
-
         if ($this->saveCallCount <= $this->conflictCount) {
             throw new LockConflictedException();
         }
 
-        if ($key->isExpired()) {
+        if ($this->saveCallCount <= $this->conflictCount + $this->expirationCount) {
             throw new LockExpiredException();
         }
 

@@ -104,6 +104,10 @@ Before you use a blocking lock, make sure that these conditions are correct for 
   stops (for example, on the timeout of a Lambda function or `request_terminate_timeout` of PHP-FPM). The timeout of a
   load balancer or an HTTP client does not stop the process. Some stores, such as the flock store, do not support the
   TTL. With these stores, the wait ends only when the lock is released.
+- In stores with an expiring key (for example, database and Redis), the key can expire before the store saves it, for
+  example when the wait is longer than the initial TTL of the store (300 seconds by default). The locker then acquires
+  the lock again, a maximum of 10 times. After that, it throws
+  `Symfony\Component\Lock\Exception\LockAcquiringException`. This maximum is not a time limit for the wait.
 - Do not wait for a lock in an open transaction on the database connection of the store. On PostgreSQL, the waiting
   process keeps the row of the lock locked until its transaction ends, so the owner cannot release the lock. Both
   processes can then wait without end. Acquire the lock before you start the transaction, or use a different
@@ -113,6 +117,19 @@ Before you use a blocking lock, make sure that these conditions are correct for 
   the TTL ends, or without end when the store does not support the TTL. The advisory lock stores of PostgreSQL and MySQL
   throw `Symfony\Component\Lock\Exception\LockConflictedException` immediately in this case.
 - The state can change during the wait. Read the data that the closure uses again after the lock is acquired.
+
+### Lock deadline
+
+Set `deadline` (a Unix timestamp in seconds) to the time when the process stops for certain, for example the timeout of
+a Lambda function. The TTL is then never longer than the remaining time until the deadline, with a minimum of 1 second.
+For a blocking lock, the locker calculates the TTL again after the lock is acquired:
+
+```php
+LockData::create('my-resource', ttl: 600, blocking: true, deadline: $processStopTimestamp);
+```
+
+The deadline does not stop the wait or the closure. Do not use it as a time limit for them: if the closure still runs
+after the deadline, the lock can expire, and another process can acquire it.
 
 ### Messenger middleware and busy locks
 
@@ -128,6 +145,9 @@ Otherwise, the transport delivers the message again, and the handler runs two ti
 that support it, such as SQS, the `--keepalive` option of `messenger:consume` extends the timeout while the worker runs.
 The option needs the `pcntl` extension, and stores that wait natively (flock, semaphore, advisory locks) can delay it
 until the wait ends. Make the handler idempotent, because the duration of the wait is not limited.
+
+`WithLockDataStamp` sets only the resource and the TTL. To use `blocking`, `retry` or `deadline`, implement
+`WithLockDataInterface` in the message.
 
 When `blocking` is `false` (default), the result depends on the `retry` value of the lock data:
 

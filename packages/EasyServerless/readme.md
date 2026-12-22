@@ -191,8 +191,12 @@ Conditions:
 - The SQS visibility timeout must be longer than the function timeout plus `ttl_margin_seconds`. Otherwise, SQS can
   deliver the message again before the lock expires.
 - The minimum TTL is 1 second.
-- For a lock with `blocking: true`, the limit is calculated before the wait starts, but the TTL starts when the lock is
-  acquired. If the invocation stops without releasing the lock, the lock can stay longer by the duration of the wait.
+- For a lock with `blocking: true`, the limit is calculated again after the lock is acquired, so the duration of the wait
+  does not make the lock stay longer.
+- The wait of a lock with `blocking: true` uses the time of the invocation and has no limit of its own. If the lock stays
+  busy until the function times out, the invocation returns no `batchItemFailures`, and SQS delivers all the messages of
+  the batch again, also the messages that were handled. If the lock is released shortly before the timeout, the function
+  can stop while the handler runs. Use a blocking lock only when the wait is short, and make the handlers idempotent.
 - `createLock()` is not limited. A lock that the application creates directly keeps its TTL.
 - The limit is for the Symfony bundle only. Laravel applications keep the TTL of the lock data.
 - When the lock is already acquired, the TTL in the log record of `ProcessWithLockMiddleware` (`ttl`) and of

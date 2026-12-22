@@ -12,10 +12,11 @@ final class FailingOnceStoreStub implements PersistingStoreInterface
 {
     private readonly InMemoryStore $decorated;
 
-    private bool $hasFailed = false;
+    private int $putOffExpirationCallCount = 0;
 
-    public function __construct()
-    {
+    public function __construct(
+        private readonly int $failingCall = 1,
+    ) {
         $this->decorated = new InMemoryStore();
     }
 
@@ -31,9 +32,9 @@ final class FailingOnceStoreStub implements PersistingStoreInterface
 
     public function putOffExpiration(Key $key, float $ttl): void
     {
-        if ($this->hasFailed === false) {
-            $this->hasFailed = true;
+        ++$this->putOffExpirationCallCount;
 
+        if ($this->putOffExpirationCallCount === $this->failingCall) {
             throw new LockStorageException('Failure');
         }
 

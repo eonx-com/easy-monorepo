@@ -27,7 +27,7 @@
     },
     "conflict": {
         "easycorp/easyadmin-bundle": "<4.13.1",
-        "eonx-com/easy-lock": "<6.28"
+        "eonx-com/easy-lock": "<7.2"
     },
     "autoload": {
         "psr-4": {

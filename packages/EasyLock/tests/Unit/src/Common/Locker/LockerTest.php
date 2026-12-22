@@ -28,6 +28,16 @@ final class LockerTest extends AbstractUnitTestCase
     }
 
     /**
+     * @see testProcessWithLockLimitsTtlToDeadlineWhenNotBlocking
+     */
+    public static function provideDeadlineData(): iterable
+    {
+        yield 'ttl longer than remaining time: limited' => [600.0, 60.0, 60.0];
+        yield 'ttl shorter than remaining time: not changed' => [30.0, 60.0, 30.0];
+        yield 'deadline in the past: minimum ttl' => [30.0, -10.0, 1.0];
+    }
+
+    /**
      * @see testProcessWithLockWaitsForBusyLockWhenBlocking
      */
     public static function provideRetryData(): iterable
@@ -52,7 +62,7 @@ final class LockerTest extends AbstractUnitTestCase
 
     public function testProcessWithLockContinuesToWaitWhenKeyExpiresDuringWait(): void
     {
-        $store = new ConflictingStoreStub(1, 0.05);
+        $store = new ConflictingStoreStub(1, 1);
         $locker = new Locker(new LockFactory($store));
 
         $result = $locker->processWithLock(
@@ -83,6 +93,65 @@ final class LockerTest extends AbstractUnitTestCase
 
         self::assertInstanceOf(LockAcquiringException::class, $caughtException);
         self::assertSame('result', $result);
+    }
+
+    public function testProcessWithLockDoesNotKeepLockWhenTtlRefreshAfterAcquireFails(): void
+    {
+        $locker = new Locker(new LockFactory(new FailingOnceStoreStub(2)));
+        $caughtException = null;
+        $isClosureCalled = false;
+
+        try {
+            $locker->processWithLock(
+                LockData::create('some-resource', blocking: true, deadline: \microtime(true) + 60),
+                static function () use (&$isClosureCalled): void {
+                    $isClosureCalled = true;
+                }
+            );
+        } catch (LockAcquiringException $exception) {
+            $caughtException = $exception;
+        }
+
+        $result = $locker->processWithLock(LockData::create('some-resource'), static fn(): string => 'result');
+
+        self::assertInstanceOf(LockAcquiringException::class, $caughtException);
+        self::assertFalse($isClosureCalled);
+        self::assertSame('result', $result);
+    }
+
+    public function testProcessWithLockLimitsTtlToDeadlineAfterWait(): void
+    {
+        $store = new ConflictingStoreStub(1);
+        $locker = new Locker(new LockFactory($store));
+
+        $locker->processWithLock(
+            LockData::create('some-resource', blocking: true, deadline: \microtime(true) + 60),
+            static fn(): string => 'result'
+        );
+
+        $ttls = $store->getTtls();
+        self::assertCount(2, $ttls);
+        self::assertEqualsWithDelta(60.0, $ttls[0], 1.0);
+        self::assertLessThan($ttls[0], $ttls[1]);
+        self::assertEqualsWithDelta(60.0, $ttls[1], 5.0);
+    }
+
+    #[DataProvider('provideDeadlineData')]
+    public function testProcessWithLockLimitsTtlToDeadlineWhenNotBlocking(
+        float $ttl,
+        float $remainingSeconds,
+        float $expectedTtl,
+    ): void {
+        $store = new ConflictingStoreStub(0);
+        $locker = new Locker(new LockFactory($store));
+
+        $locker->processWithLock(
+            LockData::create('some-resource', $ttl, deadline: \microtime(true) + $remainingSeconds),
+            static fn(): string => 'result'
+        );
+
+        self::assertCount(1, $store->getTtls());
+        self::assertEqualsWithDelta($expectedTtl, $store->getTtls()[0], 0.5);
     }
 
     public function testProcessWithLockReleasesBlockingLockWhenClosureThrows(): void
@@ -122,9 +191,26 @@ final class LockerTest extends AbstractUnitTestCase
         $locker->processWithLock(LockData::create('some-resource', retry: true), static fn(): string => 'result');
     }
 
+    public function testProcessWithLockThrowsWhenKeyExpiresAgainAfterAllRetries(): void
+    {
+        $store = new ConflictingStoreStub(0, 20);
+        $locker = new Locker(new LockFactory($store));
+
+        try {
+            $locker->processWithLock(
+                LockData::create('some-resource', blocking: true),
+                static fn(): string => 'result'
+            );
+
+            self::fail(\sprintf('%s was not thrown', LockAcquiringException::class));
+        } catch (LockAcquiringException) {
+            self::assertSame(11, $store->getSaveCallCount());
+        }
+    }
+
     public function testProcessWithLockThrowsWhenKeyExpiresAndNotBlocking(): void
     {
-        $store = new ConflictingStoreStub(0, 0.0);
+        $store = new ConflictingStoreStub(0, 1);
         $locker = new Locker(new LockFactory($store));
 
         try {
@@ -149,6 +235,7 @@ final class LockerTest extends AbstractUnitTestCase
 
         self::assertSame('result', $result);
         self::assertSame(3, $store->getSaveCallCount());
+        self::assertSame([LockData::DEFAULT_TTL], $store->getTtls());
         self::assertTrue($locker->createLock('some-resource')->acquire());
     }
 }
