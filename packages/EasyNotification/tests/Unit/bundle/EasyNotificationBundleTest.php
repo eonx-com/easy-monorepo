@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace EonX\EasyNotification\Tests\Unit\Bundle;
 
+use EonX\EasyNotification\Bundle\Enum\ConfigParam;
 use EonX\EasyNotification\Client\NotificationClient;
 use EonX\EasyNotification\Client\NotificationClientInterface;
 use EonX\EasyNotification\Enum\MessageHeader;
@@ -14,6 +15,13 @@ use EonX\EasyNotification\ValueObject\Config;
 
 final class EasyNotificationBundleTest extends AbstractSymfonyTestCase
 {
+    public function testApiUrlDefaultsToEonxNotificationApi(): void
+    {
+        $container = $this->getKernel([__DIR__ . '/../../Fixture/config/without_api_url_config.php'])->getContainer();
+
+        self::assertSame('https://api.notification.eonx.com', $container->getParameter(ConfigParam::ApiUrl->value));
+    }
+
     public function testSanityCheck(): void
     {
         $container = $this->getKernel([__DIR__ . '/../../Fixture/config/default_config.php'])->getContainer();
