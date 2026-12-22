@@ -28,7 +28,7 @@ The only required configuration is the API URL of the EonX Notification service 
 // config/easy-notification.php
 
 return [
-    'api_url' => \env('EONX_NOTIFICATION_API_URL', 'https://api.url.com'),
+    'api_url' => \env('EONX_NOTIFICATION_API_URL'),
 
     // You can optionally customise the expiry time for the cached config here.
     'config_expires_after' => 500, // Number of seconds

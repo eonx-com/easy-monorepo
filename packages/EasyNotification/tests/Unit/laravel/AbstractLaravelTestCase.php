@@ -14,14 +14,18 @@ abstract class AbstractLaravelTestCase extends AbstractUnitTestCase
 {
     private ?Application $app = null;
 
-    protected function getApp(?array $config = null): Application
+    protected function getApp(?array $config = null, ?string $apiUrl = 'https://eonx.com'): Application
     {
         if ($this->app !== null) {
             return $this->app;
         }
 
         $this->app = new Application(__DIR__);
-        $this->app->instance('config', new ConfigRepository());
+        $this->app->instance('config', new ConfigRepository([
+            'easy-notification' => [
+                'api_url' => $apiUrl,
+            ],
+        ]));
         $this->app->register(EasyNotificationServiceProvider::class);
         $this->app->boot();
 

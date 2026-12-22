@@ -11,9 +11,28 @@ use EonX\EasyNotification\Message\PushMessage;
 use EonX\EasyNotification\Tests\Stub\Factory\SqsQueueTransportFactoryStub;
 use EonX\EasyNotification\Tests\Stub\SqsClient\SqsClientStub;
 use EonX\EasyNotification\ValueObject\Config;
+use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 
 final class EasyNotificationBundleTest extends AbstractSymfonyTestCase
 {
+    public function testApiUrlCannotBeEmpty(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage(
+            'The path "easy_notification.api_url" cannot contain an empty value, but got "".'
+        );
+
+        $this->getKernel([__DIR__ . '/../../Fixture/config/empty_api_url_config.php']);
+    }
+
+    public function testApiUrlIsRequired(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('The child config "api_url" under "easy_notification" must be configured.');
+
+        $this->getKernel([__DIR__ . '/../../Fixture/config/without_api_url_config.php']);
+    }
+
     public function testSanityCheck(): void
     {
         $container = $this->getKernel([__DIR__ . '/../../Fixture/config/default_config.php'])->getContainer();
