@@ -17,6 +17,7 @@ return [
     'modifiers' => [
         /**
          * Enables request_data_modifiers globally, null defaults to true.
+         * The easy_http_client.allowed_request_data_enabled request option overrides it for one request.
          */
         'enabled' => null,
 
