@@ -122,6 +122,29 @@ final class JsonbTypeTest extends AbstractUnitTestCase
         $type->convertToDatabaseValue($value, $platform);
     }
 
+    public function testConvertToPhpValueReadsResource(): void
+    {
+        $resource = \fopen('php://memory', 'r+');
+        self::assertIsResource($resource);
+        \fwrite($resource, '{"key2":2,"key1":1}');
+        \rewind($resource);
+        $type = new JsonbType();
+
+        $result = $type->convertToPHPValue($resource, self::makeSqlitePlatform());
+
+        \fclose($resource);
+        self::assertSame(['key1' => 1, 'key2' => 2], $result);
+    }
+
+    public function testConvertToPhpValueReturnsNullForEmptyString(): void
+    {
+        $type = new JsonbType();
+
+        $result = $type->convertToPHPValue('', self::makeSqlitePlatform());
+
+        self::assertNull($result);
+    }
+
     #[DataProvider('provideConvertToPhpValues')]
     public function testConvertToPhpValueSucceeds(mixed $phpValue, ?string $postgresValue = null): void
     {
@@ -143,6 +166,15 @@ final class JsonbTypeTest extends AbstractUnitTestCase
             . ' EonX\EasyDoctrine\Common\Type\JsonbType.');
 
         $type->convertToPHPValue($value, $platform);
+    }
+
+    public function testGetNameSucceeds(): void
+    {
+        $type = new JsonbType();
+
+        $result = $type->getName();
+
+        self::assertSame('jsonb', $result);
     }
 
     public function testGetSQLDeclaration(): void

@@ -9,11 +9,13 @@ use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
+use Doctrine\Persistence\ManagerRegistry;
 use EonX\EasyDoctrine\Tests\Fixture\App\Kernel\ApplicationKernel;
 use EonX\EasyTest\Common\Trait\ContainerServiceTrait;
 use EonX\EasyTest\Common\Trait\DatabaseEntityTrait;
 use EonX\EasyTest\Common\Trait\ExceptionTrait;
 use EonX\EasyTest\Common\Trait\PrivatePropertyAccessTrait;
+use EonX\EasyTest\EasyEventDispatcher\Dispatcher\EventDispatcherStub;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Filesystem\Filesystem;
 
@@ -48,9 +50,25 @@ abstract class AbstractUnitTestCase extends KernelTestCase
         }
     }
 
+    /**
+     * @return object[]
+     */
+    protected static function getDispatchedEvents(): array
+    {
+        return \array_column(self::getService(EventDispatcherStub::class)->getDispatchedEvents(), 'event');
+    }
+
     protected static function getKernelClass(): string
     {
         return ApplicationKernel::class;
+    }
+
+    protected static function getManagerRegistry(): ManagerRegistry
+    {
+        /** @var \Doctrine\Persistence\ManagerRegistry $managerRegistry */
+        $managerRegistry = self::getService(ManagerRegistry::class);
+
+        return $managerRegistry;
     }
 
     protected static function initDatabase(): void

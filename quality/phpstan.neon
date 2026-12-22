@@ -67,11 +67,6 @@ parameters:
         # ---- EasyBugsnag ----
         # ---- EasyDecision ----
         # ---- EasyDoctrine ----
-        - identifier: trait.unused
-          path: %currentWorkingDirectory%/packages/EasyDoctrine/src/Migration/Migration/ExpectedConnectionAwareMigrationTrait.php
-
-        - identifier: trait.unused
-          path: %currentWorkingDirectory%/packages/EasyDoctrine/src/Migration/Migration/EnvironmentAwareMigrationTrait.php
         # ---- EasyEncryption ----
         - message: '#Unreachable statement \- code above always terminates#'
           path: %currentWorkingDirectory%/packages/EasyEncryption/src/Common/Encryptor/Encryptor.php

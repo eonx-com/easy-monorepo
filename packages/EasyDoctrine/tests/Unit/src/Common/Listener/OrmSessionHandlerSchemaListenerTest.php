@@ -5,6 +5,7 @@ namespace EonX\EasyDoctrine\Tests\Unit\Common\Listener;
 
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Mapping\Driver\AttributeDriver;
 use Doctrine\ORM\Tools\Event\GenerateSchemaEventArgs;
 use Doctrine\ORM\Tools\SchemaTool;
 use Doctrine\ORM\Tools\ToolEvents;
@@ -82,6 +83,20 @@ final class OrmSessionHandlerSchemaListenerTest extends AbstractUnitTestCase
         $schema = self::getSchemaFromMetadata($entityManager);
 
         self::assertFalse($schema->hasTable('tag'));
+        self::assertTrue($schema->hasTable(self::SESSION_TABLE));
+    }
+
+    public function testItAddsSessionTableWhenMappingDriverHasNoPaths(): void
+    {
+        self::bootKernel(['environment' => self::ENVIRONMENT]);
+        $entityManager = self::getEntityManager();
+        $entityManager->getConfiguration()
+            ->setMetadataDriverImpl(new AttributeDriver([]));
+        self::enableSchemaEditorApi($entityManager);
+
+        $schema = new SchemaTool($entityManager)
+            ->getSchemaFromMetadata([]);
+
         self::assertTrue($schema->hasTable(self::SESSION_TABLE));
     }
 
