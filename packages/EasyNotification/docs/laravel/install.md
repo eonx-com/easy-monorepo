@@ -22,14 +22,13 @@ not familiar with this concept make sure to have a look at the [documentation][1
 
 ### Configuration
 
-Set the API URL of the EonX Notification service your application is working with. Without `api_url`, the package
-uses `https://api.notification.eonx.com`.
+The only required configuration is the API URL of the EonX Notification service your application is working with.
 
 ```php
 // config/easy-notification.php
 
 return [
-    'api_url' => \env('EONX_NOTIFICATION_API_URL', 'https://api.notification.eonx.com'),
+    'api_url' => \env('EONX_NOTIFICATION_API_URL'),
 
     // You can optionally customise the expiry time for the cached config here.
     'config_expires_after' => 500, // Number of seconds

@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace EonX\EasyNotification\Tests\Unit\Bundle;
 
-use EonX\EasyNotification\Bundle\Enum\ConfigParam;
 use EonX\EasyNotification\Client\NotificationClient;
 use EonX\EasyNotification\Client\NotificationClientInterface;
 use EonX\EasyNotification\Enum\MessageHeader;
@@ -12,14 +11,16 @@ use EonX\EasyNotification\Message\PushMessage;
 use EonX\EasyNotification\Tests\Stub\Factory\SqsQueueTransportFactoryStub;
 use EonX\EasyNotification\Tests\Stub\SqsClient\SqsClientStub;
 use EonX\EasyNotification\ValueObject\Config;
+use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 
 final class EasyNotificationBundleTest extends AbstractSymfonyTestCase
 {
-    public function testApiUrlDefaultsToEonxNotificationApi(): void
+    public function testApiUrlIsRequired(): void
     {
-        $container = $this->getKernel([__DIR__ . '/../../Fixture/config/without_api_url_config.php'])->getContainer();
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('The child config "api_url" under "easy_notification" must be configured.');
 
-        self::assertSame('https://api.notification.eonx.com', $container->getParameter(ConfigParam::ApiUrl->value));
+        $this->getKernel([__DIR__ . '/../../Fixture/config/without_api_url_config.php']);
     }
 
     public function testSanityCheck(): void
