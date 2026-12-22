@@ -3,8 +3,6 @@ declare(strict_types=1);
 
 namespace EonX\EasyRepository\Tests\Unit\Repository;
 
-use Composer\InstalledVersions;
-use Doctrine\ORM\Tools\SchemaTool;
 use EonX\EasyRepository\Repository\DatabaseRepositoryInterface;
 use EonX\EasyRepository\Tests\Stub\Entity\Item;
 use EonX\EasyRepository\Tests\Unit\AbstractUnitTestCase;
@@ -15,16 +13,11 @@ abstract class AbstractDoctrineOrmTestCase extends AbstractUnitTestCase
     {
         parent::setUp();
 
-        $manager = self::getEntityManager();
-
-        // @todo Remove the checks when Doctrine ORM < 3.8 and Doctrine DBAL < 4.5 support is dropped
-        if (self::isPackageAtLeast('doctrine/orm', '3.8.0') && self::isPackageAtLeast('doctrine/dbal', '4.5.0')) {
-            $manager->getConfiguration()
-                ->setUseSchemaEditorApi(true);
-        }
-
-        new SchemaTool($manager)
-            ->createSchema([$manager->getClassMetadata(Item::class)]);
+        self::getEntityManager()
+            ->getConnection()
+            ->executeStatement(
+                'CREATE TABLE items (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, title VARCHAR(255) NOT NULL)'
+            );
     }
 
     /**
@@ -53,10 +46,5 @@ abstract class AbstractDoctrineOrmTestCase extends AbstractUnitTestCase
             ->flush();
 
         return $items;
-    }
-
-    private static function isPackageAtLeast(string $package, string $version): bool
-    {
-        return \version_compare((string) InstalledVersions::getVersion($package), $version, '>=');
     }
 }
