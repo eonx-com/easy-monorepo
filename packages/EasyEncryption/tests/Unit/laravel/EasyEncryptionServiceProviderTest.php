@@ -46,10 +46,19 @@ final class EasyEncryptionServiceProviderTest extends AbstractLaravelTestCase
             'expectedServerPort' => 2225,
         ];
 
-        yield 'Published config without the keys' => [
+        yield 'Published config with null values' => [
             'hsmConfig' => [
                 'cluster_type' => null,
                 'server_port' => null,
+            ],
+            'expectedClusterType' => 'hsm1',
+            'expectedServerPort' => 2223,
+        ];
+
+        yield 'Empty env values' => [
+            'hsmConfig' => [
+                'cluster_type' => '',
+                'server_port' => '',
             ],
             'expectedClusterType' => 'hsm1',
             'expectedServerPort' => 2223,

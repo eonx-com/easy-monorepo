@@ -48,11 +48,13 @@ return [
 
         /**
          * Supported types: hsm1, hsm2m.
+         * Used only when use_aws_cloud_hsm_configure_tool is false.
          */
         'cluster_type' => 'hsm1',
 
         /**
          * Supported ports: 2223, 2225.
+         * Used only when use_aws_cloud_hsm_configure_tool is false.
          */
         'server_port' => 2223,
 
