@@ -168,4 +168,17 @@ final class SecurityContextTest extends AbstractUnitTestCase
             ? self::assertInstanceOf(Permission::class, $context->getPermission($permission))
             : self::assertNull($context->getPermission($permission));
     }
+
+    public function testSetPermissionsWithNullRemovesOverride(): void
+    {
+        $context = new SecurityContext();
+        $context->addPermissions('some-permission');
+        $context->setPermissions('some-override-permission');
+        $overriddenPermissions = $context->getPermissions();
+
+        $context->setPermissions(null);
+
+        self::assertSame(['some-override-permission'], \array_keys($overriddenPermissions));
+        self::assertSame(['some-permission'], \array_keys($context->getPermissions()));
+    }
 }

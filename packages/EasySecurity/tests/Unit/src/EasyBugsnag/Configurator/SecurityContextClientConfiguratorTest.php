@@ -5,46 +5,106 @@ namespace EonX\EasySecurity\Tests\Unit\EasyBugsnag\Configurator;
 
 use Bugsnag\Client;
 use Bugsnag\Configuration;
-use Bugsnag\Report;
 use EonX\EasyApiToken\Common\ValueObject\ApiKey;
-use EonX\EasySecurity\Common\Context\SecurityContext;
+use EonX\EasySecurity\Authorization\ValueObject\Permission;
+use EonX\EasySecurity\Authorization\ValueObject\Role;
+use EonX\EasySecurity\Common\Context\SecurityContextInterface;
+use EonX\EasySecurity\Common\Factory\SecurityContextFactory;
+use EonX\EasySecurity\Common\Resolver\SecurityContextResolver;
 use EonX\EasySecurity\EasyBugsnag\Configurator\SecurityContextClientConfigurator;
-use EonX\EasySecurity\Tests\Stub\Resolver\SecurityContextResolverStub;
+use EonX\EasySecurity\Tests\Stub\Entity\ProviderStub;
+use EonX\EasySecurity\Tests\Stub\Entity\UserStub;
+use EonX\EasySecurity\Tests\Stub\Factory\AuthorizationMatrixFactoryStub;
 use EonX\EasySecurity\Tests\Unit\AbstractUnitTestCase;
-use ReflectionProperty;
+use GuzzleHttp\Client as GuzzleClient;
+use GuzzleHttp\Handler\MockHandler;
+use GuzzleHttp\Psr7\Response;
+use RuntimeException;
 
 final class SecurityContextClientConfiguratorTest extends AbstractUnitTestCase
 {
     public function testItHashesTokenAndNeverExposesRawCredential(): void
     {
         $rawToken = 'super-secret-api-key';
-        $context = new SecurityContext();
-        $context->setToken(new ApiKey($rawToken));
 
-        $client = new Client(new Configuration('my-api-key'));
-        new SecurityContextClientConfigurator(new SecurityContextResolverStub($context))
-            ->configure($client);
+        $payload = self::notify(static function (SecurityContextInterface $context) use (
+            $rawToken,
+        ): SecurityContextInterface {
+            $context->setToken(new ApiKey($rawToken));
 
-        $client->notifyError('test', 'test');
+            return $context;
+        });
 
-        $token = $this->getFirstReport($client)
-            ->getMetaData()['security']['token'];
-
-        self::assertSame(\hash('sha256', $rawToken), $token['original_hash']);
-        self::assertArrayNotHasKey('original', $token);
-        self::assertStringNotContainsString($rawToken, (string) \json_encode($token));
+        self::assertSame([
+            'token' => [
+                'class' => ApiKey::class,
+                'original_hash' => \hash('sha256', $rawToken),
+            ],
+        ], self::getSecurityMetaData($payload));
     }
 
-    private function getFirstReport(Client $client): Report
+    public function testItSendsErrorOfSecurityContextResolution(): void
     {
-        $httpProperty = new ReflectionProperty($client, 'http');
-        $httpClient = $httpProperty->getValue($client);
-        \assert(\is_object($httpClient));
+        $payload = self::notify(static function (): never {
+            throw new RuntimeException('some-error');
+        });
 
-        $queueProperty = new ReflectionProperty($httpClient, 'queue');
-        /** @var \Bugsnag\Report[] $reports */
-        $reports = $queueProperty->getValue($httpClient);
+        $security = self::getSecurityMetaData($payload);
+        self::assertSame('Error thrown during security context resolution', $security['message']);
+        self::assertSame(RuntimeException::class, $security['error_details']['class']);
+        self::assertSame('some-error', $security['error_details']['message']);
+    }
 
-        return $reports[0];
+    public function testItSendsRolesPermissionsProviderAndUser(): void
+    {
+        $payload = self::notify(static function (SecurityContextInterface $context): SecurityContextInterface {
+            $context->setRoles([new Role('role')]);
+            $context->addPermissions([new Permission('some-permission')]);
+            $context->setProvider(new ProviderStub('some-provider-id'));
+            $context->setUser(new UserStub('some-user'));
+
+            return $context;
+        });
+
+        self::assertSame([
+            'roles' => ['role'],
+            'permissions' => ['some-permission'],
+            'provider' => [
+                'class' => ProviderStub::class,
+                'id' => 'some-provider-id',
+            ],
+            'user' => [
+                'class' => UserStub::class,
+                'id' => 'some-user',
+            ],
+        ], self::getSecurityMetaData($payload));
+    }
+
+    private static function getSecurityMetaData(string $payload): array
+    {
+        /** @var array $data */
+        $data = \json_decode($payload, true, flags: \JSON_THROW_ON_ERROR);
+
+        return $data['events'][0]['metaData']['security'];
+    }
+
+    private static function notify(callable $securityContextConfigurator): string
+    {
+        $configuration = new Configuration('some-bugsnag-api-key');
+        $configuration->setBatchSending(false);
+        $mockHandler = new MockHandler([new Response()]);
+        $client = new Client($configuration, null, new GuzzleClient(['handler' => $mockHandler]));
+        $securityContextResolver = new SecurityContextResolver(
+            new AuthorizationMatrixFactoryStub(),
+            new SecurityContextFactory()
+        );
+        $securityContextResolver->setConfigurator($securityContextConfigurator);
+        new SecurityContextClientConfigurator($securityContextResolver)
+            ->configure($client);
+
+        $client->notifyError('some-error-name', 'some-error-message');
+
+        return (string) $mockHandler->getLastRequest()
+            ?->getBody();
     }
 }
