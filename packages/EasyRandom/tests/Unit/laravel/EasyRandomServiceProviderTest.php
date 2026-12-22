@@ -11,7 +11,11 @@ use EonX\EasyRandom\Generator\RandomStringGenerator;
 use EonX\EasyRandom\Generator\RandomStringGeneratorInterface;
 use EonX\EasyRandom\Generator\UuidGenerator;
 use EonX\EasyRandom\Generator\UuidGeneratorInterface;
+use EonX\EasyRandom\Laravel\EasyRandomServiceProvider;
+use Illuminate\Support\ServiceProvider;
+use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\Uid\Uuid;
 use Symfony\Component\Uid\UuidV4;
 use Symfony\Component\Uid\UuidV6;
 
@@ -39,6 +43,32 @@ final class EasyRandomServiceProviderTest extends AbstractLaravelTestCase
             ],
             'expectedUuidClass' => UuidV6::class,
         ];
+    }
+
+    public function testItPublishesTheConfigFile(): void
+    {
+        $app = $this->getApp();
+
+        $app->boot();
+        $publishedPaths = ServiceProvider::pathsToPublish(EasyRandomServiceProvider::class);
+
+        self::assertSame(
+            [
+                \dirname(__DIR__, 3) . '/laravel/config/easy-random.php' => $app->basePath('config/easy-random.php'),
+            ],
+            $publishedPaths
+        );
+    }
+
+    public function testItUsesUuidV6ByDefault(): void
+    {
+        $sut = $this->getApp();
+
+        $result = $sut->get(RandomGeneratorInterface::class)
+            ->uuid();
+
+        self::assertSame(6, \config('easy-random.uuid_version'));
+        self::assertInstanceOf(UuidV6::class, Uuid::fromString($result));
     }
 
     public function testRandomGeneratorInstance(): void
@@ -75,6 +105,18 @@ final class EasyRandomServiceProviderTest extends AbstractLaravelTestCase
         $result = $sut->get(RandomStringGeneratorInterface::class);
 
         self::assertInstanceOf(RandomStringGenerator::class, $result);
+    }
+
+    public function testUnsupportedUuidVersionThrowsLogicException(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('Unsupported UUID version "3". Supported versions are: 1, 4, 6, 7');
+
+        $this->getApp([
+            'easy-random' => [
+                'uuid_version' => 3,
+            ],
+        ]);
     }
 
     /**
