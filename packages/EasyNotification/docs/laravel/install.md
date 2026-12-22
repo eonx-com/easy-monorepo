@@ -29,7 +29,7 @@ uses `https://api.notification.eonx.com`.
 // config/easy-notification.php
 
 return [
-    'api_url' => \env('EONX_NOTIFICATION_API_URL', 'https://api.url.com'),
+    'api_url' => \env('EONX_NOTIFICATION_API_URL', 'https://api.notification.eonx.com'),
 
     // You can optionally customise the expiry time for the cached config here.
     'config_expires_after' => 500, // Number of seconds
