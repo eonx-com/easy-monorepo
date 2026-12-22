@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace EonX\EasyNotification\Tests\Unit\Client;
 
+use Closure;
 use EonX\EasyNotification\Client\NotificationClient;
 use EonX\EasyNotification\Client\NotificationClientInterface;
 use EonX\EasyNotification\Configurator\IdempotencyKeyQueueMessageConfigurator;
@@ -20,12 +21,45 @@ use EonX\EasyNotification\Tests\Stub\HttpClient\HttpClientStub;
 use EonX\EasyNotification\Tests\Stub\SqsClient\SqsClientStub;
 use EonX\EasyNotification\Tests\Unit\AbstractUnitTestCase;
 use EonX\EasyNotification\ValueObject\Config;
+use EonX\EasyTest\Common\Trait\PrivatePropertyAccessTrait;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 final class NotificationClientTest extends AbstractUnitTestCase
 {
+    use PrivatePropertyAccessTrait;
+
+    /**
+     * @see testItThrowsExceptionWhenConfigIsNotSet
+     */
+    public static function provideCallsThatRequireConfig(): iterable
+    {
+        yield 'deleteMessage' => [
+            'call' => static fn(NotificationClientInterface $client) => $client->deleteMessage('some-message-id'),
+            'expectedMethod' => 'deleteMessage',
+        ];
+
+        yield 'getMessages' => [
+            'call' => static fn(NotificationClientInterface $client): array => $client->getMessages(['some-topic']),
+            'expectedMethod' => 'getMessages',
+        ];
+
+        yield 'send' => [
+            'call' => static fn(NotificationClientInterface $client) => $client->send(RealTimeMessage::create()),
+            'expectedMethod' => 'send',
+        ];
+
+        yield 'updateMessagesStatus' => [
+            'call' => static fn(NotificationClientInterface $client) => $client->updateMessagesStatus(
+                ['some-message-id'],
+                MessageStatus::Read
+            ),
+            'expectedMethod' => 'updateMessagesStatus',
+        ];
+    }
+
     public function testApiRequestException(): void
     {
         $this->expectException(ApiRequestFailedException::class);
@@ -36,14 +70,6 @@ final class NotificationClientTest extends AbstractUnitTestCase
             ->withConfig($config);
 
         $client->deleteMessage('message-id');
-    }
-
-    public function testConfigRequiredException(): void
-    {
-        $this->expectException(ConfigRequiredException::class);
-
-        $this->getNotificationClient()
-            ->deleteMessage('messageId');
     }
 
     public function testDeleteMessage(): void
@@ -96,6 +122,49 @@ final class NotificationClientTest extends AbstractUnitTestCase
         self::assertEquals($expectedOptions, $httpClientStub->getOptions());
     }
 
+    public function testGetMessagesReturnsEmptyArrayWhenResponseHasNoContent(): void
+    {
+        $httpClient = new MockHttpClient([new MockResponse('', [
+            'http_code' => 204,
+        ])]);
+        $client = $this->getNotificationClient(null, $httpClient)
+            ->withConfig(Config::fromArray(self::$defaultConfig));
+
+        $result = $client->getMessages(['some-topic']);
+
+        self::assertSame([], $result);
+    }
+
+    #[DataProvider('provideCallsThatRequireConfig')]
+    public function testItThrowsExceptionWhenConfigIsNotSet(Closure $call, string $expectedMethod): void
+    {
+        $client = $this->getNotificationClient();
+
+        $this->expectException(ConfigRequiredException::class);
+        $this->expectExceptionMessage(\sprintf(
+            'Config must be set before calling "%s::%s"',
+            NotificationClient::class,
+            $expectedMethod
+        ));
+
+        $call($client);
+    }
+
+    public function testItThrowsExceptionWhenConfigIsReset(): void
+    {
+        $client = $this->getNotificationClient()
+            ->withConfig(Config::fromArray(self::$defaultConfig));
+        $client->withConfig();
+
+        $this->expectException(ConfigRequiredException::class);
+        $this->expectExceptionMessage(\sprintf(
+            'Config must be set before calling "%s::send"',
+            NotificationClient::class
+        ));
+
+        $client->send(RealTimeMessage::create());
+    }
+
     public function testSend(): void
     {
         $config = Config::fromArray(self::$defaultConfig);
@@ -123,6 +192,16 @@ final class NotificationClientTest extends AbstractUnitTestCase
         ];
 
         self::assertEquals($expected, $sqsClientStub->getCalls()[0]);
+    }
+
+    public function testSendApiRequestThrowsExceptionWhenConfigIsNotSet(): void
+    {
+        $client = $this->getNotificationClient();
+
+        $this->expectException(ConfigRequiredException::class);
+        $this->expectExceptionMessage('Config must be set before calling "GET"');
+
+        $this->callPrivateMethod($client, 'sendApiRequest', 'GET', 'messages');
     }
 
     public function testSendWithIdempotencyKey(): void

@@ -22,11 +22,33 @@ final class PushMessageTest extends AbstractUnitTestCase
         yield 'Longer than 255 characters' => [\str_repeat('a', 256)];
     }
 
+    public function testCreateDoNotSendUsesDoNotSendToken(): void
+    {
+        $message = PushMessage::createDoNotSend('some-device', [
+            'some-key' => 'some-value',
+        ]);
+
+        self::assertSame('some-device', $message->getDevice());
+        self::assertSame('do_not_send_token', $message->getToken());
+        self::assertSame('{"some-key":"some-value"}', $message->getBody());
+    }
+
     public function testIdempotencyKeyIsNullByDefault(): void
     {
         $message = PushMessage::create('device', 'token');
 
         self::assertNull($message->getIdempotencyKey());
+    }
+
+    public function testSetDeviceReplacesDevice(): void
+    {
+        $message = PushMessage::create('some-device', 'some-token');
+
+        $result = $message->setDevice('another-device');
+
+        self::assertSame($message, $result);
+        self::assertSame('another-device', $message->getDevice());
+        self::assertSame('some-token', $message->getToken());
     }
 
     public function testSetIdempotencyKeyAcceptsKeyOf255Characters(): void
@@ -61,5 +83,16 @@ final class PushMessageTest extends AbstractUnitTestCase
         $this->expectException(InvalidIdempotencyKeyException::class);
 
         PushMessage::create('device', 'token')->setIdempotencyKey($idempotencyKey);
+    }
+
+    public function testSetTokenReplacesToken(): void
+    {
+        $message = PushMessage::create('some-device', 'some-token');
+
+        $result = $message->setToken('another-token');
+
+        self::assertSame($message, $result);
+        self::assertSame('some-device', $message->getDevice());
+        self::assertSame('another-token', $message->getToken());
     }
 }

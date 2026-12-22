@@ -5,6 +5,7 @@ namespace EonX\EasyNotification\Tests\Unit\Configurator;
 
 use EonX\EasyNotification\Configurator\IdempotencyKeyQueueMessageConfigurator;
 use EonX\EasyNotification\Configurator\ProviderHeaderQueueMessageConfigurator;
+use EonX\EasyNotification\Configurator\PushBodyQueueMessageConfigurator;
 use EonX\EasyNotification\Configurator\QueueMessageConfiguratorInterface;
 use EonX\EasyNotification\Configurator\QueueUrlQueueMessageConfigurator;
 use EonX\EasyNotification\Configurator\RealTimeBodyQueueMessageConfigurator;
@@ -89,6 +90,31 @@ final class QueueMessageConfiguratorTest extends AbstractUnitTestCase
                         MessageHeader::Provider->value => static::$defaultConfig['externalId'],
                     ],
                     $queueMessage->getHeaders()
+                );
+            },
+        ];
+
+        yield 'PushBody with not Push message' => [
+            new PushBodyQueueMessageConfigurator(),
+            Config::fromArray(static::$defaultConfig),
+            new SlackMessage('some-channel', 'some-text'),
+            static function (QueueMessageInterface $queueMessage): void {
+                self::assertSame('some-body', $queueMessage->getBody());
+            },
+            new QueueMessage()
+                ->setBody('some-body'),
+        ];
+
+        yield 'PushBody' => [
+            new PushBodyQueueMessageConfigurator(),
+            Config::fromArray(static::$defaultConfig),
+            new PushMessage('some-device', 'some-token', [
+                'some-key' => 'some-value',
+            ]),
+            static function (QueueMessageInterface $queueMessage): void {
+                self::assertSame(
+                    '{"body":"{\"some-key\":\"some-value\"}","device":"some-device","token":"some-token"}',
+                    $queueMessage->getBody()
                 );
             },
         ];
