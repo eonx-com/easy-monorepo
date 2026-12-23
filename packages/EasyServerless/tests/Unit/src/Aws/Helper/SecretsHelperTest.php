@@ -91,6 +91,7 @@ final class SecretsHelperTest extends AbstractUnitTestCase
         self::assertSame('first-value', $_SERVER['SOME_FIRST_SECRET']);
         self::assertSame(['key' => 'nested-value'], $_ENV['SOME_NESTED_SECRET']);
         self::assertSame('second-value', $_ENV['SOME_SECOND_SECRET']);
+        self::assertSame('third-value', $_ENV['SOME_THIRD_SECRET']);
     }
 
     public function testLoadFromSecretsManagerIgnoresSecretThatIsNotJson(): void
@@ -133,6 +134,7 @@ final class SecretsHelperTest extends AbstractUnitTestCase
             new NullProvider(),
             new MockHttpClient(
                 static function (string $method, string $url, array $options) use (&$requests): MockResponse {
+                    self::assertSame('https://secretsmanager.ap-southeast-2.amazonaws.com/', $url);
                     /** @var array<string, string> $request */
                     $request = \json_decode((string) $options['body'], true, flags: \JSON_THROW_ON_ERROR);
                     $requests[] = $request;

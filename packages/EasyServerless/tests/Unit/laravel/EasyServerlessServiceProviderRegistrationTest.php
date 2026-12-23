@@ -13,10 +13,15 @@ use EonX\EasyPagination\Pagination\Pagination;
 use EonX\EasyPagination\Pagination\PaginationInterface;
 use EonX\EasyPagination\Provider\PaginationProviderInterface;
 use EonX\EasyServerless\AppMetric\Client\AppMetricClientInterface;
+use EonX\EasyServerless\AppMetric\ValueObject\AppMetric;
+use EonX\EasyServerless\Bundle\Enum\ConfigServiceId;
 use EonX\EasyServerless\Bundle\Enum\ConfigTag;
 use EonX\EasyServerless\Laravel\EasyServerlessServiceProvider;
+use EonX\EasyServerless\Laravel\Jobs\SqsQueueJob;
 use EonX\EasyServerless\Laravel\SqsHandlers\SqsHandler;
+use EonX\EasyServerless\Tests\Fixture\App\Checker\SomeHealthChecker;
 use EonX\EasyServerless\Tests\Fixture\App\Checker\SomeStateChecker;
+use EonX\EasyServerless\Tests\Fixture\App\Resetter\SomeResetter;
 use EonX\EasyServerless\Tests\Stub\Connector\SqsConnectorStub;
 use EonX\EasyServerless\Tests\Stub\JobHandler\JobHandlerStub;
 use Illuminate\Contracts\Debug\ExceptionHandler;
@@ -24,11 +29,14 @@ use Illuminate\Filesystem\FilesystemServiceProvider;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Exceptions\Handler;
 use Illuminate\Http\Request;
+use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Queue\QueueManager;
 use Illuminate\Support\Facades\Facade;
 use Illuminate\Support\ServiceProvider;
-use Monolog\Handler\NullHandler;
+use Monolog\Handler\TestHandler;
+use Monolog\Logger;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
+use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Throwable;
@@ -66,6 +74,25 @@ final class EasyServerlessServiceProviderRegistrationTest extends AbstractLarave
         ]);
 
         self::assertFalse($app->bound(AppMetricClientInterface::class));
+    }
+
+    public function testAppMetricClientUsesConfiguredNamespace(): void
+    {
+        $testHandler = new TestHandler();
+        $app = $this->registerProvider([
+            'easy-serverless' => [
+                'app_metric' => [
+                    'enabled' => true,
+                    'namespace' => 'some-namespace',
+                ],
+            ],
+        ]);
+        $app->instance(ConfigServiceId::AppMetricLogger->value, new Logger('app', [$testHandler]));
+
+        $app->make(AppMetricClientInterface::class)
+            ->sendMetric(AppMetric::create('some-metric'));
+
+        self::assertTrue($testHandler->hasDebug('[appMetric][some-namespace_some-metric]'));
     }
 
     public function testConfigFileIsPublished(): void
@@ -109,6 +136,28 @@ final class EasyServerlessServiceProviderRegistrationTest extends AbstractLarave
         );
     }
 
+    public function testHealthCheckUsesTaggedCheckersAndLogger(): void
+    {
+        $healthChecker = new SomeHealthChecker();
+        $healthChecker->invalidate('Some reason');
+        $testHandler = new TestHandler();
+        $app = $this->registerProvider();
+        $app->instance(LoggerInterface::class, new Logger('app', [$testHandler]));
+        $app->instance(SomeHealthChecker::class, $healthChecker);
+        $app->tag([SomeHealthChecker::class], [ConfigTag::HealthChecker->value]);
+
+        $response = $app->make('router')
+            ->dispatch(Request::create('/easy-serverless/health-check'));
+
+        self::assertSame(500, $response->getStatusCode());
+        self::assertJsonStringEqualsJsonString(
+            '{"checks":{"sanity":{"isHealthy":true,"reason":null},'
+            . '"some-checker":{"isHealthy":false,"reason":"Some reason"}}}',
+            (string) $response->getContent()
+        );
+        self::assertTrue($testHandler->hasDebugThatContains('Health check "some-checker" result: unhealthy'));
+    }
+
     public function testPaginationFollowsPaginationProvider(): void
     {
         $app = $this->getApplication();
@@ -141,6 +190,24 @@ final class EasyServerlessServiceProviderRegistrationTest extends AbstractLarave
         $app = $this->registerProvider();
 
         self::assertFalse($app->bound(PaginationInterface::class));
+    }
+
+    public function testSqsHandlerAllowsQueryDurationHandlersToRunAgain(): void
+    {
+        $app = $this->registerProvider(['queue' => self::createQueueConfig()]);
+        $connection = $app->make('db')
+            ->connection();
+        $handlerCallCount = 0;
+        $connection->whenQueryingForLongerThan(5, static function () use (&$handlerCallCount): void {
+            $handlerCallCount++;
+        });
+        $connection->logQuery('some-query', [], 10.0);
+
+        $app->make(SqsHandler::class)
+            ->handle(self::createSqsEvent(1), Context::fake());
+
+        $connection->logQuery('some-query', [], 10.0);
+        self::assertSame(2, $handlerCallCount);
     }
 
     public function testSqsHandlerChecksStateByDefault(): void
@@ -227,13 +294,127 @@ final class EasyServerlessServiceProviderRegistrationTest extends AbstractLarave
         self::assertSame(0, JobHandlerStub::getFiredCount());
     }
 
-    public function testSqsHandlerResetsLogContextAndQueryDuration(): void
+    public function testSqsHandlerForgetsScopedInstancesAndFacades(): void
     {
         $app = $this->registerProvider(['queue' => self::createQueueConfig()]);
+        $app->scoped(SomeResetter::class);
+        $scopedInstance = $app->make(SomeResetter::class);
+        $app->instance('some-service', new SomeResetter());
+        $facade = new class extends Facade {
+            protected static function getFacadeAccessor(): string
+            {
+                return 'some-service';
+            }
+        };
+        $facadeInstance = $facade::getFacadeRoot();
+        $app->instance('some-service', new SomeResetter());
+
+        $app->make(SqsHandler::class)
+            ->handle(self::createSqsEvent(1), Context::fake());
+
+        self::assertNotSame($scopedInstance, $app->make(SomeResetter::class));
+        self::assertNotSame($facadeInstance, $facade::getFacadeRoot());
+    }
+
+    public function testSqsHandlerPassesRecordAndConnectionToJob(): void
+    {
+        $app = $this->registerProvider([
+            'queue' => [
+                'connections' => [
+                    'custom' => [
+                        'driver' => 'sqs',
+                        'queue' => 'default-queue',
+                    ],
+                    'sync' => [
+                        'driver' => 'sync',
+                    ],
+                ],
+                'default' => 'sync',
+                'failed' => [
+                    'driver' => 'null',
+                ],
+            ],
+        ]);
+        $jobProcessing = null;
+        $jobTimeout = null;
+        $app->make('events')
+            ->listen(
+                JobProcessing::class,
+                static function (JobProcessing $event) use (&$jobProcessing, &$jobTimeout): void {
+                    $jobProcessing = $event;
+                    $jobTimeout = \pcntl_alarm(0);
+                }
+            );
+        $event = self::createSqsEvent(1);
+        $event['Records'][0]['messageAttributes'] = [
+            'some-attribute' => [
+                'dataType' => 'String',
+                'stringValue' => 'some-value',
+            ],
+        ];
+
+        $sut = new SqsHandler($app, 'custom');
+
+        $sut->handle($event, Context::fake());
+
+        self::assertInstanceOf(JobProcessing::class, $jobProcessing);
+        self::assertInstanceOf(SqsQueueJob::class, $jobProcessing->job);
+        self::assertSame('custom', $jobProcessing->connectionName);
+        self::assertSame('custom', $jobProcessing->job->getConnectionName());
+        self::assertSame('some-queue', $jobProcessing->job->getQueue());
+        self::assertSame([
+            'Attributes' => [
+                'ApproximateReceiveCount' => '1',
+            ],
+            'Body' => $event['Records'][0]['body'],
+            'MessageAttributes' => $event['Records'][0]['messageAttributes'],
+            'MessageId' => 'some-id',
+            'ReceiptHandle' => 'some-receipt-handle',
+        ], $jobProcessing->job->getSqsJob());
+        self::assertEqualsWithDelta(299, $jobTimeout, 5);
+    }
+
+    public function testSqsHandlerRemovesContextOfLogChannel(): void
+    {
+        $app = $this->registerProvider(['queue' => self::createQueueConfig()]);
+        $logger = $app->make('log');
+        $logger->withContext(['some-key' => 'some-value']);
+
+        $app->make(SqsHandler::class)
+            ->handle(self::createSqsEvent(1), Context::fake());
+
+        $logger->debug('some-message');
+        /** @var \Monolog\Handler\TestHandler $testHandler */
+        $testHandler = $logger->getLogger()
+            ->getHandlers()[0];
+        self::assertSame([], $testHandler->getRecords()[0]->context);
+    }
+
+    public function testSqsHandlerResetsLogContextAndQueryDuration(): void
+    {
+        $app = $this->registerProvider([
+            'database' => [
+                'connections' => [
+                    'another' => [
+                        'database' => ':memory:',
+                        'driver' => 'sqlite',
+                    ],
+                    'sqlite' => [
+                        'database' => ':memory:',
+                        'driver' => 'sqlite',
+                    ],
+                ],
+                'default' => 'sqlite',
+            ],
+            'queue' => self::createQueueConfig(),
+        ]);
         $connection = $app->make('db')
             ->connection();
         $connection->select('select 1');
         $connection->logQuery('some-query', [], 10.0);
+        $anotherConnection = $app->make('db')
+            ->connection('another');
+        $anotherConnection->logQuery('some-query', [], 20.0);
         $logger = $app->make('log');
         $logger->shareContext(['some-key' => 'some-value']);
 
@@ -243,6 +424,7 @@ final class EasyServerlessServiceProviderRegistrationTest extends AbstractLarave
         self::assertSame(1, JobHandlerStub::getFiredCount());
         self::assertSame([], $logger->sharedContext());
         self::assertSame(0.0, $connection->totalQueryDuration());
+        self::assertSame(0.0, $anotherConnection->totalQueryDuration());
     }
 
     public function testSqsHandlerReturnsFailedJobsWithPartialBatchFailureOfQueueConnection(): void
@@ -331,12 +513,12 @@ final class EasyServerlessServiceProviderRegistrationTest extends AbstractLarave
             ],
             'logging' => [
                 'channels' => [
-                    'null' => [
+                    'test' => [
                         'driver' => 'monolog',
-                        'handler' => NullHandler::class,
+                        'handler' => TestHandler::class,
                     ],
                 ],
-                'default' => 'null',
+                'default' => 'test',
             ],
             ...$config,
         ]);

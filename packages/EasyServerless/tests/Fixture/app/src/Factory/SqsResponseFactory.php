@@ -7,38 +7,42 @@ use Symfony\Component\HttpClient\Response\MockResponse;
 
 final class SqsResponseFactory
 {
-    private bool $isFailing = false;
+    private bool $isNextFailing = false;
 
     /**
-     * @var list<array{url: string, visibilityTimeouts: array<string, int>}>
+     * @var list<array{queueUrl: string, receiptHandles: array<string, string>, url: string, visibilityTimeouts: array<string, int>}>
      */
     private array $requests = [];
 
     public function __invoke(string $method, string $url, array $options): MockResponse
     {
-        if ($this->isFailing) {
+        if ($this->isNextFailing) {
+            $this->isNextFailing = false;
+
             return new MockResponse('{"__type":"SomeError","message":"Some SQS error"}', [
                 'http_code' => 400,
             ]);
         }
 
-        /** @var array{QueueUrl: string, Entries: list<array{Id: string, VisibilityTimeout: int}>} $payload */
+        /** @var array{QueueUrl: string, Entries: list<array{Id: string, ReceiptHandle: string, VisibilityTimeout: int}>} $payload */
         $payload = \json_decode((string) $options['body'], true, flags: \JSON_THROW_ON_ERROR);
         $this->requests[] = [
-            'url' => $payload['QueueUrl'],
+            'queueUrl' => $payload['QueueUrl'],
+            'receiptHandles' => \array_column($payload['Entries'], 'ReceiptHandle', 'Id'),
+            'url' => $url,
             'visibilityTimeouts' => \array_column($payload['Entries'], 'VisibilityTimeout', 'Id'),
         ];
 
         return new MockResponse('{"Successful":[],"Failed":[]}');
     }
 
-    public function fail(): void
+    public function failNext(): void
     {
-        $this->isFailing = true;
+        $this->isNextFailing = true;
     }
 
     /**
-     * @return list<array{url: string, visibilityTimeouts: array<string, int>}>
+     * @return list<array{queueUrl: string, receiptHandles: array<string, string>, url: string, visibilityTimeouts: array<string, int>}>
      */
     public function getRequests(): array
     {

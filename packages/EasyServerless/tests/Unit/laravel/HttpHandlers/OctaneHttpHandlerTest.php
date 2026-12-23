@@ -7,6 +7,7 @@ use Bref\Context\Context;
 use EonX\EasyServerless\Aws\Helper\LambdaContextHelper;
 use EonX\EasyServerless\Laravel\HttpHandlers\OctaneHttpHandler;
 use EonX\EasyServerless\Tests\Fixture\Factory\OctaneApplicationFactory;
+use EonX\EasyServerless\Tests\Fixture\Transformer\PathEventTransformer;
 use EonX\EasyServerless\Tests\Unit\AbstractUnitTestCase;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use Symfony\Component\Filesystem\Filesystem;
@@ -56,6 +57,20 @@ final class OctaneHttpHandlerTest extends AbstractUnitTestCase
         self::assertSame(['stage' => 'some-stage'], LambdaContextHelper::getRequestContext());
         self::assertSame('{"stage":"some-stage"}', $_ENV['LAMBDA_REQUEST_CONTEXT']);
         self::assertSame('{"stage":"some-stage"}', \getenv('LAMBDA_REQUEST_CONTEXT'));
+    }
+
+    #[RunInSeparateProcess]
+    public function testHandleUsesCustomEventTransformer(): void
+    {
+        $sut = new OctaneHttpHandler($this->basePath, new PathEventTransformer('/cookies'));
+
+        $response = $sut->handle([
+            'httpMethod' => 'GET',
+            'path' => '/not-found',
+            'requestContext' => [],
+        ], Context::fake());
+
+        self::assertSame(200, $response['statusCode']);
     }
 
     private static function createEvent(): array

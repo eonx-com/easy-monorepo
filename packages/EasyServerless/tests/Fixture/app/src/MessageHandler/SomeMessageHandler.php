@@ -15,11 +15,11 @@ final class SomeMessageHandler
     private array $handledNames = [];
 
     /**
-     * @var array<string, array{first: \Throwable, second: \Throwable|null}>
+     * @var array<string, array{first: \Throwable|null, second: \Throwable|null}>
      */
     private array $throwables = [];
 
-    public function failFor(string $name, Throwable $first, ?Throwable $second = null): void
+    public function failFor(string $name, ?Throwable $first, ?Throwable $second = null): void
     {
         $this->throwables[$name] = [
             'first' => $first,
@@ -43,8 +43,10 @@ final class SomeMessageHandler
     {
         $this->handledNames[] = $message->getName();
 
-        if (isset($this->throwables[$message->getName()])) {
-            throw $this->throwables[$message->getName()]['first'];
+        $throwable = $this->throwables[$message->getName()]['first'] ?? null;
+
+        if ($throwable !== null) {
+            throw $throwable;
         }
     }
 

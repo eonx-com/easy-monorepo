@@ -46,6 +46,19 @@ final class SecurityHeadersResponseListenerTest extends AbstractApplicationTestC
     }
 
     #[WithEnvironmentVariable('LAMBDA_TASK_ROOT', '/var/task')]
+    public function testHeadersAreSetOnResponseReplacedByListener(): void
+    {
+        $response = self::handleHttpEvent('/pagination', [
+            'multiValueQueryStringParameters' => [
+                'replace' => ['1'],
+            ],
+        ]);
+
+        self::assertSame('replaced', $response['body']);
+        self::assertSame(['nosniff'], $response['multiValueHeaders']['X-Content-Type-Options']);
+    }
+
+    #[WithEnvironmentVariable('LAMBDA_TASK_ROOT', '/var/task')]
     public function testHeadersOfApplicationAreKept(): void
     {
         $response = self::handleHttpEvent('/cookies');

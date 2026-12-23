@@ -6,6 +6,7 @@ namespace EonX\EasyServerless\Tests\Unit\Bundle\CompilerPass;
 use EonX\EasyServerless\AppMetric\Client\AppMetricClient;
 use EonX\EasyServerless\AppMetric\Client\AppMetricClientInterface;
 use EonX\EasyServerless\Bundle\CompilerPass\AppMetricLoggerFallbackCompilerPass;
+use EonX\EasyServerless\Bundle\EasyServerlessBundle;
 use EonX\EasyServerless\Bundle\Enum\ConfigParam;
 use EonX\EasyServerless\Bundle\Enum\ConfigServiceId;
 use EonX\EasyServerless\Tests\Unit\AbstractUnitTestCase;
@@ -13,9 +14,12 @@ use Monolog\Logger;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use ReflectionProperty;
+use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Component\Config\FileLocator;
+use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
+use Symfony\Component\HttpKernel\DependencyInjection\LoggerPass;
 
 final class AppMetricLoggerFallbackCompilerPassTest extends AbstractUnitTestCase
 {
@@ -63,6 +67,26 @@ final class AppMetricLoggerFallbackCompilerPassTest extends AbstractUnitTestCase
 
         self::assertFalse($container->has(ConfigServiceId::AppMetricLogger->value));
         self::assertInstanceOf(NullLogger::class, $this->getClientLogger($container));
+    }
+
+    public function testPassRunsAfterLoggerPass(): void
+    {
+        $container = new ContainerBuilder();
+        $container->setParameter('kernel.debug', false);
+        new FrameworkBundle()
+            ->build($container);
+
+        new EasyServerlessBundle()
+            ->build($container);
+
+        $expectedPassOrder = [LoggerPass::class, AppMetricLoggerFallbackCompilerPass::class];
+        $passes = \array_map(
+            static fn(CompilerPassInterface $pass): string => $pass::class,
+            $container
+                ->getCompilerPassConfig()
+                ->getBeforeOptimizationPasses()
+        );
+        self::assertSame($expectedPassOrder, \array_values(\array_intersect($passes, $expectedPassOrder)));
     }
 
     private function getClientLogger(ContainerBuilder $container): LoggerInterface

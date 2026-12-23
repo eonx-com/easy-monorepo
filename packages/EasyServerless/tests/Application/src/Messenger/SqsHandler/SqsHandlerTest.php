@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace EonX\EasyServerless\Tests\Application\Messenger\SqsHandler;
 
 use Bref\Context\Context;
+use Doctrine\Persistence\ManagerRegistry;
 use EonX\EasyErrorHandler\Common\ErrorHandler\ErrorHandlerInterface;
 use EonX\EasyServerless\Messenger\SqsHandler\SqsHandler;
 use EonX\EasyServerless\Tests\Application\AbstractApplicationTestCase;
@@ -12,16 +13,23 @@ use EonX\EasyServerless\Tests\Fixture\App\Factory\SqsResponseFactory;
 use EonX\EasyServerless\Tests\Fixture\App\Listener\WorkerMessageListener;
 use EonX\EasyServerless\Tests\Fixture\App\Message\SomeMessage;
 use EonX\EasyServerless\Tests\Fixture\App\MessageHandler\SomeMessageHandler;
+use EonX\EasyServerless\Tests\Fixture\App\Resetter\SomeResetter;
 use EonX\EasyServerless\Tests\Stub\ErrorHandler\ErrorHandler\ErrorHandlerStub;
 use LogicException;
 use Monolog\Handler\TestHandler;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\WithEnvironmentVariable;
 use RuntimeException;
+use Symfony\Component\Messenger\Bridge\AmazonSqs\Transport\AmazonSqsReceivedStamp;
 use Symfony\Component\Messenger\Bridge\AmazonSqs\Transport\AmazonSqsXrayTraceHeaderStamp;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\Exception\RecoverableMessageHandlingException;
 use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
+use Symfony\Component\Messenger\Stamp\BusNameStamp;
+use Symfony\Component\Messenger\Stamp\ConsumedByWorkerStamp;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
+use Symfony\Component\Messenger\Stamp\ReceivedStamp;
+use Symfony\Component\Messenger\Stamp\TransportMessageIdStamp;
 use Throwable;
 
 #[WithEnvironmentVariable('AWS_ACCESS_KEY_ID', 'some-access-key-id')]
@@ -124,11 +132,27 @@ final class SqsHandlerTest extends AbstractApplicationTestCase
     {
         self::handleRecords([self::createRecord('some-name')], self::createContext(traceId: 'some-trace-id'));
 
-        $stamp = self::getService(WorkerMessageListener::class)->getLastReceivedEnvelope()
+        $stamp = self::getService(WorkerMessageListener::class)->getLastReceivedEvent()
+            ->getEnvelope()
             ->last(AmazonSqsXrayTraceHeaderStamp::class);
 
         self::assertInstanceOf(AmazonSqsXrayTraceHeaderStamp::class, $stamp);
         self::assertSame('some-trace-id', $stamp->getTraceId());
+    }
+
+    public function testHandleChangesVisibilityTimeoutAfterFailedBatch(): void
+    {
+        self::getService(SqsResponseFactory::class)->failNext();
+
+        self::handleRecords(
+            \array_map(
+                static fn(int $number): array => self::createRecord('name-' . $number),
+                \range(1, 11)
+            ),
+            self::createContext(remainingTimeInMilliseconds: 1500)
+        );
+
+        self::assertSame(['name-11' => 1], self::getVisibilityTimeouts());
     }
 
     public function testHandleChangesVisibilityTimeoutInBatchesOfTen(): void
@@ -147,14 +171,27 @@ final class SqsHandlerTest extends AbstractApplicationTestCase
         );
         self::assertSame(
             ['https://sqs.ap-southeast-2.amazonaws.com/123456789012/some-queue'],
-            \array_values(\array_unique(\array_column($requests, 'url')))
+            \array_values(\array_unique(\array_column($requests, 'queueUrl')))
         );
+    }
+
+    public function testHandleChecksStateWithEachStateChecker(): void
+    {
+        /** @var \Doctrine\ORM\EntityManagerInterface $entityManager */
+        $entityManager = self::getService(ManagerRegistry::class)->getManager();
+        $entityManager->close();
+
+        $this->expectExceptionObject(
+            new RuntimeException('Entity manager "default" is closed, application state is compromised.')
+        );
+
+        self::getService(SqsHandler::class)->handle(['Records' => []], self::createContext());
     }
 
     public function testHandleDoesNotFailWhenVisibilityTimeoutCannotBeChanged(): void
     {
         self::getService(SomeMessageHandler::class)->failFor('some-name', new RuntimeException('Some failure'));
-        self::getService(SqsResponseFactory::class)->fail();
+        self::getService(SqsResponseFactory::class)->failNext();
 
         $result = self::handleRecords([self::createRecord('some-name')]);
 
@@ -162,6 +199,65 @@ final class SqsHandlerTest extends AbstractApplicationTestCase
         self::assertTrue(self::getService(TestHandler::class)->hasWarningThatContains(
             'Failed to change visibility timeout for failed SQS records'
         ));
+    }
+
+    public function testHandleDoesNotSkipFailedGroupInStandardQueueAfterFifoQueue(): void
+    {
+        self::getService(SomeMessageHandler::class)->failFor('second', new RuntimeException('Some failure'));
+        self::handleRecords([self::createRecord('first', 'some-queue.fifo', 'some-group')]);
+
+        self::handleRecords([
+            self::createRecord('second', 'some-queue', 'some-group'),
+            self::createRecord('third', 'some-queue', 'some-group'),
+        ]);
+
+        self::assertSame(['first', 'second', 'third'], self::getService(SomeMessageHandler::class)->getHandledNames());
+    }
+
+    public function testHandleForgetsFailuresOfPreviousInvocation(): void
+    {
+        self::getService(SomeMessageHandler::class)->failFor('first', new RuntimeException('Some failure'));
+        self::getService(SomeMessageHandler::class)->failFor('second', new RuntimeException('Some failure'));
+        self::handleRecords([self::createRecord('first', 'some-queue.fifo', 'some-group')]);
+
+        $result = self::handleRecords([
+            self::createRecord('second', 'some-queue.fifo', 'another-group'),
+            self::createRecord('third', 'some-queue.fifo', 'some-group'),
+        ]);
+
+        self::assertSame(self::createFailures('second'), $result);
+        self::assertSame(['first', 'second', 'third'], self::getService(SomeMessageHandler::class)->getHandledNames());
+        self::assertSame(
+            [['first'], ['second']],
+            \array_map(
+                static fn(array $request): array => \array_keys($request['visibilityTimeouts']),
+                self::getService(SqsResponseFactory::class)->getRequests()
+            )
+        );
+    }
+
+    public function testHandleKeepsStampsAddedByListener(): void
+    {
+        self::getService(WorkerMessageListener::class)->addStamp(new BusNameStamp('some-bus'));
+
+        self::handleRecords([self::createRecord('some-name')]);
+
+        $stamp = self::getService(WorkerMessageListener::class)->getLastHandledEvent()
+            ->getEnvelope()
+            ->last(BusNameStamp::class);
+        self::assertSame('some-bus', $stamp?->getBusName());
+    }
+
+    public function testHandlePassesEnvelopeOfThrowableToFailedEvent(): void
+    {
+        self::getService(SomeMessageHandler::class)->failFor('some-name', null, new RuntimeException('Second'));
+
+        self::handleRecords([self::createRecord('some-name')]);
+
+        $stamps = self::getService(WorkerMessageListener::class)->getLastFailedEvent()
+            ->getEnvelope()
+            ->all(HandledStamp::class);
+        self::assertCount(1, $stamps);
     }
 
     public function testHandlePassesThrowableToFailedEvent(): void
@@ -193,10 +289,22 @@ final class SqsHandlerTest extends AbstractApplicationTestCase
         $errorHandler = self::getService(ErrorHandlerInterface::class);
         self::assertNull($result);
         self::assertInstanceOf(ErrorHandlerStub::class, $errorHandler);
-        self::assertCount(1, $errorHandler->getReportedThrowables());
-        self::assertTrue(
-            self::getService(TestHandler::class)->hasErrorThatContains('Error while decoding message into Envelope')
-        );
+        $throwables = $errorHandler->getReportedThrowables();
+        self::assertCount(1, $throwables);
+        self::assertTrue(self::getService(TestHandler::class)->hasError([
+            'context' => [
+                'error' => $throwables[0]->getMessage(),
+            ],
+            'message' => 'Error while decoding message into Envelope',
+        ]));
+    }
+
+    public function testHandleResetsServicesAfterListenersOfEachRecord(): void
+    {
+        self::handleRecords([self::createRecord('first'), self::createRecord('second')]);
+
+        self::assertSame([0, 1], self::getService(WorkerMessageListener::class)->getResetCountsOnDispatched());
+        self::assertSame(2, self::getService(SomeResetter::class)->getResetCount());
     }
 
     public function testHandleRetriesWhenListenerFailsWithRecoverableThrowable(): void
@@ -208,6 +316,17 @@ final class SqsHandlerTest extends AbstractApplicationTestCase
 
         self::assertSame(self::createFailures('some-name'), $result);
         self::assertSame(['some-name' => 25], self::getVisibilityTimeouts());
+    }
+
+    public function testHandleSkipsMessagesBelowConfiguredTimeoutThreshold(): void
+    {
+        $result = self::getCustomTransportSqsHandler()->handle(
+            ['Records' => [self::createRecord('some-name')]],
+            self::createContext(remainingTimeInMilliseconds: 50000)
+        );
+
+        self::assertSame(self::createFailures('some-name'), $result);
+        self::assertSame([], self::getService(SomeMessageHandler::class)->getHandledNames());
     }
 
     public function testHandleSkipsMessagesOfFailedGroupInFifoQueue(): void
@@ -291,6 +410,29 @@ final class SqsHandlerTest extends AbstractApplicationTestCase
         ));
     }
 
+    public function testHandleUsesQueueUrlAndReceiptHandleOfRecord(): void
+    {
+        self::getService(SomeMessageHandler::class)->failFor('first', new RuntimeException('Some failure'));
+        self::getService(SomeMessageHandler::class)->failFor('second', new RuntimeException('Some failure'));
+
+        self::handleRecords([self::createRecord('first'), self::createRecord('second')]);
+
+        $requests = self::getService(SqsResponseFactory::class)->getRequests();
+        self::assertCount(1, $requests);
+        self::assertSame('https://sqs.ap-southeast-2.amazonaws.com/', $requests[0]['url']);
+        self::assertSame(
+            'https://sqs.ap-southeast-2.amazonaws.com/123456789012/some-queue',
+            $requests[0]['queueUrl']
+        );
+        self::assertSame(
+            [
+                'first' => 'receipt-handle-of-first',
+                'second' => 'receipt-handle-of-second',
+            ],
+            $requests[0]['receiptHandles']
+        );
+    }
+
     #[DataProvider('provideRecoverableThrowables')]
     public function testHandleUsesRetryDelayOfRecoverableThrowable(
         Throwable $first,
@@ -303,6 +445,41 @@ final class SqsHandlerTest extends AbstractApplicationTestCase
 
         self::assertSame(self::createFailures('some-name'), $result);
         self::assertSame(['some-name' => $expectedVisibilityTimeout], self::getVisibilityTimeouts());
+    }
+
+    public function testHandleUsesRetryStrategyOfTransport(): void
+    {
+        self::getService(SomeMessageHandler::class)->failFor('some-name', new RuntimeException('Some failure'));
+
+        self::getCustomTransportSqsHandler()->handle(
+            ['Records' => [self::createRecord('some-name')]],
+            self::createContext()
+        );
+
+        self::assertEqualsWithDelta(50, self::getVisibilityTimeouts()['some-name'], 10);
+        self::assertSame(
+            'custom',
+            self::getService(WorkerMessageListener::class)->getLastFailedEvent()
+                ->getReceiverName()
+        );
+    }
+
+    public function testHandleUsesTransportNameAndMessageIdInEvents(): void
+    {
+        self::getCustomTransportSqsHandler()->handle(
+            ['Records' => [self::createRecord('some-name')]],
+            self::createContext()
+        );
+
+        $listener = self::getService(WorkerMessageListener::class);
+        $envelope = $listener->getLastReceivedEvent()
+            ->getEnvelope();
+        self::assertSame('custom', $listener->getLastReceivedEvent()->getReceiverName());
+        self::assertSame('custom', $listener->getLastHandledEvent()->getReceiverName());
+        self::assertSame('custom', $envelope->last(ReceivedStamp::class)?->getTransportName());
+        self::assertSame('some-name', $envelope->last(AmazonSqsReceivedStamp::class)?->getId());
+        self::assertSame('some-name', $envelope->last(TransportMessageIdStamp::class)?->getId());
+        self::assertCount(1, $envelope->all(ConsumedByWorkerStamp::class));
     }
 
     private static function createContext(int $remainingTimeInMilliseconds = 300000, string $traceId = ''): Context
@@ -348,8 +525,16 @@ final class SqsHandlerTest extends AbstractApplicationTestCase
                 ],
             ],
             'messageId' => $name,
-            'receiptHandle' => 'some-receipt-handle',
+            'receiptHandle' => 'receipt-handle-of-' . $name,
         ];
+    }
+
+    private static function getCustomTransportSqsHandler(): SqsHandler
+    {
+        /** @var \EonX\EasyServerless\Messenger\SqsHandler\SqsHandler $sqsHandler */
+        $sqsHandler = self::getService('app.custom_transport_sqs_handler');
+
+        return $sqsHandler;
     }
 
     /**

@@ -23,12 +23,17 @@ return App::config([
                         'max_retries' => 3,
                     ],
                 ],
+                'custom' => [
+                    'dsn' => 'in-memory://',
+                    'retry_strategy' => [
+                        'delay' => 50000,
+                        'max_retries' => 3,
+                    ],
+                ],
             ],
         ],
         'secret' => 'some-secret',
-        'serializer' => [
-            'enabled' => false,
-        ],
         'test' => true,
+        'validation' => true,
     ],
 ]);

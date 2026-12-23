@@ -8,6 +8,10 @@ use AsyncAws\DynamoDb\DynamoDbClient;
 use Closure;
 use EonX\EasyServerless\Cache\Adapter\DynamoDbAdapter;
 use EonX\EasyServerless\Tests\Unit\AbstractUnitTestCase;
+use Psr\Cache\CacheItemInterface;
+use Symfony\Component\Cache\Marshaller\DefaultMarshaller;
+use Symfony\Component\Cache\Marshaller\DeflateMarshaller;
+use Symfony\Component\Cache\Marshaller\MarshallerInterface;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
@@ -21,6 +25,11 @@ final class DynamoDbAdapterTest extends AbstractUnitTestCase
      * @var list<array{RequestItems: array<string, list<array{PutRequest: array{Item: array<string, array<string, string>>}}>>}>
      */
     private array $batchWriteRequests = [];
+
+    /**
+     * @var bool[]
+     */
+    private array $consistentReads = [];
 
     /**
      * @var array<string, array<string, array<string, string>>>
@@ -132,6 +141,37 @@ final class DynamoDbAdapterTest extends AbstractUnitTestCase
         self::assertTrue($sut->hasItem('key'));
     }
 
+    public function testGetItemSucceedsWithCustomMarshaller(): void
+    {
+        $sut = $this->createAdapter(marshaller: new DeflateMarshaller(new DefaultMarshaller()));
+        $sut->save($sut->getItem('key')->set('value'));
+
+        $item = $sut->getItem('key');
+
+        self::assertSame('value', $item->get());
+        self::assertSame(
+            \serialize('value'),
+            \gzinflate((string) \base64_decode(\strtr($this->items['key']['key_data']['S'], '._', '/+'), true))
+        );
+    }
+
+    public function testGetItemsReturnsItemsAfterExpiredItem(): void
+    {
+        $sut = $this->createAdapter();
+        $sut->saveDeferred($sut->getItem('first')->set('first-value')->expiresAfter(60));
+        $sut->saveDeferred($sut->getItem('second')->set('second-value')->expiresAfter(60));
+        $sut->saveDeferred($sut->getItem('third')->set('third-value')->expiresAfter(60));
+        $sut->commit();
+        $this->items['first']['key_expiration'] = ['N' => (string) (\microtime(true) - 1)];
+
+        $items = \iterator_to_array($sut->getItems(['first', 'second', 'third']));
+
+        self::assertEquals(
+            ['first' => null, 'second' => 'second-value', 'third' => 'third-value'],
+            \array_map(static fn(CacheItemInterface $item): mixed => $item->get(), $items)
+        );
+    }
+
     public function testGetItemsReturnsNothingWithoutKeys(): void
     {
         $result = $this->createAdapter()
@@ -176,6 +216,17 @@ final class DynamoDbAdapterTest extends AbstractUnitTestCase
         self::assertSame(['S' => 'czo2OiI_Pj4.Pz8iOw=='], $item['some_data']);
         self::assertSame(['N'], \array_keys($item['some_expiration']));
         self::assertSame(['S' => 'key'], $item['some_id']);
+    }
+
+    public function testReadsAreConsistent(): void
+    {
+        $sut = $this->createAdapter();
+
+        $sut->getItem('key')
+            ->isHit();
+        $sut->hasItem('key');
+
+        self::assertSame([true, true], $this->consistentReads);
     }
 
     public function testSaveFailsWhenValueCannotBeSerialized(): void
@@ -279,8 +330,9 @@ final class DynamoDbAdapterTest extends AbstractUnitTestCase
      */
     private function batchGetItem(string $body): array
     {
-        /** @var array{RequestItems: array{cache_items: array{Keys: list<array{key_id: array{S: string}}>}}} $request */
+        /** @var array{RequestItems: array{cache_items: array{ConsistentRead?: bool, Keys: list<array{key_id: array{S: string}}>}}} $request */
         $request = \json_decode($body, true, 512, \JSON_THROW_ON_ERROR);
+        $this->consistentReads[] = $request['RequestItems'][self::TABLE_NAME]['ConsistentRead'] ?? false;
         $items = [];
 
         foreach ($request['RequestItems'][self::TABLE_NAME]['Keys'] as $key) {
@@ -291,18 +343,21 @@ final class DynamoDbAdapterTest extends AbstractUnitTestCase
             }
         }
 
+        $anotherItems = \array_map(
+            static fn(array $item): array => [
+                ...$item,
+                'key_data' => [
+                    'S' => \base64_encode(\serialize('another-value')),
+                ],
+            ],
+            $items
+        );
+
         return [
             'Responses' => [
+                'another_table' => $anotherItems,
                 self::TABLE_NAME => $items,
-                'another_table' => \array_map(
-                    static fn(array $item): array => [
-                        ...$item,
-                        'key_data' => [
-                            'S' => \base64_encode(\serialize('another-value')),
-                        ],
-                    ],
-                    $items
-                ),
+                'last_table' => $anotherItems,
             ],
         ];
     }
@@ -332,11 +387,14 @@ final class DynamoDbAdapterTest extends AbstractUnitTestCase
         return [];
     }
 
-    private function createAdapter(?string $namespace = null): DynamoDbAdapter
-    {
+    private function createAdapter(
+        ?string $namespace = null,
+        MarshallerInterface $marshaller = new DefaultMarshaller(),
+    ): DynamoDbAdapter {
         return new DynamoDbAdapter(
             namespace: $namespace,
-            dynamoDbClient: self::createDynamoDbClient($this->handleDynamoDbRequest(...))
+            dynamoDbClient: self::createDynamoDbClient($this->handleDynamoDbRequest(...)),
+            marshaller: $marshaller
         );
     }
 
@@ -345,8 +403,9 @@ final class DynamoDbAdapterTest extends AbstractUnitTestCase
      */
     private function getItem(string $body): array
     {
-        /** @var array{Key: array{key_id: array{S: string}}} $request */
+        /** @var array{ConsistentRead?: bool, Key: array{key_id: array{S: string}}} $request */
         $request = \json_decode($body, true, 512, \JSON_THROW_ON_ERROR);
+        $this->consistentReads[] = $request['ConsistentRead'] ?? false;
         $id = $request['Key']['key_id']['S'];
 
         return isset($this->items[$id]) ? ['Item' => $this->items[$id]] : [];
@@ -357,6 +416,7 @@ final class DynamoDbAdapterTest extends AbstractUnitTestCase
      */
     private function handleDynamoDbRequest(string $method, string $url, array $options): MockResponse
     {
+        self::assertSame('http://dynamodb.test/', $url);
         $target = \substr($options['normalized_headers']['x-amz-target'][0], \strlen('X-Amz-Target: '));
 
         $response = match ($target) {

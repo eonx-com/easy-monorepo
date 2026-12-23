@@ -24,17 +24,22 @@ final class PrefixedUrlPackageTest extends AbstractApplicationTestCase
         self::assertSame('/static/some.css', self::getPackages()->getUrl('some.css', 'path'));
     }
 
-    public function testGetUrlUsesSeparateDomainForPackageWithPath(): void
+    public function testGetUrlUsesSeparateDomainForEachPackageWithPath(): void
     {
         self::assertSame(
             'https://assets.example.com/static/some.css',
             self::getPackages()->getUrl('some.css', 'path')
+        );
+        self::assertSame(
+            'https://assets.example.com/another/some.css',
+            self::getPackages()->getUrl('some.css', 'another_path')
         );
     }
 
     public function testGetVersionReturnsVersionOfDecoratedPackage(): void
     {
         self::assertSame('some-version', self::getPackages()->getVersion('some.css', 'path'));
+        self::assertSame('another-version', self::getPackages()->getVersion('some.css', 'another_path'));
     }
 
     private static function getPackages(): Packages
