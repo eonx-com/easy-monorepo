@@ -5,6 +5,8 @@ namespace EonX\EasyPagination\Tests\Unit\Paginator;
 
 use Composer\InstalledVersions;
 use Doctrine\DBAL\Configuration as DbalConfiguration;
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Driver;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\DBAL\Types\Type;
@@ -59,16 +61,19 @@ abstract class AbstractDoctrineOrmPaginatorTestCase extends AbstractUnitTestCase
         self::createEntityTable($manager, ChildItem::class);
     }
 
-    protected function getEntityManager(): EntityManagerInterface
+    protected function getEntityManager(?Driver $driver = null): EntityManagerInterface
     {
         if ($this->manager !== null) {
             return $this->manager;
         }
 
-        $connection = DriverManager::getConnection([
-            'driver' => 'pdo_sqlite',
-            'memory' => true,
-        ], self::createDbalConfiguration());
+        $dbalConfig = self::createDbalConfiguration();
+        $connection = $driver !== null
+            ? new Connection([], $driver, $dbalConfig)
+            : DriverManager::getConnection([
+                'driver' => 'pdo_sqlite',
+                'memory' => true,
+            ], $dbalConfig);
 
         $config = new Configuration();
         $config->setMetadataDriverImpl(new AttributeDriver([]));

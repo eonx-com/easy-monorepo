@@ -8,6 +8,7 @@ use Doctrine\ORM\QueryBuilder;
 use EonX\EasyPagination\Pagination\Pagination;
 use EonX\EasyPagination\Pagination\PaginationInterface;
 use EonX\EasyPagination\Paginator\DoctrineOrmPaginator;
+use EonX\EasyPagination\Tests\Stub\Driver\RowsEstimateDriverStub;
 use EonX\EasyPagination\Tests\Stub\Entity\ChildItem;
 use EonX\EasyPagination\Tests\Stub\Entity\Item;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -15,6 +16,41 @@ use Symfony\Component\Uid\Uuid;
 
 final class DoctrineOrmPaginatorTest extends AbstractDoctrineOrmPaginatorTestCase
 {
+    /**
+     * @see testGetItemsReturnsRequestedPage
+     */
+    public static function provideJoins(): iterable
+    {
+        yield 'No joins' => [
+            'configure' => static function (): void {},
+            'expectedQueriesCount' => 1,
+        ];
+
+        yield 'Joins in query' => [
+            'configure' => static function (DoctrineOrmPaginator $paginator): void {
+                $paginator->hasJoinsInQuery();
+            },
+            'expectedQueriesCount' => 2,
+        ];
+
+        yield 'Joins in query turned off' => [
+            'configure' => static function (DoctrineOrmPaginator $paginator): void {
+                $paginator->hasJoinsInQuery();
+                $paginator->hasJoinsInQuery(false);
+            },
+            'expectedQueriesCount' => 1,
+        ];
+
+        yield 'Join in criteria' => [
+            'configure' => static function (DoctrineOrmPaginator $paginator): void {
+                $paginator->addCommonCriteria(static function (QueryBuilder $queryBuilder): void {
+                    $queryBuilder->join('ci.item', 'i');
+                });
+            },
+            'expectedQueriesCount' => 2,
+        ];
+    }
+
     /**
      * @see testPaginator
      */
@@ -166,6 +202,40 @@ final class DoctrineOrmPaginatorTest extends AbstractDoctrineOrmPaginatorTestCas
             },
         ];
 
+        yield '2 items indexed by title' => [
+            Pagination::create(1, 15),
+            Item::class,
+            'i',
+            'i.title',
+            function (EntityManagerInterface $manager): void {
+                self::createItemsTable($manager);
+                self::addItemToTable($manager, 'my-title');
+                self::addItemToTable($manager, 'my-title-1');
+            },
+            static function (DoctrineOrmPaginator $paginator): void {
+                self::assertSame(['my-title', 'my-title-1'], \array_keys($paginator->getItems()));
+            },
+        ];
+
+        yield 'No items when no primary keys match' => [
+            Pagination::create(1, 15),
+            Item::class,
+            'i',
+            null,
+            function (EntityManagerInterface $manager, DoctrineOrmPaginator $paginator): void {
+                self::createItemsTable($manager);
+                self::addItemToTable($manager, 'my-title');
+
+                $paginator->hasJoinsInQuery();
+                $paginator->setFilterCriteria(static function (QueryBuilder $queryBuilder): void {
+                    $queryBuilder->where("i.title = 'my-title-1'");
+                });
+            },
+            static function (DoctrineOrmPaginator $paginator): void {
+                self::assertSame([], $paginator->getItems());
+            },
+        ];
+
         yield 'Paginate children of item by title' => [
             Pagination::create(1, 15),
             ChildItem::class,
@@ -199,6 +269,41 @@ final class DoctrineOrmPaginatorTest extends AbstractDoctrineOrmPaginatorTestCas
                 self::assertEquals('my-child', $childItem->getTitle());
             },
         ];
+    }
+
+    #[DataProvider('provideJoins')]
+    public function testGetItemsReturnsRequestedPage(callable $configure, int $expectedQueriesCount): void
+    {
+        $driver = new RowsEstimateDriverStub(self::createSqlitePlatform());
+        $entityManager = $this->getEntityManager($driver);
+        self::createItemsTable($entityManager);
+        self::createParentsTable($entityManager);
+        $item = self::addItemToTable($entityManager, 'some-title');
+
+        foreach (['child-6', 'child-5', 'child-4', 'child-3', 'child-2', 'child-1'] as $title) {
+            self::addChildItemToTable($entityManager, $title, $item);
+        }
+
+        $paginator = new DoctrineOrmPaginator(Pagination::create(2, 2), $entityManager, ChildItem::class, 'ci');
+        $paginator->setCommonCriteria(static function (QueryBuilder $queryBuilder): void {
+            $queryBuilder->andWhere("ci.title <> 'child-1'");
+        });
+        $paginator->setFilterCriteria(static function (QueryBuilder $queryBuilder): void {
+            $queryBuilder->andWhere("ci.title <> 'child-2'");
+        });
+        $paginator->setGetItemsCriteria(static function (QueryBuilder $queryBuilder): void {
+            $queryBuilder->orderBy('ci.title');
+        });
+        $configure($paginator);
+        $driver->resetQueries();
+
+        $result = $paginator->getItems();
+
+        self::assertSame(
+            ['child-5', 'child-6'],
+            \array_map(static fn(ChildItem $childItem): ?string => $childItem->getTitle(), $result)
+        );
+        self::assertCount($expectedQueriesCount, $driver->getQueries());
     }
 
     /**

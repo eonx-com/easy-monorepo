@@ -17,11 +17,14 @@
         "symfony/string": "^7.4 || ^8.0"
     },
     "require-dev": {
-        "doctrine/doctrine-bundle": "^2.12 || ^3.2",
         "laravel/framework": "^13.0",
-        "phpspec/prophecy-phpunit": "^2.0",
         "phpunit/phpunit": "^12.5|^13.0",
+        "symfony/doctrine-bridge": "^7.4 || ^8.0",
+        "symfony/filesystem": "^7.4 || ^8.0",
+        "symfony/framework-bundle": "^7.4 || ^8.0",
+        "symfony/routing": "^7.4 || ^8.0",
         "symfony/uid": "^7.4 || ^8.0",
+        "symfony/validator": "^7.4 || ^8.0",
         "symfony/var-exporter": "^7.4 || ^8.0"
     },
     "autoload": {
@@ -34,6 +37,8 @@
     "autoload-dev": {
         "psr-4": {
             "EonX\\EasyPagination\\Tests\\": "tests",
+            "EonX\\EasyPagination\\Tests\\Application\\": "tests/Application/src",
+            "EonX\\EasyPagination\\Tests\\Fixture\\App\\": "tests/Fixture/app/src",
             "EonX\\EasyPagination\\Tests\\Unit\\": "tests/Unit/src",
             "EonX\\EasyPagination\\Tests\\Unit\\Bundle\\": "tests/Unit/bundle",
             "EonX\\EasyPagination\\Tests\\Unit\\Laravel\\": "tests/Unit/laravel"

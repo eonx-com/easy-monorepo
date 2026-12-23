@@ -3,11 +3,14 @@ declare(strict_types=1);
 
 namespace EonX\EasyPagination\Tests\Unit\Laravel;
 
+use EonX\EasyPagination\Laravel\EasyPaginationServiceProvider;
 use EonX\EasyPagination\Laravel\Listeners\PaginationFromRequestListener;
 use EonX\EasyPagination\Provider\PaginationProviderInterface;
 use EonX\EasyPagination\Resolver\DefaultPaginationResolver;
 use EonX\EasyPagination\Resolver\FromHttpFoundationRequestPaginationResolver;
+use Illuminate\Support\ServiceProvider;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\WithEnvironmentVariable;
 use Symfony\Component\HttpFoundation\Request;
 
 final class EasyPaginationServiceProviderTest extends AbstractLaravelTestCase
@@ -52,6 +55,17 @@ final class EasyPaginationServiceProviderTest extends AbstractLaravelTestCase
         self::assertNull($config->getPerPageMax());
     }
 
+    #[WithEnvironmentVariable('PAGINATION_PER_PAGE_MAX', '')]
+    public function testItHasNoPerPageMaxWhenEnvironmentVariableIsEmpty(): void
+    {
+        $app = $this->getApplication();
+
+        $config = $app->make(PaginationProviderInterface::class)
+            ->getPaginationConfigProvider();
+
+        self::assertNull($config->getPerPageMax());
+    }
+
     public function testItPassesPerPageMaxFromConfig(): void
     {
         $app = $this->getApplication();
@@ -73,6 +87,43 @@ final class EasyPaginationServiceProviderTest extends AbstractLaravelTestCase
 
         self::assertSame(50, $paginationProvider->getPaginationConfigProvider()->getPerPageMax());
         self::assertSame(50, $pagination->getPerPage());
+    }
+
+    public function testItPublishesTheConfigFile(): void
+    {
+        $app = $this->getApplication();
+
+        $app->boot();
+
+        self::assertSame(
+            [
+                \dirname(__DIR__, 3) . '/laravel/config/easy-pagination.php' => $app->basePath(
+                    'config/easy-pagination.php'
+                ),
+            ],
+            ServiceProvider::pathsToPublish(EasyPaginationServiceProvider::class)
+        );
+    }
+
+    #[WithEnvironmentVariable('PAGINATION_PAGE_ATTRIBUTE', 'some-page')]
+    #[WithEnvironmentVariable('PAGINATION_PAGE_DEFAULT', '3')]
+    #[WithEnvironmentVariable('PAGINATION_PER_PAGE_ATTRIBUTE', 'some-per-page')]
+    #[WithEnvironmentVariable('PAGINATION_PER_PAGE_DEFAULT', '25')]
+    #[WithEnvironmentVariable('PAGINATION_PER_PAGE_MAX', '70')]
+    #[WithEnvironmentVariable('PAGINATION_USE_DEFAULT_RESOLVER', 'false')]
+    public function testItReadsConfigFromEnvironmentVariables(): void
+    {
+        $app = $this->getApplication();
+
+        $config = $app->make(PaginationProviderInterface::class)
+            ->getPaginationConfigProvider();
+
+        self::assertSame('some-page', $config->getPageAttribute());
+        self::assertSame(3, $config->getPageDefault());
+        self::assertSame('some-per-page', $config->getPerPageAttribute());
+        self::assertSame(25, $config->getPerPageDefault());
+        self::assertSame(70, $config->getPerPageMax());
+        self::assertFalse($app->bound(PaginationFromRequestListener::class));
     }
 
     #[DataProvider('provideDefaultResolverConfig')]

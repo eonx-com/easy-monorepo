@@ -154,6 +154,27 @@ final class EloquentPaginatorTest extends AbstractEloquentPaginatorTestCase
             },
         ];
 
+        yield 'No items when no primary keys match' => [
+            Pagination::create(1, 15),
+            new ItemModel(),
+            function (Model $model, EloquentPaginator $paginator): void {
+                self::createItemsTable($model);
+
+                new ItemModel(['title' => 'my-title'])->save();
+
+                $paginator->hasJoinsInQuery();
+                $paginator->setFilterCriteria(static function (Builder $queryBuilder): void {
+                    $queryBuilder->where('title', 'my-title-1');
+                });
+                $model->getConnection()
+                    ->enableQueryLog();
+            },
+            static function (EloquentPaginator $paginator): void {
+                self::assertSame([], $paginator->getItems());
+                self::assertCount(1, new ItemModel()->getConnection()->getQueryLog());
+            },
+        ];
+
         yield 'Paginate children of item by title' => [
             Pagination::create(1, 15),
             new ChildItemModel(),

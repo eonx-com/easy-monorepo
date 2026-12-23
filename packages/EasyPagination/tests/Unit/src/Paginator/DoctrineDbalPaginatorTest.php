@@ -8,12 +8,53 @@ use Doctrine\DBAL\Query\QueryBuilder;
 use EonX\EasyPagination\Pagination\Pagination;
 use EonX\EasyPagination\Pagination\PaginationInterface;
 use EonX\EasyPagination\Paginator\DoctrineDbalPaginator;
+use EonX\EasyPagination\Tests\Stub\Driver\RowsEstimateDriverStub;
+use EonX\EasyPagination\Tests\Stub\Enum\Status;
 use PHPUnit\Framework\Attributes\DataProvider;
 use stdClass;
 use Symfony\Component\Uid\Uuid;
 
 final class DoctrineDbalPaginatorTest extends AbstractDoctrineDbalPaginatorTestCase
 {
+    /**
+     * @see testGetItemsReturnsRequestedPage
+     */
+    public static function provideJoins(): iterable
+    {
+        yield 'No joins' => [
+            'fromAlias' => null,
+            'configure' => static function (): void {},
+            'expectedQueriesCount' => 1,
+        ];
+
+        yield 'Joins in query' => [
+            'fromAlias' => null,
+            'configure' => static function (DoctrineDbalPaginator $paginator): void {
+                $paginator->hasJoinsInQuery();
+            },
+            'expectedQueriesCount' => 2,
+        ];
+
+        yield 'Joins in query turned off' => [
+            'fromAlias' => null,
+            'configure' => static function (DoctrineDbalPaginator $paginator): void {
+                $paginator->hasJoinsInQuery();
+                $paginator->hasJoinsInQuery(false);
+            },
+            'expectedQueriesCount' => 1,
+        ];
+
+        yield 'Join in criteria' => [
+            'fromAlias' => 'ci',
+            'configure' => static function (DoctrineDbalPaginator $paginator): void {
+                $paginator->addCommonCriteria(static function (QueryBuilder $queryBuilder): void {
+                    $queryBuilder->join('ci', 'items', 'i', 'i.id = ci.item_id');
+                });
+            },
+            'expectedQueriesCount' => 2,
+        ];
+    }
+
     /**
      * @see testPaginator
      */
@@ -307,6 +348,60 @@ final class DoctrineDbalPaginatorTest extends AbstractDoctrineDbalPaginatorTestC
         ];
     }
 
+    #[DataProvider('provideJoins')]
+    public function testGetItemsReturnsRequestedPage(
+        ?string $fromAlias,
+        callable $configure,
+        int $expectedQueriesCount,
+    ): void {
+        $driver = new RowsEstimateDriverStub(self::createSqlitePlatform());
+        $connection = $this->getDoctrineDbalConnection($driver);
+        self::createItemsTable($connection);
+        self::createChildItemsTable($connection);
+        self::addItemToTable($connection, 'some-title');
+
+        foreach (['child-1', 'child-2', 'child-3', 'child-4', 'child-5', 'child-6'] as $title) {
+            $connection->insert('child_items', ['child_title' => $title, 'item_id' => 1]);
+        }
+
+        $paginator = new DoctrineDbalPaginator(Pagination::create(2, 2), $connection, 'child_items', $fromAlias);
+        $paginator->setCommonCriteria(static function (QueryBuilder $queryBuilder): void {
+            $queryBuilder->andWhere("child_title <> 'child-6'");
+        });
+        $paginator->setFilterCriteria(static function (QueryBuilder $queryBuilder): void {
+            $queryBuilder->andWhere("child_title <> 'child-5'");
+        });
+        $paginator->setGetItemsCriteria(static function (QueryBuilder $queryBuilder): void {
+            $queryBuilder->orderBy('child_title', 'DESC');
+        });
+        $configure($paginator);
+        $driver->resetQueries();
+
+        $result = $paginator->getItems();
+
+        self::assertSame(['child-2', 'child-1'], \array_column($result, 'child_title'));
+        self::assertCount($expectedQueriesCount, $driver->getQueries());
+    }
+
+    public function testGetItemsSendsOneQueryWhenNoPrimaryKeysMatch(): void
+    {
+        $driver = new RowsEstimateDriverStub(self::createSqlitePlatform());
+        $connection = $this->getDoctrineDbalConnection($driver);
+        self::createItemsTable($connection);
+        self::addItemToTable($connection, 'my-title');
+        $paginator = new DoctrineDbalPaginator(Pagination::create(1, 15), $connection, 'items', 'i');
+        $paginator->hasJoinsInQuery();
+        $paginator->setFilterCriteria(static function (QueryBuilder $queryBuilder): void {
+            $queryBuilder->where("i.title = 'my-title-1'");
+        });
+        $driver->resetQueries();
+
+        $result = $paginator->getItems();
+
+        self::assertSame([], $result);
+        self::assertCount(1, $driver->getQueries());
+    }
+
     /**
      * @throws \Doctrine\DBAL\Exception
      */
@@ -352,5 +447,17 @@ final class DoctrineDbalPaginatorTest extends AbstractDoctrineDbalPaginatorTestC
         $result = $paginator->getItems();
 
         self::assertSame([$ownKey], \array_column($result, 'id'));
+    }
+
+    public function testSetSelectSucceedsWithSeveralColumns(): void
+    {
+        $connection = $this->getDoctrineDbalConnection();
+        self::createItemsTable($connection);
+        self::addItemToTable($connection, 'some-title', Status::Active);
+        $paginator = new DoctrineDbalPaginator(Pagination::create(1, 15), $connection, 'items');
+
+        $paginator->setSelect(['title', 'status']);
+
+        self::assertSame([['title' => 'some-title', 'status' => 'active']], $paginator->getItems());
     }
 }

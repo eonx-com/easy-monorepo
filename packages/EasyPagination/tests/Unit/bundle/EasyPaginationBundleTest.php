@@ -80,6 +80,21 @@ final class EasyPaginationBundleTest extends AbstractUnitTestCase
         ];
     }
 
+    public function testItHasDefaultConfig(): void
+    {
+        $kernel = new KernelStub();
+        $kernel->boot();
+
+        $config = $kernel->getContainer()
+            ->get(PaginationConfigProviderInterface::class);
+
+        self::assertSame('page', $config->getPageAttribute());
+        self::assertSame(1, $config->getPageDefault());
+        self::assertSame('perPage', $config->getPerPageAttribute());
+        self::assertSame(15, $config->getPerPageDefault());
+        self::assertNull($config->getPerPageMax());
+    }
+
     public function testItResolvesPerPageDefaultFromEnv(): void
     {
         $kernel = new KernelStub(__DIR__ . '/../../Fixture/config/page_perPage_1_env_30.php');
