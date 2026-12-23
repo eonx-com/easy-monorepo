@@ -8,11 +8,11 @@ use EonX\EasyActivity\EasyDoctrine\Subscriber\EasyDoctrineEntityEventsSubscriber
 use EonX\EasyActivity\EasyDoctrine\Subscriber\EasyDoctrineEntityEventsSubscriberInterface;
 use EonX\EasyDoctrine\EntityEvent\Event\EntityCreatedEvent;
 use EonX\EasyTest\Tests\Fixture\App\Logger\InMemoryActivityLogger;
-use EonX\EasyTest\Tests\Unit\AbstractApplicationTestCase;
+use EonX\EasyTest\Tests\Unit\AbstractSymfonyTestCase;
 use stdClass;
 use Symfony\Component\DependencyInjection\Exception\ServiceNotFoundException;
 
-final class ContainerServiceTraitTest extends AbstractApplicationTestCase
+final class ContainerServiceTraitTest extends AbstractSymfonyTestCase
 {
     public function testEnableActivityLoggingEnablesTheSubscriber(): void
     {

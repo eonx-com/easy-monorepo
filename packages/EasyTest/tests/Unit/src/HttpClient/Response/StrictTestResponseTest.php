@@ -82,7 +82,7 @@ final class StrictTestResponseTest extends TestCase
             'expectedMessage' => 'Request method for https://example.com does not match',
         ];
 
-        yield 'Another URL' => [
+        yield 'Another query' => [
             'arrangement' => [
                 'method' => 'PUT',
                 'query' => [

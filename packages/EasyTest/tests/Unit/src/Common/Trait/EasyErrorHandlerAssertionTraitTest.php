@@ -6,12 +6,12 @@ namespace EonX\EasyTest\Tests\Unit\Common\Trait;
 use EonX\EasyErrorHandler\Common\ErrorHandler\ErrorHandlerInterface;
 use EonX\EasyTest\EasyErrorHandler\ErrorHandler\TraceableErrorHandlerStub;
 use EonX\EasyTest\EasyErrorHandler\Trait\EasyErrorHandlerAssertionTrait;
-use EonX\EasyTest\Tests\Unit\AbstractApplicationTestCase;
+use EonX\EasyTest\Tests\Unit\AbstractSymfonyTestCase;
 use PHPUnit\Framework\AssertionFailedError;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 
-final class EasyErrorHandlerAssertionTraitTest extends AbstractApplicationTestCase
+final class EasyErrorHandlerAssertionTraitTest extends AbstractSymfonyTestCase
 {
     use EasyErrorHandlerAssertionTrait;
 

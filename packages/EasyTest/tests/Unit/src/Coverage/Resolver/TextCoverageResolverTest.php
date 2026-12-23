@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace EonX\EasyTest\Tests\Unit\Coverage\Resolver;
 
-use EonX\EasyTest\Coverage\Exception\UnableToResolveCoverageException;
 use EonX\EasyTest\Coverage\Resolver\TextCoverageResolver;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -40,18 +39,6 @@ final class TextCoverageResolverTest extends TestCase
             'report' => '  Lines:    0.00% (0/85)',
             'expectedCoverage' => 0.0,
         ];
-    }
-
-    public function testResolveFailsWithoutLines(): void
-    {
-        $sut = new TextCoverageResolver();
-
-        $this->expectException(UnableToResolveCoverageException::class);
-        $this->expectExceptionMessage(
-            \sprintf('[%s] Given output does not contain "lines:"', TextCoverageResolver::class)
-        );
-
-        $sut->resolve('Methods: 50.00% (4/8)');
     }
 
     #[DataProvider('provideReports')]

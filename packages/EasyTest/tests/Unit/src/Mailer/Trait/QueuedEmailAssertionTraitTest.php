@@ -11,6 +11,7 @@ use Symfony\Component\Mailer\Envelope;
 use Symfony\Component\Mailer\Event\MessageEvent;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
+use Symfony\Component\Mime\RawMessage;
 
 final class QueuedEmailAssertionTraitTest extends TestCase
 {
@@ -131,6 +132,7 @@ final class QueuedEmailAssertionTraitTest extends TestCase
     {
         $expectedEmail = self::createEmail();
         self::$mailerEvents = [
+            self::createMessageEvent(new RawMessage('some-message')),
             self::createMessageEvent(self::createEmail(), false),
             self::createMessageEvent(self::createEmail()->subject('Some other subject')),
             self::createMessageEvent($expectedEmail),
@@ -157,10 +159,10 @@ final class QueuedEmailAssertionTraitTest extends TestCase
             ->attach('some-content', 'some-file.txt');
     }
 
-    private static function createMessageEvent(Email $email, bool $queued = true): MessageEvent
+    private static function createMessageEvent(RawMessage $message, bool $queued = true): MessageEvent
     {
         return new MessageEvent(
-            $email,
+            $message,
             new Envelope(new Address('sender@example.com'), [new Address('recipient@example.com')]),
             'default',
             $queued

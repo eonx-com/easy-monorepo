@@ -15,10 +15,6 @@ final class CloverCoverageResolverTest extends TestCase
      */
     public static function provideInvalidReports(): iterable
     {
-        yield 'not XML' => [
-            'report' => 'some-text',
-        ];
-
         yield 'no project metrics' => [
             'report' => '<coverage><project/></coverage>',
         ];

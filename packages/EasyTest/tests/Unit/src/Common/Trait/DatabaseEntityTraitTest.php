@@ -8,12 +8,12 @@ use EonX\EasyTest\Common\Trait\DatabaseEntityTrait;
 use EonX\EasyTest\Tests\Fixture\App\Entity\Article;
 use EonX\EasyTest\Tests\Fixture\App\Entity\Author;
 use EonX\EasyTest\Tests\Fixture\App\Entity\Price;
-use EonX\EasyTest\Tests\Unit\AbstractApplicationTestCase;
+use EonX\EasyTest\Tests\Unit\AbstractSymfonyTestCase;
 use PHPUnit\Framework\AssertionFailedError;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Uid\Uuid;
 
-final class DatabaseEntityTraitTest extends AbstractApplicationTestCase
+final class DatabaseEntityTraitTest extends AbstractSymfonyTestCase
 {
     use DatabaseEntityTrait;
 

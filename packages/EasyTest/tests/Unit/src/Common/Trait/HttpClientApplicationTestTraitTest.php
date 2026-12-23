@@ -5,11 +5,11 @@ namespace EonX\EasyTest\Tests\Unit\Common\Trait;
 
 use EonX\EasyTest\HttpClient\Factory\TestResponseFactory;
 use EonX\EasyTest\HttpClient\Trait\HttpClientApplicationTestTrait;
-use EonX\EasyTest\Tests\Unit\AbstractApplicationTestCase;
+use EonX\EasyTest\Tests\Unit\AbstractSymfonyTestCase;
 use Symfony\Component\HttpClient\Exception\TransportException;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
-final class HttpClientApplicationTestTraitTest extends AbstractApplicationTestCase
+final class HttpClientApplicationTestTraitTest extends AbstractSymfonyTestCase
 {
     use HttpClientApplicationTestTrait;
 

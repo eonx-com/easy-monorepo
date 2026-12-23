@@ -7,11 +7,11 @@ use EonX\EasyErrorHandler\Common\ErrorHandler\ErrorHandlerInterface;
 use EonX\EasyErrorHandler\Common\ErrorHandler\TraceableErrorHandlerInterface;
 use EonX\EasyTest\EasyErrorHandler\ErrorHandler\TraceableErrorHandlerStub;
 use EonX\EasyTest\Tests\Fixture\ErrorHandler\FormatUnawareErrorHandler;
-use EonX\EasyTest\Tests\Unit\AbstractApplicationTestCase;
+use EonX\EasyTest\Tests\Unit\AbstractSymfonyTestCase;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Request;
 
-final class TraceableErrorHandlerStubTest extends AbstractApplicationTestCase
+final class TraceableErrorHandlerStubTest extends AbstractSymfonyTestCase
 {
     protected function setUp(): void
     {

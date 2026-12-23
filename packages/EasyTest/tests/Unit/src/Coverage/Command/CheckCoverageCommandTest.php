@@ -122,6 +122,19 @@ TEXT,
     }
 
     /**
+     * @throws \Exception
+     */
+    public function testCheckCoverageDoesNotShowViolationsForATextReport(): void
+    {
+        $output = $this->executeCommand('easy-test:check-coverage', [
+            'file' => __DIR__ . '/../../../../Fixture/Coverage/coverage_70.txt',
+            '--coverage' => 71,
+        ]);
+
+        self::assertStringNotContainsString('Violations', $output);
+    }
+
+    /**
      * @phpstan-param class-string<\Throwable> $expectedException
      *
      * @throws \Exception

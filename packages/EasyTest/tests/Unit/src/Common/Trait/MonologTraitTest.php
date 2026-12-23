@@ -5,14 +5,14 @@ namespace EonX\EasyTest\Tests\Unit\Common\Trait;
 
 use EonX\EasyTest\Monolog\Processor\LogCollectorProcessor;
 use EonX\EasyTest\Monolog\Trait\MonologTrait;
-use EonX\EasyTest\Tests\Unit\AbstractApplicationTestCase;
+use EonX\EasyTest\Tests\Unit\AbstractSymfonyTestCase;
 use Monolog\Level;
 use PHPUnit\Framework\AssertionFailedError;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use Psr\Log\LoggerInterface;
 
-final class MonologTraitTest extends AbstractApplicationTestCase
+final class MonologTraitTest extends AbstractSymfonyTestCase
 {
     use MonologTrait;
 

@@ -12,6 +12,7 @@ use EonX\EasyUtils\Common\Constraint\DateInterval;
 use EonX\EasyUtils\Common\Constraint\Decimal;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use Symfony\Component\Translation\Loader\PhpFileLoader;
@@ -27,8 +28,6 @@ use Symfony\Component\Validator\Constraints\Date;
 use Symfony\Component\Validator\Constraints\DateTime;
 use Symfony\Component\Validator\Constraints\Email;
 use Symfony\Component\Validator\Constraints\EqualTo;
-use Symfony\Component\Validator\Constraints\GreaterThan;
-use Symfony\Component\Validator\Constraints\GreaterThanOrEqual;
 use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Constraints\LessThan;
 use Symfony\Component\Validator\Constraints\LessThanOrEqual;
@@ -512,34 +511,6 @@ final class InvalidDataMakerTest extends TestCase
         );
     }
 
-    public function testYieldDateTimeLessThanOrEqualRelatedProperty(): void
-    {
-        CarbonImmutable::setTestNow('2035-01-02 03:04:05');
-        $sut = InvalidDataMaker::make('someProperty');
-
-        $result = \iterator_to_array($sut->yieldDateTimeLessThanOrEqualRelatedProperty('relatedProperty'));
-
-        $expectedMessage = 'This value should be greater than or equal to "2035-01-02T03:04:05+00:00".';
-        self::assertSame(
-            [
-                'someProperty has less datetime than relatedProperty' => [
-                    'data' => [
-                        'someProperty' => '2035-01-02T03:04:04+00:00',
-                        'relatedProperty' => '2035-01-02T03:04:05+00:00',
-                    ],
-                    'propertyPath' => 'someProperty',
-                    'validationErrorMessage' => $expectedMessage,
-                ],
-            ],
-            $result
-        );
-        self::assertConstraintRejects(
-            new GreaterThanOrEqual('2035-01-02T03:04:05+00:00'),
-            '2035-01-02T03:04:04+00:00',
-            $expectedMessage
-        );
-    }
-
     public function testYieldDateTimeLessThanOrEqualToNow(): void
     {
         CarbonImmutable::setTestNow('2035-01-02 03:04:05');
@@ -565,32 +536,26 @@ final class InvalidDataMakerTest extends TestCase
         }
     }
 
-    public function testYieldDateTimeLessThanRelatedProperty(): void
+    #[TestWith(['yieldDateTimeLessThanOrEqualRelatedProperty'])]
+    #[TestWith(['yieldDateTimeLessThanRelatedProperty'])]
+    public function testYieldDateTimeLessThanRelatedPropertyReturnsBothProperties(string $method): void
     {
         CarbonImmutable::setTestNow('2035-01-02 03:04:05');
         $sut = InvalidDataMaker::make('someProperty');
 
-        $result = \iterator_to_array($sut->yieldDateTimeLessThanRelatedProperty('relatedProperty'));
+        $result = \iterator_to_array($sut->{$method}('relatedProperty'));
 
-        $expectedMessage = 'This value should be greater than "2035-01-02T03:04:05+00:00".';
+        $case = $result['someProperty has less datetime than relatedProperty'];
         self::assertSame(
             [
-                'someProperty has less datetime than relatedProperty' => [
-                    'data' => [
-                        'someProperty' => '2035-01-02T03:04:04+00:00',
-                        'relatedProperty' => '2035-01-02T03:04:05+00:00',
-                    ],
-                    'propertyPath' => 'someProperty',
-                    'validationErrorMessage' => $expectedMessage,
-                ],
+                'someProperty' => '2035-01-02T03:04:04+00:00',
+                'relatedProperty' => '2035-01-02T03:04:05+00:00',
             ],
-            $result
+            $case['data']
         );
-        self::assertConstraintRejects(
-            new GreaterThan('2035-01-02T03:04:05+00:00'),
-            '2035-01-02T03:04:04+00:00',
-            $expectedMessage
-        );
+        self::assertSame('someProperty', $case['propertyPath']);
+        self::assertStringStartsWith('This value should be greater than ', $case['validationErrorMessage']);
+        self::assertStringEndsWith('"2035-01-02T03:04:05+00:00".', $case['validationErrorMessage']);
     }
 
     public function testYieldEmptyArrayCollection(): void

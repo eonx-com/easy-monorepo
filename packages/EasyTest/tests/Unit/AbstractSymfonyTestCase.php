@@ -10,7 +10,7 @@ use EonX\EasyTest\Tests\Fixture\App\Kernel\ApplicationKernel;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Filesystem\Filesystem;
 
-abstract class AbstractApplicationTestCase extends KernelTestCase
+abstract class AbstractSymfonyTestCase extends KernelTestCase
 {
     use ContainerServiceTrait;
 

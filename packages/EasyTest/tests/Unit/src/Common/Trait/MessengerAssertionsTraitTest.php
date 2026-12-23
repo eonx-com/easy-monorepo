@@ -192,7 +192,7 @@ final class MessengerAssertionsTraitTest extends KernelTestCase
         );
 
         self::assertCount(4, self::getMessagesSentToTransport('email_delivery'));
-        self::assertSame($listeners, \array_filter($eventDispatcher->getListeners()));
+        self::assertSame($listeners, $eventDispatcher->getListeners());
     }
 
     public function testItConsumesWithExactFailuresDelaysAndTransportsTogether(): void
