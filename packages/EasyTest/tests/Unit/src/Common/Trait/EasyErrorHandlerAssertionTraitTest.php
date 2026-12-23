@@ -6,6 +6,8 @@ namespace EonX\EasyTest\Tests\Unit\Common\Trait;
 use EonX\EasyErrorHandler\Common\ErrorHandler\ErrorHandlerInterface;
 use EonX\EasyTest\EasyErrorHandler\ErrorHandler\TraceableErrorHandlerStub;
 use EonX\EasyTest\EasyErrorHandler\Trait\EasyErrorHandlerAssertionTrait;
+use EonX\EasyTest\Tests\Fixture\PhpUnit\AbstractErrorHandlerTraitTestCase;
+use EonX\EasyTest\Tests\Fixture\Runner\TestCaseRunner;
 use EonX\EasyTest\Tests\Unit\AbstractSymfonyTestCase;
 use PHPUnit\Framework\AssertionFailedError;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -21,44 +23,41 @@ final class EasyErrorHandlerAssertionTraitTest extends AbstractSymfonyTestCase
     public static function provideNotReportedErrorCodes(): iterable
     {
         yield 'zero' => [
-            'reportedErrorCodes' => [],
             'errorCode' => 0,
             'expectedMessage' => 'Error code 0 is not allowed to be asserted.',
         ];
 
         yield 'nothing is reported' => [
-            'reportedErrorCodes' => [],
             'errorCode' => 1,
             'expectedMessage' => 'There is no "1" error code in reported errors.',
         ];
 
-        yield 'other codes are reported' => [
-            'reportedErrorCodes' => [2, 3],
-            'errorCode' => 1,
-            'expectedMessage' => 'There is no "1" error code in reported errors.',
-        ];
     }
 
-    /**
-     * @param non-empty-string $expectedMessage
-     */
     #[DataProvider('provideNotReportedErrorCodes')]
     public function testAssertErrorHandlerReportedErrorFails(
-        array $reportedErrorCodes,
         int $errorCode,
         string $expectedMessage,
     ): void {
-        self::reportErrors(...$reportedErrorCodes);
+        $this->expectException(AssertionFailedError::class);
+        $this->expectExceptionMessage($expectedMessage);
+
+        self::assertErrorHandlerReportedError($errorCode);
+    }
+
+    public function testAssertErrorHandlerReportedErrorFailsAndShowsOtherReportedCodes(): void
+    {
+        self::reportErrors(2, 3);
 
         try {
-            self::assertErrorHandlerReportedError($errorCode);
+            self::assertErrorHandlerReportedError(1);
         } catch (AssertionFailedError $exception) {
         }
 
         $this->setUpEasyErrorHandler();
         $message = isset($exception) ? $exception->getMessage() : '';
-        self::assertStringStartsWith($expectedMessage, $message);
-        self::assertStringContainsString(\implode(', ', $reportedErrorCodes), $message);
+        self::assertStringStartsWith('There is no "1" error code in reported errors.', $message);
+        self::assertStringContainsString('2, 3', $message);
     }
 
     public function testAssertErrorHandlerReportedErrorFailsWhenTheCodeIsAssertedTooOften(): void
@@ -79,8 +78,27 @@ final class EasyErrorHandlerAssertionTraitTest extends AbstractSymfonyTestCase
         self::assertErrorHandlerReportedError(1);
         self::assertErrorHandlerReportedError(2);
         self::assertErrorHandlerReportedError(1);
-        self::assertErrorHandlerReportedError();
         $this->tearDownEasyErrorHandler();
+    }
+
+    public function testAssertErrorHandlerReportedErrorSucceedsWithoutACode(): void
+    {
+        self::reportErrors(1);
+
+        self::assertErrorHandlerReportedError();
+
+        $reportedErrors = TraceableErrorHandlerStub::getAllReportedErrors();
+        $this->setUpEasyErrorHandler();
+        self::assertCount(1, $reportedErrors);
+    }
+
+    public function testPhpUnitCallsTheHooksOfTheTrait(): void
+    {
+        $output = TestCaseRunner::run(AbstractErrorHandlerTraitTestCase::class);
+
+        self::assertStringContainsString('SomeTest::testFirstDoesNotAssertTheReportedError', $output);
+        self::assertStringContainsString('Not all reported errors were asserted: 42.', $output);
+        self::assertStringContainsString('Failures: 1', $output);
     }
 
     public function testSetUpEasyErrorHandlerRemovesErrorsOfThePreviousTest(): void

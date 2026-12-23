@@ -82,6 +82,21 @@ final class DatabaseEntityTraitTest extends AbstractSymfonyTestCase
             ],
         ];
 
+        yield 'property after a matching null' => [
+            'criteria' => [
+                'summary' => null,
+                'title' => 'another-title',
+            ],
+        ];
+
+        yield 'property after a matching JSON property' => [
+            'criteria' => [
+                'metadata' => ['color' => 'red'],
+                'title' => 'another-title',
+            ],
+            'jsonAttributes' => ['metadata'],
+        ];
+
         yield 'null for a property with a value' => [
             'criteria' => ['title' => null],
         ];
@@ -174,6 +189,7 @@ final class DatabaseEntityTraitTest extends AbstractSymfonyTestCase
         self::assertStringContainsString('amount: 100', $message);
         self::assertStringContainsString('name: "some-author"', $message);
         self::assertStringContainsString(\sprintf('uid: "%s"', self::AUTHOR_ID), $message);
+        self::assertStringNotContainsString('toBase58', $message);
         self::assertStringContainsString('date: "2035-01-02T03:04:05+00:00"', $message);
     }
 

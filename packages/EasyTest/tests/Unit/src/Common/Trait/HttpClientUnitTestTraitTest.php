@@ -5,6 +5,8 @@ namespace EonX\EasyTest\Tests\Unit\Common\Trait;
 
 use EonX\EasyTest\HttpClient\Factory\TestResponseFactory;
 use EonX\EasyTest\HttpClient\Trait\HttpClientUnitTestTrait;
+use EonX\EasyTest\Tests\Fixture\PhpUnit\AbstractHttpClientTraitTestCase;
+use EonX\EasyTest\Tests\Fixture\Runner\TestCaseRunner;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\ExpectationFailedException;
 use PHPUnit\Framework\TestCase;
@@ -130,6 +132,15 @@ final class HttpClientUnitTestTraitTest extends TestCase
             'Request headers for https://example.com/some-path do not match',
             isset($exception) ? $exception->getMessage() : ''
         );
+    }
+
+    public function testPhpUnitCallsTheHooksOfTheTrait(): void
+    {
+        $output = TestCaseRunner::run(AbstractHttpClientTraitTestCase::class);
+
+        self::assertStringContainsString('SomeTest::testFirstDoesNotUseTheResponse', $output);
+        self::assertStringContainsString('Not all responses were used.', $output);
+        self::assertStringContainsString('Failures: 1', $output);
     }
 
     public function testSetUpHttpClientRemovesResponsesOfThePreviousTest(): void

@@ -533,6 +533,8 @@ final class InvalidDataMakerTest extends TestCase
 
         foreach ($result as $case) {
             self::assertStringStartsWith('This value should be greater than ', $case['validationErrorMessage']);
+            self::assertStringNotContainsString('or equal to', $case['validationErrorMessage']);
+            self::assertStringNotContainsString('{{', $case['validationErrorMessage']);
         }
     }
 

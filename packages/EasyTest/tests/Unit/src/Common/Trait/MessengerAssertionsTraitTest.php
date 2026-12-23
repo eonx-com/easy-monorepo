@@ -56,6 +56,51 @@ final class MessengerAssertionsTraitTest extends KernelTestCase
     }
 
     /**
+     * @see testConsumeAsyncMessagesFails
+     */
+    public static function provideNotMatchingExpectations(): iterable
+    {
+        yield 'Fewer failures in the exact list' => [
+            'expectations' => [
+                'expectedFailures' => [
+                    [RuntimeException::class => 77],
+                ],
+            ],
+            'expectedMessage' => 'The thrown exceptions do not match the expected list exactly.',
+        ];
+
+        yield 'Other delays' => [
+            'expectations' => [
+                'expectedFailures' => [
+                    RuntimeException::class => 77,
+                ],
+                'expectedDelays' => [1],
+            ],
+            'expectedMessage' => 'Consuming was expected to move the clock by [1] second(s),'
+                . ' but it moved by [1, 2, 4].',
+        ];
+
+        yield 'Invalid failures' => [
+            'expectations' => [
+                'expectedFailures' => [42],
+            ],
+            'expectedMessage' => 'In a list of expected failures every entry must be an exception class',
+        ];
+
+        yield 'Invalid delays' => [
+            'expectations' => [
+                'expectedFailures' => [
+                    RuntimeException::class => 77,
+                ],
+                'expectedDelays' => [
+                    'first' => 1,
+                ],
+            ],
+            'expectedMessage' => 'Expected delays must be a list of seconds',
+        ];
+    }
+
+    /**
      * @see testAssertMessageSentToAsyncTransportFails
      */
     public static function provideNotSentMessages(): iterable
@@ -127,6 +172,18 @@ final class MessengerAssertionsTraitTest extends KernelTestCase
         self::assertMessageSentToAsyncTransport(DummyMessage::class, ['name' => 'another-name'], 2);
         self::assertMessageSentToAsyncTransport(DummyMessage::class, messagesCount: 3);
         self::assertMessageSentToAsyncTransport(FailingDummyMessage::class, messagesCount: 0);
+    }
+
+    #[DataProvider('provideNotMatchingExpectations')]
+    public function testConsumeAsyncMessagesFails(array $expectations, string $expectedMessage): void
+    {
+        [$messageBus] = $this->arrangeTwoTransportMessenger(self::mockTime('2035-01-01 00:00:00'));
+        $messageBus->dispatch(new DummyMessage());
+
+        $this->expectException(AssertionFailedError::class);
+        $this->expectExceptionMessage($expectedMessage);
+
+        self::consumeAsyncMessages(...$expectations, transportNames: ['async', 'email_delivery']);
     }
 
     public function testItAcceptsAnyCodeForNullInTheExactList(): void

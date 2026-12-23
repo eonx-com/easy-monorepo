@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace EonX\EasyTest\Tests\Stub\Kernel;
 
 use EonX\EasyTest\Bundle\EasyTestBundle;
+use EonX\EasyTest\Tests\Fixture\Counter\ResetCounter;
 use EonX\EasyTest\Tests\Fixture\Message\DummyMessage;
 use EonX\EasyTest\Tests\Fixture\Message\FailingDummyMessage;
 use EonX\EasyTest\Tests\Fixture\MessageHandler\DummyMessageHandler;
@@ -62,6 +63,9 @@ final class MessengerKernelStub extends Kernel
         $services = $container->services();
         $services->set(DummyMessageHandler::class)
             ->autoconfigure();
+        $services->set(ResetCounter::class)
+            ->autoconfigure()
+            ->public();
         $services->set('logger', NullLogger::class);
         $services->set('clock', Clock::class);
         $services->alias(ClockInterface::class, 'clock');

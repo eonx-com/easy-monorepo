@@ -131,15 +131,17 @@ final class ExceptionTraitTest extends TestCase
     /**
      * @param class-string<\Throwable> $appExceptionClass
      */
-    #[TestWith(['App\Exception\SomeExceptionWithoutCode'])]
-    public function testAssertThrownExceptionSucceedsForAnAppExceptionWithoutACode(string $appExceptionClass): void
-    {
+    #[TestWith(['App\Exception\SomeExceptionWithCode', 1, 1])]
+    #[TestWith(['App\Exception\SomeExceptionWithoutCode', 0, null])]
+    public function testAssertThrownExceptionSucceedsForAnAppException(
+        string $appExceptionClass,
+        int $code,
+        ?int $expectedCode,
+    ): void {
         \class_alias(RuntimeException::class, $appExceptionClass);
-        $this->safeCall(static function (): never {
-            throw new RuntimeException('some-message');
-        });
+        $this->safeCall(static fn(): never => throw new RuntimeException('some-message', $code));
 
-        $this->assertThrownException($appExceptionClass);
+        $this->assertThrownException($appExceptionClass, $expectedCode);
     }
 
     public function testAssertThrownExceptionSucceedsWithoutTheCode(): void

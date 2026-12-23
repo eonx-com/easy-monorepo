@@ -145,6 +145,39 @@ final class StrictTestResponseTest extends TestCase
             'expectedMessage' => 'Request body parameters for https://example.com do not match',
         ];
 
+        yield 'Another json parameter name' => [
+            'arrangement' => [
+                'method' => 'PUT',
+                'json' => ['foo' => 'bar'],
+            ],
+            'options' => [
+                'body' => '{"another":"bar"}',
+            ],
+            'expectedMessage' => 'Request body parameters for https://example.com do not match',
+        ];
+
+        yield 'Another nested json value' => [
+            'arrangement' => [
+                'method' => 'PUT',
+                'json' => ['foo' => ['bar' => 'baz']],
+            ],
+            'options' => [
+                'body' => '{"foo":{"bar":"another"}}',
+            ],
+            'expectedMessage' => 'Request body parameters for https://example.com do not match',
+        ];
+
+        yield 'Another json type' => [
+            'arrangement' => [
+                'method' => 'PUT',
+                'json' => ['id' => 1],
+            ],
+            'options' => [
+                'body' => '{"id":"1"}',
+            ],
+            'expectedMessage' => 'Request body parameters for https://example.com do not match',
+        ];
+
         yield 'Body that is not arranged' => [
             'arrangement' => [
                 'method' => 'PUT',
