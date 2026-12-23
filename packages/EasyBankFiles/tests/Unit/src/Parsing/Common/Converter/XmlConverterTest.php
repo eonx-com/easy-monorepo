@@ -23,7 +23,7 @@ final class XmlConverterTest extends AbstractUnitTestCase
     <Item id="2">second</Item>
     <Data><![CDATA[A & B]]></Data>
     <Empty/>
-    <Nested id="3"><Child>some child</Child></Nested>
+    <Nested id="3">some text<Child>some child</Child></Nested>
 </Root>
 XML;
 
@@ -216,6 +216,7 @@ XML;
                 '@value' => '',
             ],
             'Nested' => [
+                '@value' => 'some text',
                 'Child' => [
                     '@value' => 'some child',
                 ],
@@ -243,6 +244,7 @@ XML;
             'Data' => 'A & B',
             'Empty' => '',
             'Nested' => [
+                '@value' => 'some text',
                 'Child' => 'some child',
             ],
             '@rootNode' => 'Root',

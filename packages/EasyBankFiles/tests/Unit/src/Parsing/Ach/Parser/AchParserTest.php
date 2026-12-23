@@ -42,7 +42,7 @@ final class AchParserTest extends AbstractUnitTestCase
         self::assertSame('261223', $batchHeader->getEffectiveEntryDate());
         self::assertSame('357', $batchHeader->getSettlementDate());
         self::assertSame('1', $batchHeader->getOriginatorStatusCode());
-        self::assertSame('12345678', $batchHeader->getOriginatingDfiIdentification());
+        self::assertSame('87654321', $batchHeader->getOriginatingDfiIdentification());
         self::assertSame('0000001', $batchHeader->getBatchNumber());
         $batchControl = $batches[0]->getControl();
         self::assertSame('8', $batchControl->getCode());
@@ -53,8 +53,8 @@ final class AchParserTest extends AbstractUnitTestCase
         self::assertSame('000000012345', $batchControl->getTotalCreditAmount());
         self::assertSame('1234567890', $batchControl->getCompanyIdentification());
         self::assertSame('SOME-AUTH-CODE     ', $batchControl->getMessageAuthenticationCode());
-        self::assertSame('      ', $batchControl->getReserved());
-        self::assertSame('12345678', $batchControl->getOriginatingDfiIdentification());
+        self::assertSame('RESERV', $batchControl->getReserved());
+        self::assertSame('87654321', $batchControl->getOriginatingDfiIdentification());
         self::assertSame('0000001', $batchControl->getBatchNumber());
         self::assertSame('OTHER COMPANY   ', $batches[1]->getHeader()->getCompanyName());
         self::assertSame('009999999999', $batches[1]->getControl()->getTotalCreditAmount());
@@ -77,7 +77,7 @@ final class AchParserTest extends AbstractUnitTestCase
         self::assertSame('SOME FIRST RECEIVER   ', $firstEntryDetail->getIndividualOrReceivingCompanyName());
         self::assertSame('AB', $firstEntryDetail->getDiscretionaryData());
         self::assertSame('1', $firstEntryDetail->getAddendaRecordIndicator());
-        self::assertSame('123456780000001', $firstEntryDetail->getTraceNumber());
+        self::assertSame('876543210000001', $firstEntryDetail->getTraceNumber());
         $addendaRecords = $firstEntryDetail->getAddendaRecords();
         self::assertCount(2, $addendaRecords);
         self::assertSame('7', $addendaRecords[0]->getCode());
@@ -117,6 +117,7 @@ final class AchParserTest extends AbstractUnitTestCase
         self::assertSame('0100003332', $fileControl->getEntryHash());
         self::assertSame('000000000001', $fileControl->getTotalDebitAmount());
         self::assertSame('010000012344', $fileControl->getTotalCreditAmount());
+        self::assertSame(\str_pad('SOME-RESERVED', 39, 'R'), $fileControl->getReserved());
     }
 
     public function testParsesRelationsBetweenBatchesAndEntryDetailRecords(): void

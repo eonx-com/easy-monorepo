@@ -37,6 +37,28 @@ final class BrfParserTest extends AbstractUnitTestCase
         self::assertSame('', $firstDetailRecord->getFiller());
     }
 
+    #[Group('Brf-Parser-Detail-Record')]
+    public function testShouldReturnDetailRecordWithAllFieldsFilled(): void
+    {
+        $line = '50' . '1234567891' . 'SOME-CUSTOMER-REF-01' . '05' . 'SOME-TRANSACTION-REF1' . 'SOME-ORIGINAL-REF-001'
+            . '123' . '456789123456' . '20261222' . '123456' . '20261223' . \str_pad('SOME-FILLER', 106, 'F');
+
+        $brfParser = new BrfParser($line);
+
+        [$detailRecord] = $brfParser->getDetailRecords();
+        self::assertSame('1234567891', $detailRecord->getBillerCode());
+        self::assertSame('SOME-CUSTOMER-REF-01', $detailRecord->getCustomerReferenceNumber());
+        self::assertSame('05', $detailRecord->getPaymentInstructionType());
+        self::assertSame('SOME-TRANSACTION-REF1', $detailRecord->getTransactionReferenceNumber());
+        self::assertSame('SOME-ORIGINAL-REF-001', $detailRecord->getOriginalReferenceNumber());
+        self::assertSame('123', $detailRecord->getErrorCorrectionReason());
+        self::assertSame('456789123456', $detailRecord->getAmount());
+        self::assertSame('20261222', $detailRecord->getPaymentDate());
+        self::assertSame('123456', $detailRecord->getPaymentTime());
+        self::assertSame('20261223', $detailRecord->getSettlementDate());
+        self::assertSame(\str_pad('SOME-FILLER', 106, 'F'), $detailRecord->getFiller());
+    }
+
     /**
      * Should return error from the content.
      */
@@ -68,6 +90,24 @@ final class BrfParserTest extends AbstractUnitTestCase
         self::assertSame('20160526', $headerRecord->getFileCreationDate());
         self::assertSame('203541', $headerRecord->getFileCreationTime());
         self::assertSame('', $headerRecord->getFiller());
+    }
+
+    #[Group('Brf-Parser-Header')]
+    public function testShouldReturnHeaderRecordWithAllFieldsFilled(): void
+    {
+        $line = '00' . '1234567891' . 'SOME-BILLER-NAME-001' . '123456' . '987654321' . '20261222' . '123456'
+            . \str_pad('SOME-FILLER', 158, 'F');
+
+        $brfParser = new BrfParser($line);
+
+        $headerRecord = $brfParser->getHeaderRecord();
+        self::assertSame('1234567891', $headerRecord->getBillerCode());
+        self::assertSame('SOME-BILLER-NAME-001', $headerRecord->getBillerShortName());
+        self::assertSame('123456', $headerRecord->getBillerCreditBSB());
+        self::assertSame('987654321', $headerRecord->getBillerCreditAccount());
+        self::assertSame('20261222', $headerRecord->getFileCreationDate());
+        self::assertSame('123456', $headerRecord->getFileCreationTime());
+        self::assertSame(\str_pad('SOME-FILLER', 158, 'F'), $headerRecord->getFiller());
     }
 
     /**
@@ -107,6 +147,47 @@ final class BrfParserTest extends AbstractUnitTestCase
         ], $trailerRecord->getNumberOfReversals());
         self::assertSame([
             'amount' => '115000',
+            'type' => 'credit',
+        ], $trailerRecord->getSettlementAmount());
+    }
+
+    #[Group('Brf-Parser-Trailer')]
+    public function testShouldReturnTrailerRecordWithAllFieldsFilled(): void
+    {
+        $line = '99' . '1234567891' . '11121314A' . '15161718192021B' . '22232425C' . '26272829303132D' . '33343536E'
+            . '37383940414243F' . '44454647484950G' . \str_pad('SOME-FILLER', 120, 'F');
+
+        $brfParser = new BrfParser($line);
+
+        $trailerRecord = $brfParser->getTrailerRecord();
+        self::assertSame('1234567891', $trailerRecord->getBillerCode());
+        self::assertSame(\str_pad('SOME-FILLER', 120, 'F'), $trailerRecord->getFiller());
+        self::assertSame([
+            'amount' => '111213141',
+            'type' => 'credit',
+        ], $trailerRecord->getNumberOfPayments());
+        self::assertSame([
+            'amount' => '151617181920212',
+            'type' => 'credit',
+        ], $trailerRecord->getAmountOfPayments());
+        self::assertSame([
+            'amount' => '222324253',
+            'type' => 'credit',
+        ], $trailerRecord->getNumberOfErrorCorrections());
+        self::assertSame([
+            'amount' => '262728293031324',
+            'type' => 'credit',
+        ], $trailerRecord->getAmountOfErrorCorrections());
+        self::assertSame([
+            'amount' => '333435365',
+            'type' => 'credit',
+        ], $trailerRecord->getNumberOfReversals());
+        self::assertSame([
+            'amount' => '373839404142436',
+            'type' => 'credit',
+        ], $trailerRecord->getAmountOfReversals());
+        self::assertSame([
+            'amount' => '444546474849507',
             'type' => 'credit',
         ], $trailerRecord->getSettlementAmount());
     }

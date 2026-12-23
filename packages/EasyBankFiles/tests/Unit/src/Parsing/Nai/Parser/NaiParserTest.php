@@ -226,6 +226,31 @@ final class NaiParserTest extends AbstractUnitTestCase
         self::assertSame(-173.45, $accountTrailer->getAccountControlTotalB());
     }
 
+    public function testParserParsesHeaders(): void
+    {
+        $parser = new NaiParser($this->getSampleFileContents('two_groups.NAI'));
+
+        $file = $parser->getFile();
+        self::assertInstanceOf(File::class, $file);
+        $fileHeader = $file->getHeader();
+        self::assertSame('01', $fileHeader->getCode());
+        self::assertSame('SOME-SENDER', $fileHeader->getSenderId());
+        self::assertSame('SOME-RECEIVER', $fileHeader->getReceiverId());
+        self::assertSame('261222', $fileHeader->getFileCreationDate());
+        self::assertSame('0830', $fileHeader->getFileCreationTime());
+        self::assertSame('5', $fileHeader->getFileSequenceNumber());
+        self::assertSame('80', $fileHeader->getPhysicalRecordLength());
+        self::assertSame('10', $fileHeader->getBlockingFactor());
+        [$group] = $parser->getGroups();
+        $groupHeader = $group->getHeader();
+        self::assertSame('02', $groupHeader->getCode());
+        self::assertSame('SOME-CUSTOMER', $groupHeader->getUltimateReceiverId());
+        self::assertSame('SOME-BANK', $groupHeader->getOriginatorReceiverId());
+        self::assertSame('1', $groupHeader->getGroupStatus());
+        self::assertSame('261221', $groupHeader->getAsOfDate());
+        self::assertSame('2359', $groupHeader->getAsOfTime());
+    }
+
     /**
      * Parser should parse sample file successfully.
      */
@@ -404,6 +429,38 @@ final class NaiParserTest extends AbstractUnitTestCase
             $parser->getErrors()[0]
                 ->getLine()
         );
+    }
+
+    public function testParserSkipsOnlyAccountWithoutTrailer(): void
+    {
+        $lines = [
+            '02,SOME-CUSTOMER,SOME-BANK,1,261222,0800/',
+            '03,111111111,AUD,015,100/',
+            '03,222222222,AUD,015,200/',
+            '49,200,200/',
+            '98,200,1,200/',
+        ];
+
+        $parser = new NaiParser(\implode(\PHP_EOL, $lines));
+
+        self::assertCount(1, $parser->getAccounts());
+        [$account] = $parser->getAccounts();
+        self::assertSame('222222222', $account->getIdentifier()->getCommercialAccountNumber());
+    }
+
+    public function testParserSkipsOnlyGroupWithoutTrailer(): void
+    {
+        $lines = [
+            '02,SOME-CUSTOMER,SOME-BANK,1,261222,0800/',
+            '02,OTHER-CUSTOMER,SOME-BANK,1,261222,0800/',
+            '98,200,1,200/',
+        ];
+
+        $parser = new NaiParser(\implode(\PHP_EOL, $lines));
+
+        self::assertCount(1, $parser->getGroups());
+        [$group] = $parser->getGroups();
+        self::assertSame('OTHER-CUSTOMER', $group->getHeader()->getUltimateReceiverId());
     }
 
     /**

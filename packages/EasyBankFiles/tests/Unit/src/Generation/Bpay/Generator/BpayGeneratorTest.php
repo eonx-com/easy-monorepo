@@ -9,6 +9,7 @@ use EonX\EasyBankFiles\Generation\Bpay\ValueObject\Trailer;
 use EonX\EasyBankFiles\Generation\Bpay\ValueObject\Transaction;
 use EonX\EasyBankFiles\Generation\Common\Enum\LineBreak;
 use EonX\EasyBankFiles\Generation\Common\Exception\InvalidArgumentException;
+use EonX\EasyBankFiles\Generation\Common\Exception\ValidationFailedException;
 use EonX\EasyBankFiles\Tests\Unit\AbstractUnitTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -157,6 +158,72 @@ final class BpayGeneratorTest extends AbstractUnitTestCase
         $expectedTrailerLine = '900000000070000000000100SOME REST                                               '
             . '                                                                ';
         self::assertStringEndsWith("\r\n" . $expectedTrailerLine . "\r\n", $generator->getContents());
+    }
+
+    /**
+     * @throws \EonX\EasyBankFiles\Generation\Common\Exception\InvalidArgumentException
+     */
+    #[Group('Generator-Bpay')]
+    public function testShouldValidateHeader(): void
+    {
+        $header = $this->createHeader();
+        $header
+            ->setAttribute('customerShortName', 'some~value')
+            ->setAttribute('processingDate', '10081Q');
+
+        $this->expectException(ValidationFailedException::class);
+        $this->expectExceptionMessage(
+            'Validation Errors. [attribute => customerShortName, value => some~value, rule => Alpha]'
+            . '[attribute => processingDate, value => 10081Q, rule => Date]'
+        );
+
+        new BpayGenerator($header, [$this->createTransaction()])->getContents();
+    }
+
+    /**
+     * @throws \EonX\EasyBankFiles\Generation\Common\Exception\InvalidArgumentException
+     */
+    #[Group('Generator-Bpay')]
+    public function testShouldValidateTrailer(): void
+    {
+        $trailer = new Trailer();
+        $trailer
+            ->setAttribute('totalFileValue', '1.5')
+            ->setAttribute('totalNumberOfPayments', '1.5');
+
+        $this->expectException(ValidationFailedException::class);
+        $this->expectExceptionMessage(
+            'Validation Errors. [attribute => totalFileValue, value => 1.5, rule => Numeric]'
+            . '[attribute => totalNumberOfPayments, value => 1.5, rule => Numeric]'
+        );
+
+        new BpayGenerator($this->createHeader(), [$this->createTransaction()], $trailer)->getContents();
+    }
+
+    /**
+     * @throws \EonX\EasyBankFiles\Generation\Common\Exception\InvalidArgumentException
+     */
+    #[Group('Generator-Bpay')]
+    public function testShouldValidateTransaction(): void
+    {
+        $transaction = $this->createTransaction();
+        $transaction
+            ->setAttribute('amount', '1.5')
+            ->setAttribute('billerCode', '1.5')
+            ->setAttribute('customerReferenceNumber', 'some~value')
+            ->setAttribute('paymentAccountBSB', '1.5')
+            ->setAttribute('paymentAccountNumber', '1.5');
+
+        $this->expectException(ValidationFailedException::class);
+        $this->expectExceptionMessage(
+            'Validation Errors. [attribute => amount, value => 1.5, rule => Numeric]'
+            . '[attribute => billerCode, value => 1.5, rule => Numeric]'
+            . '[attribute => customerReferenceNumber, value => some~value, rule => Alpha]'
+            . '[attribute => paymentAccountBSB, value => 1.5, rule => Numeric]'
+            . '[attribute => paymentAccountNumber, value => 1.5, rule => Numeric]'
+        );
+
+        new BpayGenerator($this->createHeader(), [$transaction])->getContents();
     }
 
     /**
