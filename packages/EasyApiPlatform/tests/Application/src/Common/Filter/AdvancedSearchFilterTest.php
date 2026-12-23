@@ -64,6 +64,14 @@ final class AdvancedSearchFilterTest extends AbstractApplicationTestCase
         yield 'empty identifier of association' => [
             'query' => 'supplier=',
         ];
+
+        yield 'empty identifier among several identifiers of association' => [
+            'query' => 'supplier[]=first-supplier&supplier[]=',
+        ];
+
+        yield 'invalid integer among several integers' => [
+            'query' => 'replacedProductId[]=1&replacedProductId[]=some-invalid-integer',
+        ];
     }
 
     public function testItFailsWhenStrategyIsUnknown(): void

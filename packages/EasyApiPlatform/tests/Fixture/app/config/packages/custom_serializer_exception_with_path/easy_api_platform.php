@@ -14,6 +14,11 @@ return App::config([
             'custom_serializer_exceptions' => [
                 [
                     'class' => NotNormalizableValueException::class,
+                    'message_pattern' => '/Some other message/',
+                    'violation_message' => 'violations.invalid_enum',
+                ],
+                [
+                    'class' => NotNormalizableValueException::class,
                     'message_pattern' => '/Failed to parse time string/',
                     'violation_message' => 'violations.invalid_datetime',
                 ],

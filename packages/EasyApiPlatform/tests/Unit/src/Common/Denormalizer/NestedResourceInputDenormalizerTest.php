@@ -6,6 +6,7 @@ namespace EonX\EasyApiPlatform\Tests\Unit\Common\Denormalizer;
 use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\Exception\PropertyNotFoundException;
 use ApiPlatform\Metadata\IriConverterInterface;
+use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Property\Factory\PropertyMetadataFactoryInterface;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
 use ApiPlatform\Serializer\AbstractItemNormalizer;
@@ -16,7 +17,9 @@ use EonX\EasyApiPlatform\Common\Denormalizer\NestedResourceInputDenormalizer;
 use EonX\EasyApiPlatform\Tests\Fixture\App\NestedResourceInput\ApiResource\Basket;
 use EonX\EasyApiPlatform\Tests\Fixture\App\NestedResourceInput\ApiResource\BasketItem;
 use EonX\EasyApiPlatform\Tests\Fixture\App\NestedResourceInput\ApiResource\Gift;
+use EonX\EasyApiPlatform\Tests\Fixture\App\NestedResourceInput\ApiResource\ItemVoucher;
 use EonX\EasyApiPlatform\Tests\Fixture\App\NestedResourceInput\ApiResource\Voucher;
+use EonX\EasyApiPlatform\Tests\Fixture\App\NestedResourceInput\Factory\RecordingPropertyMetadataFactory;
 use EonX\EasyApiPlatform\Tests\Fixture\App\NestedResourceInput\Proxy\ItemVoucherProxy;
 use EonX\EasyApiPlatform\Tests\Unit\AbstractUnitTestCase;
 use Iterator;
@@ -249,6 +252,71 @@ final class NestedResourceInputDenormalizerTest extends AbstractUnitTestCase
         }
     }
 
+    public function testItReadsPropertyMetadataWithOptionsOfOperation(): void
+    {
+        $propertyMetadataFactory = new RecordingPropertyMetadataFactory(
+            self::getService(PropertyMetadataFactoryInterface::class)
+        );
+        $denormalizer = $this->createDenormalizerOfPopulatedValue($propertyMetadataFactory);
+
+        $denormalizer->denormalize(
+            [
+                'mainItem' => '/currencies/1',
+                'path' => 'currency',
+            ],
+            Basket::class,
+            'json',
+            [
+                AbstractItemNormalizer::GROUPS => ['some-group'],
+                'api_allow_update' => true,
+                'root_operation' => new Patch(
+                    normalizationContext: ['groups' => ['basket:read']],
+                    denormalizationContext: ['groups' => ['basket:write']],
+                    name: 'some-operation'
+                ),
+            ]
+        );
+
+        $expectedCall = [
+            Basket::class,
+            'currency',
+            [
+                'api_allow_update' => true,
+                'denormalization_groups' => ['basket:write'],
+                'normalization_groups' => ['basket:read'],
+                'operation_name' => 'some-operation',
+                'serializer_groups' => ['some-group'],
+            ],
+        ];
+        self::assertEquals([$expectedCall, $expectedCall], $propertyMetadataFactory->getCalls());
+    }
+
+    public function testItSucceedsWhenOnlyPopulatedClassHasMetadataOfProperty(): void
+    {
+        $denormalizer = $this->createDenormalizerOfPopulatedValue(
+            new class implements PropertyMetadataFactoryInterface {
+                public function create(string $resourceClass, string $property, array $options = []): ApiProperty
+                {
+                    return $resourceClass === ItemVoucher::class
+                        ? new ApiProperty(writableLink: false)
+                        : throw new PropertyNotFoundException();
+                }
+            }
+        );
+
+        $result = $denormalizer->denormalize(
+            [
+                'mainItem' => '/basket-items/1',
+                'path' => 'item',
+            ],
+            Voucher::class,
+            'json',
+            [AbstractItemNormalizer::OBJECT_TO_POPULATE => new ItemVoucher()]
+        );
+
+        self::assertInstanceOf(BasketItem::class, $result);
+    }
+
     public function testItSucceedsWithJsonLdIdOfItemAddedToPopulatedCollectionAfterPreviousCall(): void
     {
         $items = new ArrayCollection([self::createItem(1)]);
@@ -280,11 +348,12 @@ final class NestedResourceInputDenormalizerTest extends AbstractUnitTestCase
             ->setId($id);
     }
 
-    private function createDenormalizerOfPopulatedValue(): NestedResourceInputDenormalizer
-    {
+    private function createDenormalizerOfPopulatedValue(
+        ?PropertyMetadataFactoryInterface $propertyMetadataFactory = null,
+    ): NestedResourceInputDenormalizer {
         $denormalizer = new NestedResourceInputDenormalizer(
             self::getService(IriConverterInterface::class),
-            self::getService(PropertyMetadataFactoryInterface::class),
+            $propertyMetadataFactory ?? self::getService(PropertyMetadataFactoryInterface::class),
             self::getService(ResourceClassResolverInterface::class),
             self::getService(ClassDiscriminatorResolverInterface::class)
         );

@@ -46,6 +46,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
             ],
             'replacedProductId' => 'exact',
             'supplier' => 'exact',
+            'warehouse' => 'exact',
         ])
         ->tag('api_platform.filter');
 

@@ -3,10 +3,35 @@ declare(strict_types=1);
 
 namespace EonX\EasyApiPlatform\Tests\Application\Common\ReturnNotFoundOnReadOperation;
 
+use Doctrine\ORM\EntityManagerInterface;
 use EonX\EasyApiPlatform\Tests\Application\AbstractApplicationTestCase;
+use EonX\EasyApiPlatform\Tests\Fixture\App\ReturnNotFoundOnReadOperation\ApiResource\Question;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
 final class WhenPostReturnNotFoundOnReadOperationTest extends AbstractApplicationTestCase
 {
+    public function testItFailsWhenSecurityExpressionDeniesAccessToObject(): void
+    {
+        $this->initDatabase();
+        $entityManager = self::getService(EntityManagerInterface::class);
+        $entityManager->persist(new Question());
+        $entityManager->flush();
+        self::$client->catchExceptions(false);
+
+        $this->expectException(AccessDeniedException::class);
+        $this->expectExceptionMessage('Access Denied.');
+
+        self::request(
+            'POST',
+            '/questions/1/close',
+            [
+                'headers' => [
+                    'content-type' => 'application/json',
+                ],
+            ]
+        );
+    }
+
     public function testItSucceeds(): void
     {
         $this->initDatabase();
@@ -14,6 +39,23 @@ final class WhenPostReturnNotFoundOnReadOperationTest extends AbstractApplicatio
         $response = self::request(
             'POST',
             '/questions/1/mark-as-answered',
+            [
+                'headers' => [
+                    'content-type' => 'application/json',
+                ],
+            ]
+        );
+
+        self::assertSame(404, $response->getStatusCode());
+    }
+
+    public function testItSucceedsWhenOperationHasSecurityExpressionWithObject(): void
+    {
+        $this->initDatabase();
+
+        $response = self::request(
+            'POST',
+            '/questions/1/close',
             [
                 'headers' => [
                     'content-type' => 'application/json',

@@ -65,6 +65,10 @@ class Product
     #[ORM\ManyToOne(targetEntity: Supplier::class)]
     private ?Supplier $supplier = null;
 
+    #[ORM\JoinColumn(referencedColumnName: 'code', nullable: true)]
+    #[ORM\ManyToOne(targetEntity: Warehouse::class)]
+    private ?Warehouse $warehouse = null;
+
     public function __construct()
     {
         $this->externalId = Uuid::v7();
@@ -95,6 +99,11 @@ class Product
         return $this->supplier;
     }
 
+    public function getWarehouse(): ?Warehouse
+    {
+        return $this->warehouse;
+    }
+
     public function setId(int $id): self
     {
         $this->id = $id;
@@ -119,6 +128,13 @@ class Product
     public function setSupplier(?Supplier $supplier): self
     {
         $this->supplier = $supplier;
+
+        return $this;
+    }
+
+    public function setWarehouse(?Warehouse $warehouse): self
+    {
+        $this->warehouse = $warehouse;
 
         return $this;
     }

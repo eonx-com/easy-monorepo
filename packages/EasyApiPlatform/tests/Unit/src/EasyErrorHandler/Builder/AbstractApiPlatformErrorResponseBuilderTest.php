@@ -10,6 +10,13 @@ use RuntimeException;
 
 final class AbstractApiPlatformErrorResponseBuilderTest extends AbstractUnitTestCase
 {
+    public function testGetPriority(): void
+    {
+        $sut = new NestedKeyErrorResponseBuilder(self::getService(TranslatorInterface::class), null, [], 5);
+
+        self::assertSame(5, $sut->getPriority());
+    }
+
     public function testItResolvesNestedKeys(): void
     {
         $sut = new NestedKeyErrorResponseBuilder(

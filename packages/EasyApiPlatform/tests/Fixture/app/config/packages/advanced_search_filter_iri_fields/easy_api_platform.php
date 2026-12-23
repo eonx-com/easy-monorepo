@@ -9,7 +9,7 @@ namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 return App::config([
     'easy_api_platform' => [
         'advanced_search_filter' => [
-            'iri_fields' => ['replacedProductId'],
+            'iri_fields' => ['externalId', 'replacedProductId'],
         ],
     ],
 ]);
