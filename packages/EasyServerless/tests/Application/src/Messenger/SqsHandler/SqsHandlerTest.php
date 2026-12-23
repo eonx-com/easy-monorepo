@@ -237,7 +237,7 @@ final class SqsHandlerTest extends AbstractApplicationTestCase
         self::assertSame(self::createFailures('some-name'), $result);
         self::assertSame([], self::getService(SomeMessageHandler::class)->getHandledNames());
         self::assertTrue(self::getService(TestHandler::class)->hasDebugThatMatches(
-            '/Skipping MessageId "some-name" because remaining Lambda time \(\d+ ms\) is below threshold \(1000 ms\)/'
+            '/Skipping MessageId "some-name" because remaining Lambda time \(-?\d+ ms\) is below threshold \(1000 ms\)/'
         ));
     }
 
