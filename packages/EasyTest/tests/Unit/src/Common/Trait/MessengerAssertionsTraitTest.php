@@ -413,7 +413,10 @@ final class MessengerAssertionsTraitTest extends KernelTestCase
     public function testItFailsWhenExpectedCodeHasAnInvalidTypeInTheExactList(): void
     {
         $this->expectException(AssertionFailedError::class);
-        $this->expectExceptionMessage('An expected exception code must be an integer, a string, or null');
+        $this->expectExceptionMessage(
+            'An expected exception code must be an integer, a string, or null to accept any code, array given'
+            . ' for RuntimeException.'
+        );
 
         self::assertExpectedFailuresShape([[RuntimeException::class => ['not', 'a', 'code']]]);
     }
@@ -421,7 +424,10 @@ final class MessengerAssertionsTraitTest extends KernelTestCase
     public function testItFailsWhenExpectedCodeHasAnInvalidTypeInTheMap(): void
     {
         $this->expectException(AssertionFailedError::class);
-        $this->expectExceptionMessage('An expected exception code must be an integer, a string, or null');
+        $this->expectExceptionMessage(
+            'An expected exception code must be an integer, a string, or null to accept any code, float given'
+            . ' for RuntimeException.'
+        );
 
         self::assertExpectedFailuresShape([RuntimeException::class => 1.5]);
     }

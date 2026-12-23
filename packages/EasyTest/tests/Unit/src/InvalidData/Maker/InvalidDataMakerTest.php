@@ -11,9 +11,11 @@ use EonX\EasyUtils\Common\Constraint\AlphanumericHyphen;
 use EonX\EasyUtils\Common\Constraint\DateInterval;
 use EonX\EasyUtils\Common\Constraint\Decimal;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use Symfony\Component\Translation\Loader\XliffFileLoader;
+use Symfony\Component\Translation\Loader\YamlFileLoader;
 use Symfony\Component\Translation\Translator;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\Constraints\CardScheme;
@@ -43,6 +45,8 @@ use Symfony\Component\Validator\Validation;
 
 final class InvalidDataMakerTest extends TestCase
 {
+    private const string EASY_UTILS_TRANSLATIONS = __DIR__ . '/../../../../Fixture/translations/validators.en.yaml';
+
     private string $defaultTimezone;
 
     protected function setUp(): void
@@ -59,6 +63,79 @@ final class InvalidDataMakerTest extends TestCase
         \date_default_timezone_set($this->defaultTimezone);
 
         parent::tearDown();
+    }
+
+    /**
+     * @see testItYieldsValuesThatTheEasyUtilsConstraintRejectsWithTheSameMessage
+     */
+    public static function provideEasyUtilsMethods(): iterable
+    {
+        yield 'yieldInvalidAlphanumeric' => [
+            'method' => 'yieldInvalidAlphanumeric',
+            'arguments' => [],
+            'constraint' => new Alphanumeric(),
+            'expectedCases' => [
+                'someProperty is invalid alphanumeric value' => [
+                    'invalid alphanumeric value',
+                    'This value may only contain letters and numbers.',
+                ],
+            ],
+        ];
+
+        yield 'yieldInvalidAlphanumericHyphen' => [
+            'method' => 'yieldInvalidAlphanumericHyphen',
+            'arguments' => [],
+            'constraint' => new AlphanumericHyphen(),
+            'expectedCases' => [
+                'someProperty is invalid alphanumeric hyphen value' => [
+                    'invalid alphanumeric-hyphen value',
+                    'This value may only contain letters, numbers, and hyphens.',
+                ],
+            ],
+        ];
+
+        yield 'yieldInvalidDateInterval' => [
+            'method' => 'yieldInvalidDateInterval',
+            'arguments' => [],
+            'constraint' => new DateInterval(),
+            'expectedCases' => [
+                'someProperty is invalid date interval' => [
+                    'invalid-date-interval',
+                    'This value is not a valid DateInterval.',
+                ],
+            ],
+        ];
+
+        yield 'yieldInvalidFloat' => [
+            'method' => 'yieldInvalidFloat',
+            'arguments' => [2, 4, 5],
+            'constraint' => new Decimal(minPrecision: 2, maxPrecision: 4),
+            'expectedCases' => [
+                'someProperty has higher precision' => [
+                    5.33333,
+                    'This value is not a valid decimal or integer number, has less than 2 '
+                    . 'or more than 4 digits in precision.',
+                ],
+                'someProperty has lower precision' => [
+                    5.3,
+                    'This value is not a valid decimal or integer number, has less than 2 '
+                    . 'or more than 4 digits in precision.',
+                ],
+            ],
+        ];
+
+        yield 'yieldInvalidFloat with the lowest precision' => [
+            'method' => 'yieldInvalidFloat',
+            'arguments' => [1, 2],
+            'constraint' => new Decimal(minPrecision: 1, maxPrecision: 2),
+            'expectedCases' => [
+                'someProperty has higher precision' => [
+                    0.333,
+                    'This value is not a valid decimal or integer number, has less than 1 '
+                    . 'or more than 2 digits in precision.',
+                ],
+            ],
+        ];
     }
 
     /**
@@ -103,30 +180,6 @@ final class InvalidDataMakerTest extends TestCase
             'expectedCases' => [
                 'someProperty has greater value' => [11, 'This value should be less than 10.'],
                 'someProperty has equal value' => [10, 'This value should be less than 10.'],
-            ],
-        ];
-
-        yield 'yieldInvalidAlphanumeric' => [
-            'method' => 'yieldInvalidAlphanumeric',
-            'arguments' => [],
-            'constraint' => new Alphanumeric(),
-            'expectedCases' => [
-                'someProperty is invalid alphanumeric value' => [
-                    'invalid alphanumeric value',
-                    'alphanumeric.not_valid',
-                ],
-            ],
-        ];
-
-        yield 'yieldInvalidAlphanumericHyphen' => [
-            'method' => 'yieldInvalidAlphanumericHyphen',
-            'arguments' => [],
-            'constraint' => new AlphanumericHyphen(),
-            'expectedCases' => [
-                'someProperty is invalid alphanumeric hyphen value' => [
-                    'invalid alphanumeric-hyphen value',
-                    'alphanumeric_hyphen.not_valid',
-                ],
             ],
         ];
 
@@ -184,15 +237,6 @@ final class InvalidDataMakerTest extends TestCase
             ],
         ];
 
-        yield 'yieldInvalidDateInterval' => [
-            'method' => 'yieldInvalidDateInterval',
-            'arguments' => [],
-            'constraint' => new DateInterval(),
-            'expectedCases' => [
-                'someProperty is invalid date interval' => ['invalid-date-interval', 'date_interval.not_valid'],
-            ],
-        ];
-
         yield 'yieldInvalidDateTime' => [
             'method' => 'yieldInvalidDateTime',
             'arguments' => [],
@@ -224,25 +268,6 @@ final class InvalidDataMakerTest extends TestCase
                     '11',
                     'This value should have exactly 3 characters.',
                 ],
-            ],
-        ];
-
-        yield 'yieldInvalidFloat' => [
-            'method' => 'yieldInvalidFloat',
-            'arguments' => [2, 4, 5],
-            'constraint' => new Decimal(minPrecision: 2, maxPrecision: 4),
-            'expectedCases' => [
-                'someProperty has higher precision' => [5.33333, 'decimal.not_valid'],
-                'someProperty has lower precision' => [5.3, 'decimal.not_valid'],
-            ],
-        ];
-
-        yield 'yieldInvalidFloat with the lowest precision' => [
-            'method' => 'yieldInvalidFloat',
-            'arguments' => [1, 2],
-            'constraint' => new Decimal(minPrecision: 1, maxPrecision: 2),
-            'expectedCases' => [
-                'someProperty has higher precision' => [0.333, 'decimal.not_valid'],
             ],
         ];
 
@@ -376,25 +401,20 @@ final class InvalidDataMakerTest extends TestCase
         Constraint $constraint,
         array $expectedCases,
     ): void {
-        $sut = InvalidDataMaker::make('someProperty');
+        self::assertInvalidDataMatchesConstraint($method, $arguments, $constraint, $expectedCases);
+    }
 
-        $result = \iterator_to_array($sut->{$method}(...$arguments));
+    #[DataProvider('provideEasyUtilsMethods')]
+    #[RunInSeparateProcess]
+    public function testItYieldsValuesThatTheEasyUtilsConstraintRejectsWithTheSameMessage(
+        string $method,
+        array $arguments,
+        Constraint $constraint,
+        array $expectedCases,
+    ): void {
+        InvalidDataMaker::addTranslations(self::EASY_UTILS_TRANSLATIONS);
 
-        self::assertSame(\array_keys($expectedCases), \array_keys($result));
-
-        foreach ($expectedCases as $caseName => [$expectedValue, $expectedMessage]) {
-            self::assertSame(
-                [
-                    'data' => [
-                        'someProperty' => $expectedValue,
-                    ],
-                    'propertyPath' => 'someProperty',
-                    'validationErrorMessage' => $expectedMessage,
-                ],
-                $result[$caseName]
-            );
-            self::assertConstraintRejects($constraint, $expectedValue, $expectedMessage);
-        }
+        self::assertInvalidDataMatchesConstraint($method, $arguments, $constraint, $expectedCases);
     }
 
     public function testYieldArrayCollectionWithFewerItems(): void
@@ -480,6 +500,18 @@ final class InvalidDataMakerTest extends TestCase
         self::assertConstraintRejects(new Count(max: 1), ['some-item', 'some-item'], $expectedMessage);
     }
 
+    public function testYieldArrayWithMoreItemsReturnsNullItemsByDefault(): void
+    {
+        $sut = InvalidDataMaker::make('someProperty');
+
+        $result = \iterator_to_array($sut->yieldArrayWithMoreItems(1));
+
+        self::assertSame(
+            ['someProperty' => [null, null]],
+            $result['someProperty has too many elements in the array']['data']
+        );
+    }
+
     public function testYieldDateTimeLessThanOrEqualRelatedProperty(): void
     {
         CarbonImmutable::setTestNow('2035-01-02 03:04:05');
@@ -527,6 +559,10 @@ final class InvalidDataMakerTest extends TestCase
             \array_map(static fn(array $case): array => $case['data'], $result)
         );
         self::assertSame(['someProperty', 'someProperty'], \array_column($result, 'propertyPath'));
+
+        foreach ($result as $case) {
+            self::assertStringStartsWith('This value should be greater than ', $case['validationErrorMessage']);
+        }
     }
 
     public function testYieldDateTimeLessThanRelatedProperty(): void
@@ -590,6 +626,8 @@ final class InvalidDataMakerTest extends TestCase
             . '/Resources/translations/validators.en.xlf',
             'en'
         );
+        $translator->addLoader('yaml', new YamlFileLoader());
+        $translator->addResource('yaml', self::EASY_UTILS_TRANSLATIONS, 'en');
 
         $violations = Validation::createValidatorBuilder()
             ->setTranslator($translator)
@@ -598,5 +636,32 @@ final class InvalidDataMakerTest extends TestCase
 
         self::assertCount(1, $violations);
         self::assertSame($expectedMessage, $violations->get(0)->getMessage());
+    }
+
+    private static function assertInvalidDataMatchesConstraint(
+        string $method,
+        array $arguments,
+        Constraint $constraint,
+        array $expectedCases,
+    ): void {
+        $sut = InvalidDataMaker::make('someProperty');
+
+        $result = \iterator_to_array($sut->{$method}(...$arguments));
+
+        self::assertSame(\array_keys($expectedCases), \array_keys($result));
+
+        foreach ($expectedCases as $caseName => [$expectedValue, $expectedMessage]) {
+            self::assertSame(
+                [
+                    'data' => [
+                        'someProperty' => $expectedValue,
+                    ],
+                    'propertyPath' => 'someProperty',
+                    'validationErrorMessage' => $expectedMessage,
+                ],
+                $result[$caseName]
+            );
+            self::assertConstraintRejects($constraint, $expectedValue, $expectedMessage);
+        }
     }
 }

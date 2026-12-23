@@ -63,6 +63,21 @@ final class QueuedEmailAssertionTraitTest extends TestCase
         ];
     }
 
+    public function testItExpectsNoAttachmentsByDefault(): void
+    {
+        $expectedEmail = new Email()
+            ->to('recipient@example.com')
+            ->subject('Some subject');
+        self::$mailerEvents = [
+            self::createMessageEvent(self::createEmail()),
+            self::createMessageEvent($expectedEmail),
+        ];
+
+        $email = self::assertQueuedEmail('recipient@example.com', 'Some subject');
+
+        self::assertSame($expectedEmail, $email);
+    }
+
     #[DataProvider('provideNoMatchData')]
     public function testItFailsWhenNoEmailMatches(
         string $recipient,
@@ -97,11 +112,18 @@ final class QueuedEmailAssertionTraitTest extends TestCase
         ];
 
         $this->expectException(ExpectationFailedException::class);
+        $this->expectExceptionMessage(
+            'Expected one queued email to "recipient@example.com" with subject "Some subject",'
+            . ' from "sender@example.com", 1 attachment(s) and a body containing [Hello, world]'
+            . "\nFailed asserting that actual size 2 matches expected size 1."
+        );
 
         self::assertQueuedEmail(
             recipient: 'recipient@example.com',
             subject: 'Some subject',
-            attachmentCount: 1
+            from: 'sender@example.com',
+            attachmentCount: 1,
+            bodyContains: ['Hello', 'world']
         );
     }
 

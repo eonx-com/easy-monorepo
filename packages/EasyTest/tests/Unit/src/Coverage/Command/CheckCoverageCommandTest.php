@@ -5,6 +5,9 @@ namespace EonX\EasyTest\Tests\Unit\Coverage\Command;
 
 use EonX\EasyTest\Coverage\Exception\UnableToLoadCoverageException;
 use EonX\EasyTest\Coverage\Exception\UnableToResolveCoverageException;
+use EonX\EasyTest\Coverage\Loader\FilesystemCoverageLoader;
+use EonX\EasyTest\Coverage\Resolver\CloverCoverageResolver;
+use EonX\EasyTest\Coverage\Resolver\TextCoverageResolver;
 use EonX\EasyTest\Tests\Unit\AbstractUnitTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -76,6 +79,7 @@ TEXT,
                 '--coverage' => 100,
             ],
             UnableToLoadCoverageException::class,
+            \sprintf('[%s] Given path "invalid-file.txt" not found', FilesystemCoverageLoader::class),
         ];
 
         yield 'Txt file but no coverage' => [
@@ -84,6 +88,7 @@ TEXT,
                 '--coverage' => 100,
             ],
             UnableToResolveCoverageException::class,
+            \sprintf('[%s] Given output does not contain "lines:"', TextCoverageResolver::class),
         ];
 
         yield 'Txt file and Lines but no coverage' => [
@@ -92,6 +97,7 @@ TEXT,
                 '--coverage' => 100,
             ],
             UnableToResolveCoverageException::class,
+            \sprintf('[%s] Could not match any coverage number in output', TextCoverageResolver::class),
         ];
 
         yield 'Clover file but wrong format' => [
@@ -100,6 +106,7 @@ TEXT,
                 '--coverage' => 100,
             ],
             UnableToResolveCoverageException::class,
+            \sprintf('[%s] Given output could not be parsed', CloverCoverageResolver::class),
         ];
     }
 
@@ -120,9 +127,10 @@ TEXT,
      * @throws \Exception
      */
     #[DataProvider('providerCheckCoverageExceptions')]
-    public function testCheckCoverageExceptions(array $inputs, string $expectedException): void
+    public function testCheckCoverageExceptions(array $inputs, string $expectedException, string $expectedMessage): void
     {
         $this->expectException($expectedException);
+        $this->expectExceptionMessage($expectedMessage);
 
         $this->executeCommand('easy-test:check-coverage', $inputs);
     }

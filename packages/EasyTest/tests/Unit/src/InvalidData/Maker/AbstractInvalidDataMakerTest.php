@@ -178,10 +178,11 @@ final class AbstractInvalidDataMakerTest extends TestCase
             ...\array_values([...$sut->yieldTranslatedMessage('some_key', ['{{ name }}' => 'some-name'])]),
             ...\array_values([...$sut->yieldTranslatedMessage('some_plural_key', plural: 1)]),
             ...\array_values([...$sut->yieldTranslatedMessage('some_plural_key', plural: 3)]),
+            ...\array_values([...$sut->yieldBlankString()]),
         ];
 
         self::assertSame(
-            ['Some message for some-name', 'One item', '3 items'],
+            ['Some message for some-name', 'One item', '3 items', 'This value should not be blank.'],
             \array_column($result, 'validationErrorMessage')
         );
     }

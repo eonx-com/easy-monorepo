@@ -9,6 +9,7 @@ use EonX\EasyTest\Tests\Unit\AbstractApplicationTestCase;
 use Monolog\Level;
 use PHPUnit\Framework\AssertionFailedError;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Psr\Log\LoggerInterface;
 
 final class MonologTraitTest extends AbstractApplicationTestCase
@@ -61,6 +62,18 @@ final class MonologTraitTest extends AbstractApplicationTestCase
         ));
 
         self::assertLoggerHas($level, $message, $context);
+    }
+
+    #[TestWith(['assertLoggerHasInfo', 'info'])]
+    #[TestWith(['assertLoggerHasWarning', 'warning'])]
+    public function testAssertLoggerHasLevelFailsForAnotherContext(string $assertion, string $level): void
+    {
+        self::getService(LoggerInterface::class)->log($level, 'some-message', ['foo' => 'bar']);
+
+        $this->expectException(AssertionFailedError::class);
+        $this->expectExceptionMessage('Log message not found.');
+
+        self::{$assertion}('some-message', ['foo' => 'baz']);
     }
 
     public function testAssertLoggerHasRecordMatchesRegularExpressionFails(): void

@@ -64,6 +64,8 @@ final class KernelMessengerAssertionsTraitTest extends KernelTestCase
 
         self::assertSame([], $deprecations);
         self::assertCountOfMessagesSentToAsyncTransport(3);
+        self::assertCountOfMessagesSentToAsyncTransport(1, DummyMessage::class);
+        self::assertCountOfMessagesSentToFailedTransport(0, DummyMessage::class);
         self::assertCountOfMessagesSentToFailedTransport(1, FailingDummyMessage::class);
     }
 

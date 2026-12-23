@@ -34,7 +34,10 @@ final class EasyTestExtensionTest extends TestCase
         $output = self::runTestCase(AbstractErrorHandlerTestCase::class);
 
         self::assertSame(1, \substr_count($output, 'Error handler reported the following exceptions:'));
-        self::assertStringContainsString("  code: 42\n  message: some-message\n", $output);
+        self::assertStringContainsString(
+            "/AbstractErrorHandlerTestCase.php:17\n  code: 42\n  message: some-message\n",
+            $output
+        );
         self::assertStringContainsString(
             "  comparison failure: \n    diff: \n--- Expected\n+++ Actual\n",
             $output
