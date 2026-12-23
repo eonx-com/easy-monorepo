@@ -8,12 +8,12 @@ use EonX\EasyEncryption\Common\Exception\CouldNotProvideEncryptionKeyException;
 use EonX\EasyEncryption\Common\Factory\DefaultEncryptionKeyFactory;
 use EonX\EasyEncryption\Common\Provider\DefaultEncryptionKeyProvider;
 use EonX\EasyEncryption\Tests\Stub\Resolver\EncryptionKeyResolverStub;
-use EonX\EasyEncryption\Tests\Unit\AbstractSymfonyTestCase;
+use EonX\EasyEncryption\Tests\Unit\AbstractUnitTestCase;
 use EonX\EasyTest\Common\Trait\PrivatePropertyAccessTrait;
 use ParagonIE\Halite\Symmetric\EncryptionKey;
 use ParagonIE\HiddenString\HiddenString;
 
-final class DefaultEncryptionKeyProviderTest extends AbstractSymfonyTestCase
+final class DefaultEncryptionKeyProviderTest extends AbstractUnitTestCase
 {
     use PrivatePropertyAccessTrait;
 

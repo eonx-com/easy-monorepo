@@ -1,0 +1,13 @@
+<?php
+declare(strict_types=1);
+
+namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+use EonX\EasyEncryption\Encryptable\Serializer\EncryptableAwareMessengerSerializer;
+
+return static function (ContainerConfigurator $containerConfigurator): void {
+    $services = $containerConfigurator->services();
+
+    $services->alias('test.messenger_serializer', EncryptableAwareMessengerSerializer::class)
+        ->public();
+};

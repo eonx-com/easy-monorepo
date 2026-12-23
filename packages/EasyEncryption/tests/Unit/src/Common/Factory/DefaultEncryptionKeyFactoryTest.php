@@ -6,13 +6,13 @@ namespace EonX\EasyEncryption\Tests\Unit\Common\Factory;
 use EonX\EasyEncryption\Common\Enum\EncryptionKeyOption;
 use EonX\EasyEncryption\Common\Exception\CouldNotCreateEncryptionKeyException;
 use EonX\EasyEncryption\Common\Factory\DefaultEncryptionKeyFactory;
-use EonX\EasyEncryption\Tests\Unit\AbstractSymfonyTestCase;
+use EonX\EasyEncryption\Tests\Unit\AbstractUnitTestCase;
 use ParagonIE\Halite\Asymmetric\EncryptionSecretKey;
 use ParagonIE\Halite\EncryptionKeyPair;
 use ParagonIE\Halite\Symmetric\EncryptionKey;
 use ParagonIE\HiddenString\HiddenString;
 
-final class DefaultEncryptionKeyFactoryTest extends AbstractSymfonyTestCase
+final class DefaultEncryptionKeyFactoryTest extends AbstractUnitTestCase
 {
     public function testItSucceedsFromArrayWithKeyAndSalt(): void
     {
@@ -85,6 +85,18 @@ final class DefaultEncryptionKeyFactoryTest extends AbstractSymfonyTestCase
         $this->expectExceptionMessage('Could not create encryption key: Could not identify key type from given array');
 
         $sut->create(['key' => $key]);
+    }
+
+    public function testItThrowsExceptionForNotSupportedKeyType(): void
+    {
+        $sut = new DefaultEncryptionKeyFactory();
+
+        $this->expectException(CouldNotCreateEncryptionKeyException::class);
+        $this->expectExceptionMessage(
+            'Could not create encryption key: Invalid key type "null" given, supports only "array, string"'
+        );
+
+        $sut->create(null);
     }
 
     public function testItThrowsExceptionForStringIfKeyIsNotSupported(): void

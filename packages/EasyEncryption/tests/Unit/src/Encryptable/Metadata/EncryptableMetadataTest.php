@@ -17,6 +17,17 @@ use LogicException;
 
 final class EncryptableMetadataTest extends AbstractUnitTestCase
 {
+    public function testGetEncryptableFieldNamesSucceedsWithEntityInstance(): void
+    {
+        $metadata = new EncryptableMetadata();
+        $entity = new EncryptableProxyEntityStub();
+
+        $result = $metadata->getEncryptableFieldNames($entity);
+
+        self::assertSame(['email' => 'email'], $result);
+        self::assertSame($result, $metadata->getEncryptableFieldNames($entity));
+    }
+
     public function testGetEncryptableFieldNamesSucceedsWithPrivateFieldsOfParentClass(): void
     {
         $metadata = new EncryptableMetadata();

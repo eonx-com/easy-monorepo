@@ -6,6 +6,7 @@ namespace EonX\EasyEncryption\Tests\Unit\Encryptable\Encryptor;
 use EonX\EasyEncryption\Common\Encryptor\EncryptorInterface;
 use EonX\EasyEncryption\Encryptable\Encryptor\StringEncryptor;
 use EonX\EasyEncryption\Tests\Unit\AbstractSymfonyTestCase;
+use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 final class StringEncryptorTest extends AbstractSymfonyTestCase
@@ -76,9 +77,7 @@ final class StringEncryptorTest extends AbstractSymfonyTestCase
     #[DataProvider('provideLongText')]
     public function testItSucceedsWithLongText(string $text, int $maxChunkSize, int $expectedChunksCount): void
     {
-        $container = $this->getKernel()
-            ->getContainer();
-        $encryptor = $container->get(EncryptorInterface::class);
+        $encryptor = self::getService(EncryptorInterface::class);
         $sut = new StringEncryptor($encryptor, 'app', $maxChunkSize);
 
         $encryptedText = $sut->encrypt($text);
@@ -93,9 +92,7 @@ final class StringEncryptorTest extends AbstractSymfonyTestCase
     #[DataProvider('provideMultibyteText')]
     public function testItSucceedsWithMultibyteCharacterCutBetweenChunks(string $text, int $maxChunkSize): void
     {
-        $container = $this->getKernel()
-            ->getContainer();
-        $encryptor = $container->get(EncryptorInterface::class);
+        $encryptor = self::getService(EncryptorInterface::class);
         $sut = new StringEncryptor($encryptor, 'app', $maxChunkSize);
 
         $decryptedText = $sut->decrypt($sut->encrypt($text)->value);
@@ -106,9 +103,7 @@ final class StringEncryptorTest extends AbstractSymfonyTestCase
     #[DataProvider('provideShortText')]
     public function testItSucceedsWithShortText(string $text, int $maxChunkSize): void
     {
-        $container = $this->getKernel()
-            ->getContainer();
-        $encryptor = $container->get(EncryptorInterface::class);
+        $encryptor = self::getService(EncryptorInterface::class);
         $sut = new StringEncryptor($encryptor, 'app', $maxChunkSize);
 
         $encryptedText = $sut->encrypt($text);
@@ -118,5 +113,15 @@ final class StringEncryptorTest extends AbstractSymfonyTestCase
         self::assertSame('app', $encryptedText->encryptionKeyName);
         self::assertFalse(\str_starts_with($encryptedText->value, 'chunked:'));
         self::assertFalse(\str_contains($encryptedText->value, ','));
+    }
+
+    public function testItThrowsWhenMaxChunkSizeIsLessThanOne(): void
+    {
+        $encryptor = self::getService(EncryptorInterface::class);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Max chunk size must be greater or equal to 1.');
+
+        new StringEncryptor($encryptor, 'app', 0);
     }
 }
