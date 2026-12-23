@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace EonX\EasySchedule\Tests\Unit\Entry;
 
+use Carbon\Carbon;
 use DateTimeZone;
 use EonX\EasySchedule\Entry\ScheduleEntry;
 use EonX\EasySchedule\Tests\Unit\AbstractUnitTestCase;
@@ -21,6 +22,26 @@ final class ScheduleEntryTest extends AbstractUnitTestCase
         ]);
     }
 
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+
+        parent::tearDown();
+    }
+
+    /**
+     * @see testBetween
+     */
+    public static function provideBetweenData(): iterable
+    {
+        yield 'inside' => ['22:00', '23:30', true];
+        yield 'equal to start' => ['23:00', '23:30', true];
+        yield 'equal to end' => ['22:00', '23:00', true];
+        yield 'before start' => ['23:01', '23:30', false];
+        yield 'after end' => ['22:00', '22:59', false];
+        yield 'inside in UTC only' => ['11:30', '12:30', false];
+    }
+
     /**
      * @see testFiltersPass
      */
@@ -30,6 +51,14 @@ final class ScheduleEntryTest extends AbstractUnitTestCase
 
         yield 'False because at least one reject true' => [[true], [true], false];
 
+        yield 'False because first of two filters false' => [[false, true], [], false];
+
+        yield 'False because second filter false' => [[true, false], [], false];
+
+        yield 'False because first of two rejects true' => [[], [true, false], false];
+
+        yield 'False because second reject true' => [[], [false, true], false];
+
         yield 'true because no filter false and no reject true' => [
             [true],
             [
@@ -37,6 +66,15 @@ final class ScheduleEntryTest extends AbstractUnitTestCase
             ],
             true,
         ];
+    }
+
+    /**
+     * @see testIsDueUsesTimezone
+     */
+    public static function provideIsDueData(): iterable
+    {
+        yield 'due in entry timezone' => ['23:00', true];
+        yield 'due in UTC only' => ['12:00', false];
     }
 
     /**
@@ -71,12 +109,44 @@ final class ScheduleEntryTest extends AbstractUnitTestCase
         yield ['*/15 * * * *', 'everyFifteenMinutes'];
         yield ['*/10 * * * *', 'everyTenMinutes'];
         yield ['0,30 * * * *', 'everyThirtyMinutes'];
+        yield ['5 4 * * 1', 'cron', ['5 4 * * 1']];
+        yield ['* * * * 1,3', 'days', [[1, 3]]];
+        yield ['0 0 1 * *', 'monthlyOn'];
+        yield ['0 1,13 * * *', 'twiceDaily'];
+        yield ['0 0 5,20 * *', 'twiceMonthly', [5, 20]];
+        yield ['0 0 1,16 * *', 'twiceMonthly'];
+        yield ['0 0 * * 3', 'weeklyOn', [3]];
+    }
+
+    /**
+     * @see testUnlessBetween
+     */
+    public static function provideUnlessBetweenData(): iterable
+    {
+        yield 'inside' => ['22:00', '23:30', false];
+        yield 'equal to start' => ['23:00', '23:30', false];
+        yield 'equal to end' => ['22:00', '23:00', false];
+        yield 'before start' => ['23:01', '23:30', true];
+        yield 'after end' => ['22:00', '22:59', true];
+        yield 'inside in UTC only' => ['11:30', '12:30', true];
     }
 
     public function testAllowsOverlapping(): void
     {
         self::assertFalse($this->entry->allowsOverlapping());
-        self::assertTrue($this->entry->setAllowOverlapping(true)->allowsOverlapping());
+        self::assertTrue($this->entry->setAllowOverlapping()->allowsOverlapping());
+        self::assertFalse($this->entry->setAllowOverlapping(false)->allowsOverlapping());
+    }
+
+    #[DataProvider('provideBetweenData')]
+    public function testBetween(string $startTime, string $endTime, bool $expected): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-01-05 12:00:00', 'UTC'));
+        $entry = new ScheduleEntry('command:foo')
+            ->between($startTime, $endTime)
+            ->setTimezone('Australia/Melbourne');
+
+        self::assertSame($expected, $entry->filtersPass());
     }
 
     #[DataProvider('provideFiltersPassData')]
@@ -108,6 +178,17 @@ final class ScheduleEntryTest extends AbstractUnitTestCase
         self::assertSame($resource, $this->entry->getLockResource());
     }
 
+    #[DataProvider('provideIsDueData')]
+    public function testIsDueUsesTimezone(string $time, bool $expected): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-01-05 12:00:00', 'UTC'));
+        $entry = new ScheduleEntry('command:foo')
+            ->at($time)
+            ->setTimezone('Australia/Melbourne');
+
+        self::assertSame($expected, $entry->isDue());
+    }
+
     public function testMaxLockTime(): void
     {
         self::assertSame(60.0, $this->entry->getMaxLockTime());
@@ -136,6 +217,17 @@ final class ScheduleEntryTest extends AbstractUnitTestCase
 
         self::assertSame('UTC', $this->entry->setTimezone('utc')->getTimezone());
         self::assertSame('Australia/Melbourne', $this->entry->setTimezone($timezone)->getTimezone());
+    }
+
+    #[DataProvider('provideUnlessBetweenData')]
+    public function testUnlessBetween(string $startTime, string $endTime, bool $expected): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-01-05 12:00:00', 'UTC'));
+        $entry = new ScheduleEntry('command:foo')
+            ->unlessBetween($startTime, $endTime)
+            ->setTimezone('Australia/Melbourne');
+
+        self::assertSame($expected, $entry->filtersPass());
     }
 
     public function testWeekdaysDaily(): void
