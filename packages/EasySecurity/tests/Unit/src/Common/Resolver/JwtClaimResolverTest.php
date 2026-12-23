@@ -15,4 +15,13 @@ final class JwtClaimResolverTest extends AbstractUnitTestCase
 
         self::assertSame('default', $jwtClaimFetcher->getClaim(new Jwt([], 'original'), 'claim', 'default'));
     }
+
+    public function testGetArrayClaimReturnsDefault(): void
+    {
+        $jwtClaimResolver = new JwtClaimResolver();
+
+        $claim = $jwtClaimResolver->getArrayClaim(new Jwt([], 'some-jwt'), 'some-claim', ['some-default']);
+
+        self::assertSame(['some-default'], $claim);
+    }
 }

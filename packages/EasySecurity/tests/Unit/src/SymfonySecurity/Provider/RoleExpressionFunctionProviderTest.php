@@ -5,6 +5,8 @@ namespace EonX\EasySecurity\Tests\Unit\SymfonySecurity\Provider;
 
 use EonX\EasySecurity\SymfonySecurity\Exception\RoleConstantNotFoundException;
 use EonX\EasySecurity\SymfonySecurity\Provider\RoleExpressionFunctionProvider;
+use EonX\EasySecurity\Tests\Fixture\App\Enum\AnotherRole;
+use EonX\EasySecurity\Tests\Fixture\App\Enum\SomeRole;
 use EonX\EasySecurity\Tests\Unit\AbstractUnitTestCase;
 use PHPUnit\Framework\Attributes\RequiresMethod;
 use Symfony\Component\ExpressionLanguage\CompiledExpressionLanguage;
@@ -79,6 +81,22 @@ final class RoleExpressionFunctionProviderTest extends AbstractUnitTestCase
 
         $function = new RoleExpressionFunctionProvider([RoleEnum::class])->getFunctions()[0];
         $function->getEvaluator()([], 'RoleInvalid');
+    }
+
+    public function testRoleExpressionFunctionReturnsEachRole(): void
+    {
+        $evaluator = new RoleExpressionFunctionProvider([SomeRole::class, AnotherRole::class])
+            ->getFunctions()[0]
+            ->getEvaluator();
+
+        $results = [
+            $evaluator([], 'Manager'),
+            $evaluator([], 'Viewer'),
+            $evaluator([], 'Manager'),
+            $evaluator([], 'Viewer'),
+        ];
+
+        self::assertSame(['some:manager', 'some:viewer', 'some:manager', 'some:viewer'], $results);
     }
 }
 

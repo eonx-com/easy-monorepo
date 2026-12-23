@@ -97,6 +97,42 @@ final class SecurityContextTest extends AbstractUnitTestCase
         ];
     }
 
+    public function testAddPermissionsKeepsEarlierPermissions(): void
+    {
+        $context = new SecurityContext();
+        $context->addPermissions(['some-permission', 'another-permission']);
+        $permissions = $context->getPermissions();
+
+        $context->addPermissions('third-permission');
+
+        self::assertSame(['some-permission', 'another-permission'], \array_keys($permissions));
+        self::assertSame(
+            ['some-permission', 'another-permission', 'third-permission'],
+            \array_keys($context->getPermissions())
+        );
+    }
+
+    public function testAddRolesKeepsEarlierRolesAndAddsPermissions(): void
+    {
+        $roles = [
+            new Role('some-role', ['some-role-permission']),
+            new Role('another-role', ['another-role-permission']),
+        ];
+        $context = new SecurityContext();
+        $context->setAuthorizationMatrix(new AuthorizationMatrixProvider($roles, []));
+        $context->addRoles('some-role');
+        $permissions = $context->getPermissions();
+
+        $context->addRoles('another-role');
+
+        self::assertSame(['some-role-permission'], \array_keys($permissions));
+        self::assertSame(['some-role', 'another-role'], \array_keys($context->getRoles()));
+        self::assertSame(
+            ['some-role-permission', 'another-role-permission'],
+            \array_keys($context->getPermissions())
+        );
+    }
+
     public function testContextGetProviderOrFail(): void
     {
         $this->expectException(NoProviderInContextException::class);
@@ -167,5 +203,58 @@ final class SecurityContextTest extends AbstractUnitTestCase
         $hasPermission
             ? self::assertInstanceOf(Permission::class, $context->getPermission($permission))
             : self::assertNull($context->getPermission($permission));
+    }
+
+    public function testSetPermissionsReplacesEarlierPermissions(): void
+    {
+        $context = new SecurityContext();
+        $context->addPermissions('some-added-permission');
+        $context->setPermissions('some-old-permission');
+
+        $context->setPermissions(['some-permission', 'another-permission']);
+
+        self::assertSame(['some-permission', 'another-permission'], \array_keys($context->getPermissions()));
+    }
+
+    public function testSetPermissionsWithEmptyArrayRemovesAllPermissions(): void
+    {
+        $context = new SecurityContext();
+        $context->addPermissions('some-permission');
+        $context->setPermissions('some-old-permission');
+
+        $context->setPermissions([]);
+
+        self::assertSame([], $context->getPermissions());
+    }
+
+    public function testSetPermissionsWithNullRemovesOverride(): void
+    {
+        $context = new SecurityContext();
+        $context->addPermissions('some-permission');
+        $context->setPermissions('some-override-permission');
+        $overriddenPermissions = $context->getPermissions();
+
+        $context->setPermissions(null);
+
+        self::assertSame(['some-override-permission'], \array_keys($overriddenPermissions));
+        self::assertSame(['some-permission'], \array_keys($context->getPermissions()));
+    }
+
+    public function testSetRolesRemovesEarlierRolesAndTheirPermissions(): void
+    {
+        $roles = [
+            new Role('some-role', ['some-role-permission']),
+            new Role('another-role', ['another-role-permission']),
+        ];
+        $context = new SecurityContext();
+        $context->setAuthorizationMatrix(new AuthorizationMatrixProvider($roles, []));
+        $context->setRoles('some-role');
+        $permissions = $context->getPermissions();
+
+        $context->setRoles('another-role');
+
+        self::assertSame(['some-role-permission'], \array_keys($permissions));
+        self::assertSame(['another-role'], \array_keys($context->getRoles()));
+        self::assertSame(['another-role-permission'], \array_keys($context->getPermissions()));
     }
 }

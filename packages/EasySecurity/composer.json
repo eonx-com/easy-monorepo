@@ -22,10 +22,20 @@
     "require-dev": {
         "eonx-com/easy-bugsnag": "^7.2",
         "eonx-com/easy-logging": "^7.2",
+        "eonx-com/easy-test": "^7.2",
+        "guzzlehttp/guzzle": "^7.0",
         "laravel/framework": "^13.0",
+        "monolog/monolog": "^3.9",
         "phpspec/prophecy-phpunit": "^2.0",
         "phpunit/phpunit": "^12.5|^13.0",
-        "symfony/monolog-bundle": "^3.11.1 || ^4.0"
+        "symfony/browser-kit": "^7.4 || ^8.0",
+        "symfony/filesystem": "^7.4 || ^8.0",
+        "symfony/monolog-bundle": "^3.11.1 || ^4.0",
+        "symfony/polyfill-php83": "^1.30",
+        "symfony/security-bundle": "^7.4 || ^8.0",
+        "symfony/translation": "^7.4 || ^8.0",
+        "symfony/twig-bundle": "^7.4 || ^8.0",
+        "symfony/validator": "^7.4 || ^8.0"
     },
     "autoload": {
         "psr-4": {
@@ -37,6 +47,9 @@
     "autoload-dev": {
         "psr-4": {
             "EonX\\EasySecurity\\Tests\\": "tests",
+            "EonX\\EasySecurity\\Tests\\Application\\": "tests/Application/src",
+            "EonX\\EasySecurity\\Tests\\Application\\Bundle\\": "tests/Application/bundle",
+            "EonX\\EasySecurity\\Tests\\Fixture\\App\\": "tests/Fixture/app/src",
             "EonX\\EasySecurity\\Tests\\Unit\\": "tests/Unit/src",
             "EonX\\EasySecurity\\Tests\\Unit\\Bundle\\": "tests/Unit/bundle",
             "EonX\\EasySecurity\\Tests\\Unit\\Laravel\\": "tests/Unit/laravel"
