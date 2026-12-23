@@ -9,6 +9,7 @@ use EonX\EasyPipeline\Pipeline\IlluminatePipeline;
 use EonX\EasyPipeline\Tests\Stub\Input\InputStub;
 use EonX\EasyPipeline\Tests\Stub\Middleware\ChangeNameMiddlewareStub;
 use EonX\EasyPipeline\Tests\Stub\Middleware\LoggerAwareChangeNameMiddlewareStub;
+use EonX\EasyPipeline\Tests\Stub\Middleware\LogInputMiddlewareStub;
 use EonX\EasyPipeline\Tests\Unit\AbstractLaravelTestCase;
 use Illuminate\Pipeline\Pipeline;
 
@@ -73,6 +74,43 @@ final class IlluminatePipelineTest extends AbstractLaravelTestCase
         $pipeline->process($input);
 
         $this->assertNameAndLogs($input->getName(), $pipeline->getLogs());
+    }
+
+    public function testProcessLogsToOwnPipelineWithSharedMiddleware(): void
+    {
+        $middleware = new LogInputMiddlewareStub();
+        $pipeline1 = new IlluminatePipeline(new Pipeline(), [$middleware]);
+        $pipeline2 = new IlluminatePipeline(new Pipeline(), [$middleware]);
+
+        $pipeline1->process('some-input-1');
+        $pipeline2->process('some-input-2');
+
+        self::assertSame([LogInputMiddlewareStub::class => ['some-input-1']], $pipeline1->getLogs());
+        self::assertSame([LogInputMiddlewareStub::class => ['some-input-2']], $pipeline2->getLogs());
+    }
+
+    public function testProcessLogsUnderConcreteClassOfInheritedMiddleware(): void
+    {
+        $pipeline = new IlluminatePipeline(new Pipeline(), [new LogInputMiddlewareStub()]);
+
+        $pipeline->process('some-input');
+
+        self::assertSame([LogInputMiddlewareStub::class], \array_keys($pipeline->getLogs()));
+    }
+
+    public function testProcessReturnsOutputAndLogsOfEachInput(): void
+    {
+        $pipeline = new IlluminatePipeline(new Pipeline(), [new LogInputMiddlewareStub()]);
+
+        $output1 = $pipeline->process(['some-key-1' => 'some-value-1']);
+        $logs1 = $pipeline->getLogs();
+        $output2 = $pipeline->process(['some-key-2' => 'some-value-2']);
+        $logs2 = $pipeline->getLogs();
+
+        self::assertSame(['some-key-1' => 'some-value-1'], $output1);
+        self::assertSame([LogInputMiddlewareStub::class => [['some-key-1' => 'some-value-1']]], $logs1);
+        self::assertSame(['some-key-2' => 'some-value-2'], $output2);
+        self::assertSame([LogInputMiddlewareStub::class => [['some-key-2' => 'some-value-2']]], $logs2);
     }
 
     /**

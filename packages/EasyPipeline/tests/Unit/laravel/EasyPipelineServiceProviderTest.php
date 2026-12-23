@@ -134,9 +134,6 @@ final class EasyPipelineServiceProviderTest extends AbstractLaravelTestCase
         new EasyPipelineServiceProvider($app)
             ->register();
 
-        self::assertInstanceOf(
-            MiddlewareProviderStub::class,
-            $app->get(EasyPipelineServiceProvider::PIPELINES_PREFIX . 'pipeline-1')
-        );
+        self::assertInstanceOf(MiddlewareProviderStub::class, $app->get('pipeline.pipeline-1'));
     }
 }
