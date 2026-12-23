@@ -3,6 +3,9 @@ declare(strict_types=1);
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
+use EonX\EasyAsync\Messenger\Decoder\MessageBodyDecoderInterface;
+use EonX\EasyTest\Monolog\Processor\LogCollectorProcessor;
+
 return static function (ContainerConfigurator $containerConfigurator): void {
     $services = $containerConfigurator->services();
 
@@ -18,5 +21,11 @@ return static function (ContainerConfigurator $containerConfigurator): void {
             '../src/**/Config',
             '../src/**/DataTransferObject',
             '../src/**/Entity',
+            '../src/**/Message',
         ]);
+
+    $services->set(LogCollectorProcessor::class);
+
+    $services->alias('test.message_body_decoder', MessageBodyDecoderInterface::class)
+        ->public();
 };

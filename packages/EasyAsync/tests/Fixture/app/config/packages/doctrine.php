@@ -13,6 +13,19 @@ return App::config([
                 ],
             ],
         ],
-        'orm' => [],
+        'orm' => [
+            'entity_managers' => [
+                'default' => [
+                    'mappings' => [
+                        'App' => [
+                            'dir' => '%kernel.project_dir%/src/Entity',
+                            'is_bundle' => false,
+                            'prefix' => 'EonX\EasyAsync\Tests\Fixture\App\Entity',
+                            'type' => 'attribute',
+                        ],
+                    ],
+                ],
+            ],
+        ],
     ],
 ]);

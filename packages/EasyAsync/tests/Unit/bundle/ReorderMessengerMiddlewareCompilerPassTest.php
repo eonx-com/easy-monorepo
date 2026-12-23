@@ -63,6 +63,46 @@ final class ReorderMessengerMiddlewareCompilerPassTest extends AbstractUnitTestC
         );
     }
 
+    public function testProcessChangesEachBusAfterBusWithoutMiddlewareIterator(): void
+    {
+        $container = $this->createContainerBuilder();
+        $container->setDefinition(DoctrineManagersClearMiddleware::class, new Definition());
+        $busDefinition = new Definition();
+        $busDefinition->addTag('messenger.bus');
+        $busDefinition->setArgument(0, []);
+        $container->setDefinition('messenger.bus.without_iterator', $busDefinition);
+        $container->setDefinition('messenger.bus.first', $this->createBusDefinition([new Reference('middleware.one')]));
+        $container->setDefinition(
+            'messenger.bus.second',
+            $this->createBusDefinition([new Reference('middleware.two')])
+        );
+
+        $this->process($container);
+
+        self::assertSame(
+            [DoctrineManagersClearMiddleware::class, 'middleware.one'],
+            $this->middlewareIds($container, 'messenger.bus.first')
+        );
+        self::assertSame(
+            [DoctrineManagersClearMiddleware::class, 'middleware.two'],
+            $this->middlewareIds($container, 'messenger.bus.second')
+        );
+    }
+
+    public function testProcessDoesNotChangeBusWithoutMiddlewareIterator(): void
+    {
+        $container = $this->createContainerBuilder();
+        $container->setDefinition(DoctrineManagersClearMiddleware::class, new Definition());
+        $busDefinition = new Definition();
+        $busDefinition->addTag('messenger.bus');
+        $busDefinition->setArgument(0, ['some-middleware']);
+        $container->setDefinition('messenger.bus.default', $busDefinition);
+
+        $this->process($container);
+
+        self::assertSame(['some-middleware'], $busDefinition->getArgument(0));
+    }
+
     public function testProcessRemovesExistingEasyAsyncMiddlewareDuplicates(): void
     {
         $container = $this->createContainerBuilder();
@@ -108,10 +148,10 @@ final class ReorderMessengerMiddlewareCompilerPassTest extends AbstractUnitTestC
         return $container;
     }
 
-    private function middlewareIds(ContainerBuilder $container): array
+    private function middlewareIds(ContainerBuilder $container, ?string $busId = null): array
     {
         $middleware = $container
-            ->getDefinition('messenger.bus.default')
+            ->getDefinition($busId ?? 'messenger.bus.default')
             ->getArgument(0);
         self::assertInstanceOf(IteratorArgument::class, $middleware);
 

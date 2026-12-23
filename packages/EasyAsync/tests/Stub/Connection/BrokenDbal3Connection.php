@@ -8,12 +8,17 @@ use Doctrine\DBAL\Driver\Result;
 use Doctrine\DBAL\Driver\Statement;
 use Doctrine\DBAL\ParameterType;
 use RuntimeException;
+use Throwable;
 
 /**
  * @deprecated Remove when Doctrine DBAL 3 support is dropped.
  */
-final class BrokenDbal3Connection implements Connection
+final readonly class BrokenDbal3Connection implements Connection
 {
+    public function __construct(
+        private Throwable $throwable,
+    ) {}
+
     public function beginTransaction()
     {
         throw new RuntimeException('Dummy');
@@ -51,7 +56,7 @@ final class BrokenDbal3Connection implements Connection
 
     public function query(string $sql): Result
     {
-        throw new RuntimeException('Dummy');
+        throw $this->throwable;
     }
 
     public function quote($value, $type = ParameterType::STRING)
