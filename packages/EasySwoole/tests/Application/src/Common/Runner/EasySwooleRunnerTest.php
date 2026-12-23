@@ -109,7 +109,7 @@ final class EasySwooleRunnerTest extends AbstractApplicationTestCase
         yield 'no fswatch' => [
             'dirs' => [self::FIXTURE_DIR],
             'extensions' => ['.php'],
-            'path' => '/usr/bin:/bin',
+            'path' => self::FIXTURE_DIR . '/bin_without_fswatch',
             'expectedOutput' => 'fswatch not found, hot reload disabled',
         ];
     }

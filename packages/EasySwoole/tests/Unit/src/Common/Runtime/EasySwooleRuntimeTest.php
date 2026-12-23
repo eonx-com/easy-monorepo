@@ -10,6 +10,7 @@ use EonX\EasySwoole\Tests\Fixture\Runner\ScriptRunner;
 use EonX\EasySwoole\Tests\Stub\Kernel\FrameworkKernelStub;
 use EonX\EasySwoole\Tests\Stub\Kernel\KernelStub;
 use EonX\EasySwoole\Tests\Unit\AbstractUnitTestCase;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use Symfony\Component\Console\Application;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\Request;
@@ -135,6 +136,7 @@ final class EasySwooleRuntimeTest extends AbstractUnitTestCase
         self::assertStringNotContainsString(NotFoundHttpException::class, (string) $response->getContent());
     }
 
+    #[RequiresPhpExtension('openswoole')]
     public function testGetRunnerResolvesSettingsFromEnvVars(): void
     {
         $_ENV['SWOOLE_SETTING_MAX_REQUEST'] = '5';
