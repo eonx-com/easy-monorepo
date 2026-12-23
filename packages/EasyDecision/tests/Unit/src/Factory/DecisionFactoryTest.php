@@ -16,6 +16,14 @@ use EonX\EasyDecision\Tests\Unit\AbstractUnitTestCase;
 
 final class DecisionFactoryTest extends AbstractUnitTestCase
 {
+    public function testCreateAffirmativeDecisionSetsName(): void
+    {
+        $decision = new DecisionFactory(new ConfigMappingProvider([]))
+            ->createAffirmativeDecision('some-decision');
+
+        self::assertSame('some-decision', $decision->getName());
+    }
+
     public function testCreateDecisionSuccessfully(): void
     {
         $configurators = [

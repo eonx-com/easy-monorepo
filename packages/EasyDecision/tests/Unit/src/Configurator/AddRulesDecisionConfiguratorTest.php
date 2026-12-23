@@ -4,6 +4,8 @@ declare(strict_types=1);
 namespace EonX\EasyDecision\Tests\Unit\Configurator;
 
 use EonX\EasyDecision\Configurator\AddRulesDecisionConfigurator;
+use EonX\EasyDecision\Factory\DecisionFactory;
+use EonX\EasyDecision\Provider\ConfigMappingProvider;
 use EonX\EasyDecision\Tests\Stub\Decision\DecisionStub;
 use EonX\EasyDecision\Tests\Stub\Rule\RestrictedRuleStub;
 use EonX\EasyDecision\Tests\Stub\Rule\RuleStub;
@@ -61,6 +63,24 @@ final class AddRulesDecisionConfiguratorTest extends AbstractUnitTestCase
 
         self::assertArrayHasKey($expectedRule, $ruleOutputs);
         self::assertEquals($expectedOutput, $ruleOutputs[$expectedRule]);
+    }
+
+    public function testConfigureAddsRulesInOrderOfConfiguratorPriorities(): void
+    {
+        $decisionFactory = new DecisionFactory(new ConfigMappingProvider([]), [
+            new AddRulesDecisionConfigurator([new RuleStub('some-last-rule', true)], 10),
+            new AddRulesDecisionConfigurator([new RuleStub('some-first-rule', true)]),
+        ]);
+        $decision = $decisionFactory->createConsensusDecision();
+
+        $decision->make([]);
+
+        $ruleOutputs = $decision->getContext()
+            ->getRuleOutputs();
+        self::assertSame([
+            'some-first-rule' => true,
+            'some-last-rule' => true,
+        ], $ruleOutputs);
     }
 
     public function testFilterRules(): void

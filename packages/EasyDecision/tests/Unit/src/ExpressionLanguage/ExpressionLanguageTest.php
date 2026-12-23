@@ -9,12 +9,48 @@ use EonX\EasyDecision\ExpressionFunction\ExpressionFunction;
 use EonX\EasyDecision\ExpressionLanguage\ExpressionLanguage;
 use EonX\EasyDecision\ExpressionLanguage\ExpressionLanguageInterface;
 use EonX\EasyDecision\Tests\Unit\AbstractUnitTestCase;
+use EonX\EasyTest\Common\Trait\ExceptionTrait;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\ExpressionLanguage\ExpressionFunction as BaseExpressionFunction;
+use Symfony\Component\ExpressionLanguage\SyntaxError;
 
 final class ExpressionLanguageTest extends AbstractUnitTestCase
 {
+    use ExceptionTrait;
+
     private static string $expression = '(max(1,2,3,4,5,6) + min(6,5,4,3,2,1) + 3) / (2 - input)';
+
+    /**
+     * @see testExpressionLanguageLocked
+     */
+    public static function provideMethodsThatChangeExpressionLanguage(): iterable
+    {
+        yield 'addFunction' => [
+            'method' => 'addFunction',
+            'argument' => new ExpressionFunction('some-function', 'strtoupper'),
+        ];
+
+        yield 'addFunctions' => [
+            'method' => 'addFunctions',
+            'argument' => [new ExpressionFunction('some-function', 'strtoupper')],
+        ];
+
+        yield 'removeFunction' => [
+            'method' => 'removeFunction',
+            'argument' => 'max',
+        ];
+
+        yield 'removeFunctions' => [
+            'method' => 'removeFunctions',
+            'argument' => ['max'],
+        ];
+
+        yield 'setCache' => [
+            'method' => 'setCache',
+            'argument' => new ArrayAdapter(),
+        ];
+    }
 
     public function testAddRemoveFunctions(): void
     {
@@ -35,14 +71,33 @@ final class ExpressionLanguageTest extends AbstractUnitTestCase
         self::assertEquals('my-description', $functions[1]->getDescription());
     }
 
-    public function testExpressionLanguageLocked(): void
+    public function testEvaluateSavesParsedExpressionInCache(): void
     {
-        $this->expectException(ExpressionLanguageLockedException::class);
+        $cache = new ArrayAdapter();
+        $expressionLanguage = $this->getExpressionLanguage()
+            ->setCache($cache);
 
+        $expressionLanguage->evaluate('max(1, 2)');
+
+        $cacheKeys = \array_keys($cache->getValues());
+        self::assertCount(1, $cacheKeys);
+        self::assertTrue($cache->hasItem($cacheKeys[0]));
+    }
+
+    #[DataProvider('provideMethodsThatChangeExpressionLanguage')]
+    public function testExpressionLanguageLocked(string $method, mixed $argument): void
+    {
         $expressionLanguage = $this->getExpressionLanguage();
         $expressionLanguage->evaluate('max(1, 2)');
 
-        $expressionLanguage->setCache(new ArrayAdapter());
+        $this->expectException(ExpressionLanguageLockedException::class);
+        $this->expectExceptionMessage(\sprintf(
+            'Cannot call "%s::%s" when expression language locked',
+            ExpressionLanguage::class,
+            $method
+        ));
+
+        $expressionLanguage->{$method}($argument);
     }
 
     public function testGetFunctions(): void
@@ -55,12 +110,26 @@ final class ExpressionLanguageTest extends AbstractUnitTestCase
         self::assertEquals('max', $functions[1]->getName());
     }
 
+    public function testRemoveFunctions(): void
+    {
+        $expressionLanguage = $this->getExpressionLanguage()
+            ->removeFunctions(['min', 'max']);
+
+        self::assertSame([], $expressionLanguage->getFunctions());
+    }
+
     public function testValidateInvalidExpression(): void
     {
-        $this->expectException(InvalidExpressionException::class);
+        $expressionLanguage = $this->getExpressionLanguage();
 
-        $this->getExpressionLanguage()
-            ->validate(self::$expression, ['invalid']);
+        $this->safeCall(static fn(): bool => $expressionLanguage->validate('value + 1', ['some-name']));
+
+        $this->assertThrownException(
+            InvalidExpressionException::class,
+            0,
+            SyntaxError::class,
+            'Variable "value" is not valid around position 1 for expression `value + 1`.'
+        );
     }
 
     public function testValidateValidExpression(): void
