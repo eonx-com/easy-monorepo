@@ -3,106 +3,25 @@ declare(strict_types=1);
 
 namespace EonX\EasyRepository\Tests\Unit\Repository;
 
-use Closure;
-use Doctrine\ORM\QueryBuilder;
+use EonX\EasyRepository\Tests\Stub\Repository\DoctrineOrmItemRepositoryStub;
 use EonX\EasyRepository\Tests\Stub\Repository\DoctrineOrmRepositoryStub;
-use EonX\EasyRepository\Tests\Unit\AbstractUnitTestCase;
-use Mockery\MockInterface;
-use stdClass;
+use UnexpectedValueException;
 
-final class AbstractDoctrineOrmRepositoryTest extends AbstractUnitTestCase
+final class AbstractDoctrineOrmRepositoryTest extends AbstractDoctrineOrmRepositoryTestCase
 {
-    public function testAllReturnsExpectedArray(): void
+    public function testConstructorThrowsExceptionWhenEntityHasNoManager(): void
     {
-        $expected = [new stdClass(), new stdClass()];
+        /** @var \Doctrine\Persistence\ManagerRegistry $registry */
+        $registry = self::getContainer()->get('doctrine');
 
-        $registry = $this->mockRegistry(null, function (MockInterface $repo) use ($expected): void {
-            $repo->shouldReceive('findAll')
-                ->once()
-                ->withNoArgs()
-                ->andReturn($expected);
-        });
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage('No manager found for entity class "stdClass".');
 
-        self::assertEquals($expected, new DoctrineOrmRepositoryStub($registry)->all());
+        new DoctrineOrmRepositoryStub($registry);
     }
 
-    public function testCreateQueryBuilderReturnsOrmQueryBuilder(): void
+    protected static function getRepositoryClass(): string
     {
-        $registry = $this->mockRegistry(null, function (MockInterface $repo): void {
-            $queryBuilder = $this->mock(QueryBuilder::class);
-
-            $repo->shouldReceive('createQueryBuilder')
-                ->once()
-                ->withArgs(function (string $alias, $indexBy): bool {
-                    self::assertEquals('alias', $alias);
-                    self::assertNull($indexBy);
-
-                    return true;
-                })->andReturn($queryBuilder);
-        });
-
-        $createQueryBuilder = $this->getMethodAsPublic(DoctrineOrmRepositoryStub::class, 'createQueryBuilder');
-        $createQueryBuilder->invoke(new DoctrineOrmRepositoryStub($registry), 'alias');
-    }
-
-    public function testDeleteCallsRemoveOnObjectManager(): void
-    {
-        $tests = [new stdClass(), [new stdClass(), new stdClass()]];
-
-        foreach ($tests as $test) {
-            $registry = $this->mockRegistry($this->getManagerExpectations('remove', $test));
-
-            new DoctrineOrmRepositoryStub($registry)
-                ->delete($test);
-        }
-    }
-
-    public function testFindReturnsExpectedValues(): void
-    {
-        $expected = [
-            'found' => new stdClass(),
-            null,
-        ];
-
-        foreach ($expected as $identifier => $object) {
-            $registry = $this->mockRegistry(null, function (MockInterface $repo) use ($identifier, $object): void {
-                $repo->shouldReceive('find')
-                    ->once()
-                    ->with($identifier)
-                    ->andReturn($object);
-            });
-
-            self::assertEquals($object, new DoctrineOrmRepositoryStub($registry)->find($identifier));
-        }
-    }
-
-    public function testSaveCallsRemoveOnObjectManager(): void
-    {
-        $tests = [new stdClass(), [new stdClass(), new stdClass()]];
-
-        foreach ($tests as $test) {
-            $registry = $this->mockRegistry($this->getManagerExpectations('persist', $test));
-
-            new DoctrineOrmRepositoryStub($registry)
-                ->save($test);
-        }
-    }
-
-    private function getManagerExpectations(string $method, mixed $objects): Closure
-    {
-        return static function (MockInterface $manager) use ($method, $objects): void {
-            $times = \is_array($objects) ? \count($objects) : 1;
-
-            $manager->shouldReceive($method)
-                ->times($times)
-                ->withArgs(function ($object): bool {
-                    self::assertInstanceOf(stdClass::class, $object);
-
-                    return true;
-                });
-            $manager->shouldReceive('flush')
-                ->once()
-                ->withNoArgs();
-        };
+        return DoctrineOrmItemRepositoryStub::class;
     }
 }
