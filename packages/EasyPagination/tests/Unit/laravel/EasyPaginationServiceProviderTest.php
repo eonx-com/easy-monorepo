@@ -52,6 +52,11 @@ final class EasyPaginationServiceProviderTest extends AbstractLaravelTestCase
             'expectedRegistered' => false,
         ];
 
+        yield 'use_default_resolver null' => [
+            'config' => ['easy-pagination.use_default_resolver' => null],
+            'expectedRegistered' => true,
+        ];
+
         yield 'use_default_resolver unknown string is ignored' => [
             'config' => ['easy-pagination.use_default_resolver' => 'enabled'],
             'expectedRegistered' => true,
