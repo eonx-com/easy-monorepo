@@ -6,5 +6,6 @@ namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 return App::config([
     'framework' => [
         'test' => true,
+        'validation' => true,
     ],
 ]);

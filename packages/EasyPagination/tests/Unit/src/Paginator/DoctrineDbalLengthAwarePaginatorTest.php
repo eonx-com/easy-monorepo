@@ -14,8 +14,10 @@ use EonX\EasyPagination\Paginator\DoctrineDbalLengthAwarePaginator;
 use EonX\EasyPagination\Tests\Fixture\Autoloader\SqlitePlatformAutoloader;
 use EonX\EasyPagination\Tests\Stub\Driver\RowsEstimateDriverStub;
 use EonX\EasyPagination\Tests\Stub\Enum\Status;
+use EonX\EasyPagination\Tests\Stub\Enum\TitleLength;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
+use PHPUnit\Framework\Attributes\TestWith;
 use stdClass;
 use Symfony\Component\Uid\Uuid;
 
@@ -476,9 +478,11 @@ final class DoctrineDbalLengthAwarePaginatorTest extends AbstractDoctrineDbalPag
         $sut->setLargeDatasetPaginationPreciseResultsLimit($preciseResultsLimit);
         $driver->resetQueries();
 
-        $result = $sut->getTotalItems();
+        $firstResult = $sut->getTotalItems();
+        $secondResult = $sut->getTotalItems();
 
-        self::assertSame($expectedTotalItems, $result);
+        self::assertSame($expectedTotalItems, $firstResult);
+        self::assertSame($expectedTotalItems, $secondResult);
         self::assertSame($expectedQueries, $driver->getQueries());
     }
 
@@ -514,6 +518,30 @@ final class DoctrineDbalLengthAwarePaginatorTest extends AbstractDoctrineDbalPag
         });
 
         self::assertSame(2, $sut->getTotalItems());
+    }
+
+    #[TestWith([false, 1], 'precise total')]
+    #[TestWith([true, 1000], 'estimated total')]
+    public function testGetTotalItemsSucceedsWithIntegerEnumParameter(
+        bool $isLargeDatasetEnabled,
+        int $expectedTotalItems,
+    ): void {
+        $connection = $this->getDoctrineDbalConnection(
+            new RowsEstimateDriverStub(self::createSqlitePlatform(), 1000)
+        );
+        self::createItemsTable($connection);
+        self::addItemToTable($connection, 'title-1');
+        self::addItemToTable($connection, 'other-title');
+        $sut = new DoctrineDbalLengthAwarePaginator(Pagination::create(1, 15), $connection, 'items', 'i');
+        $sut->setFilterCriteria(static function (QueryBuilder $queryBuilder): void {
+            $queryBuilder
+                ->where('LENGTH(i.title) = :length')
+                ->setParameter('length', TitleLength::Short);
+        });
+        $sut->setLargeDatasetEnabled($isLargeDatasetEnabled);
+        $sut->setLargeDatasetPaginationPreciseResultsLimit(100);
+
+        self::assertSame($expectedTotalItems, $sut->getTotalItems());
     }
 
     public function testLargeDatasetIsDisabledByDefault(): void
@@ -574,6 +602,58 @@ final class DoctrineDbalLengthAwarePaginatorTest extends AbstractDoctrineDbalPag
 
         self::assertSame(['title-1', 'title-3'], \array_column($sut->getItems(), 'title'));
         self::assertSame($isAppliedToTotalItems ? 2 : 3, $sut->getTotalItems());
+    }
+
+    #[TestWith(['CommonCriteria'])]
+    #[TestWith(['FilterCriteria'])]
+    #[TestWith(['GetItemsCriteria'])]
+    public function testSetCriteriaWithNullRemovesCriteria(string $type): void
+    {
+        $sut = $this->createPaginatorWithThreeItems();
+        $sut->{'set' . $type}(static function (QueryBuilder $queryBuilder): void {
+            $queryBuilder->andWhere("i.title <> 'title-1'");
+        });
+
+        $sut->{'set' . $type}();
+
+        self::assertSame(['title-1', 'title-2', 'title-3'], \array_column($sut->getItems(), 'title'));
+        self::assertSame(3, $sut->getTotalItems());
+    }
+
+    public function testSetLargeDatasetEnabledWithFalseDisablesLargeDataset(): void
+    {
+        $sut = $this->createPaginatorWithThreeItems();
+        $sut->setLargeDatasetEnabled();
+
+        $sut->setLargeDatasetEnabled(false);
+
+        self::assertFalse($sut->isLargeDatasetEnabled());
+    }
+
+    public function testSetPrimaryKeyIndexSucceeds(): void
+    {
+        $connection = $this->getDoctrineDbalConnection();
+        $connection->executeStatement('CREATE TABLE countries (code VARCHAR(2) PRIMARY KEY)');
+        $connection->insert('countries', ['code' => 'AU']);
+        $connection->insert('countries', ['code' => 'US']);
+        $sut = new DoctrineDbalLengthAwarePaginator(Pagination::create(1, 15), $connection, 'countries', 'c');
+        $sut->hasJoinsInQuery();
+
+        $sut->setPrimaryKeyIndex('code');
+
+        self::assertSame(['AU', 'US'], \array_column($sut->getItems(), 'code'));
+        self::assertSame(2, $sut->getTotalItems());
+    }
+
+    public function testSetPrimaryKeyIndexWithNullUsesDefaultPrimaryKeyForItems(): void
+    {
+        $sut = $this->createPaginatorWithThreeItems();
+        $sut->hasJoinsInQuery();
+
+        $sut->setPrimaryKeyIndex();
+
+        self::assertSame(['title-1', 'title-2', 'title-3'], \array_column($sut->getItems(), 'title'));
+        self::assertSame(3, $sut->getTotalItems());
     }
 
     private function createPaginatorWithThreeItems(): DoctrineDbalLengthAwarePaginator

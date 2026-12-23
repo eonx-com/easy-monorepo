@@ -16,6 +16,32 @@ use PHPUnit\Framework\Attributes\DataProvider;
 final class EloquentLengthAwarePaginatorTest extends AbstractEloquentPaginatorTestCase
 {
     /**
+     * @see testGetItemsReturnsRequestedPage
+     */
+    public static function provideJoins(): iterable
+    {
+        yield 'No joins' => [
+            'configure' => static function (): void {},
+            'expectedQueriesCount' => 1,
+        ];
+
+        yield 'Joins in query' => [
+            'configure' => static function (EloquentLengthAwarePaginator $paginator): void {
+                $paginator->hasJoinsInQuery();
+            },
+            'expectedQueriesCount' => 2,
+        ];
+
+        yield 'Joins in query turned off' => [
+            'configure' => static function (EloquentLengthAwarePaginator $paginator): void {
+                $paginator->hasJoinsInQuery();
+                $paginator->hasJoinsInQuery(false);
+            },
+            'expectedQueriesCount' => 1,
+        ];
+    }
+
+    /**
      * @see testPaginator
      */
     public static function providePaginatorData(): iterable
@@ -207,6 +233,36 @@ final class EloquentLengthAwarePaginatorTest extends AbstractEloquentPaginatorTe
         ];
     }
 
+    #[DataProvider('provideJoins')]
+    public function testGetItemsReturnsRequestedPage(callable $configure, int $expectedQueriesCount): void
+    {
+        $sut = $this->createPaginatorWithSixItems();
+        $configure($sut);
+        $model = new ItemModel();
+        $connection = $model->getConnection();
+        $connection->enableQueryLog();
+
+        $result = $sut->getItems();
+
+        self::assertSame(['title-2', 'title-1'], \array_column($result, 'title'));
+        self::assertCount($expectedQueriesCount, $connection->getQueryLog());
+    }
+
+    public function testGetTotalItemsCountsItemsOnce(): void
+    {
+        $sut = $this->createPaginatorWithSixItems();
+        $model = new ItemModel();
+        $connection = $model->getConnection();
+        $connection->enableQueryLog();
+
+        $firstResult = $sut->getTotalItems();
+        $secondResult = $sut->getTotalItems();
+
+        self::assertSame(4, $firstResult);
+        self::assertSame(4, $secondResult);
+        self::assertCount(1, $connection->getQueryLog());
+    }
+
     /**
      * @throws \Doctrine\DBAL\Exception
      */
@@ -217,16 +273,58 @@ final class EloquentLengthAwarePaginatorTest extends AbstractEloquentPaginatorTe
         callable $setup,
         callable $assert,
     ): void {
+        $this->setUpConnectionResolver();
+
+        $paginator = new EloquentLengthAwarePaginator($pagination, $model);
+
+        $setup($model, $paginator);
+        $assert($paginator);
+    }
+
+    public function testSetPrimaryKeyIndexSucceeds(): void
+    {
+        $sut = $this->createPaginatorWithSixItems();
+        $sut->hasJoinsInQuery();
+        $model = new ItemModel();
+        $connection = $model->getConnection();
+        $connection->enableQueryLog();
+
+        $sut->setPrimaryKeyIndex('title');
+
+        self::assertSame(['title-2', 'title-1'], \array_column($sut->getItems(), 'title'));
+        self::assertSame(['title-6', 'title-2', 'title-1'], $connection->getQueryLog()[1]['bindings']);
+    }
+
+    private function createPaginatorWithSixItems(): EloquentLengthAwarePaginator
+    {
+        $this->setUpConnectionResolver();
+        self::createItemsTable(new ItemModel());
+
+        foreach (['title-1', 'title-2', 'title-3', 'title-4', 'title-5', 'title-6'] as $title) {
+            new ItemModel(['title' => $title])->save();
+        }
+
+        $paginator = new EloquentLengthAwarePaginator(Pagination::create(2, 2), new ItemModel());
+        $paginator->setCommonCriteria(static function (Builder $queryBuilder): void {
+            $queryBuilder->where('title', '<>', 'title-6');
+        });
+        $paginator->setFilterCriteria(static function (Builder $queryBuilder): void {
+            $queryBuilder->where('title', '<>', 'title-5');
+        });
+        $paginator->setGetItemsCriteria(static function (Builder $queryBuilder): void {
+            $queryBuilder->orderBy('title', 'desc');
+        });
+
+        return $paginator;
+    }
+
+    private function setUpConnectionResolver(): void
+    {
         $connectionResolver = new ConnectionResolver([
             'default' => $this->getEloquentConnection(),
         ]);
         $connectionResolver->setDefaultConnection('default');
 
         Model::setConnectionResolver($connectionResolver);
-
-        $paginator = new EloquentLengthAwarePaginator($pagination, $model);
-
-        $setup($model, $paginator);
-        $assert($paginator);
     }
 }

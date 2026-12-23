@@ -8,6 +8,7 @@ use EonX\EasyPagination\Pagination\Pagination;
 use EonX\EasyPagination\Pagination\PaginationInterface;
 use EonX\EasyPagination\Paginator\IterablePaginator;
 use EonX\EasyPagination\Tests\Unit\AbstractUnitTestCase;
+use Generator;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 final class IterablePaginatorTest extends AbstractUnitTestCase
@@ -74,13 +75,21 @@ final class IterablePaginatorTest extends AbstractUnitTestCase
         ];
     }
 
+    public function testGetItemsTransformsItemsOnce(): void
+    {
+        $paginator = new IterablePaginator(Pagination::create(1, 15), ['some-item']);
+        $paginator->setTransformer(static fn(string $item): ArrayIterator => new ArrayIterator([$item]));
+
+        self::assertSame($paginator->getItems(), $paginator->getItems());
+    }
+
     public function testJsonSerializeSucceeds(): void
     {
-        $paginator = new IterablePaginator(Pagination::create(2, 15), ['some-item']);
+        $paginator = new IterablePaginator(Pagination::create(3, 15, 'some-page', 'some-per-page'), ['some-item']);
 
         self::assertJsonStringEqualsJsonString(
-            '{"items":["some-item"],"pagination":{"nextPageUrl":"?page=3&perPage=15","page":2,"perPage":15,'
-            . '"previousPageUrl":"?page=1&perPage=15"}}',
+            '{"items":["some-item"],"pagination":{"nextPageUrl":"?some-page=4&some-per-page=15",'
+            . '"previousPageUrl":"?some-page=2&some-per-page=15","some-page":3,"some-per-page":15}}',
             (string) \json_encode($paginator)
         );
     }
@@ -107,5 +116,26 @@ final class IterablePaginatorTest extends AbstractUnitTestCase
         self::assertEquals($pagination->getPerPage(), $paginator->getItemsPerPage());
         self::assertEquals($previousPageUrl, $paginator->getPreviousPageUrl());
         self::assertEquals($nextPageUrl, $paginator->getNextPageUrl());
+    }
+
+    public function testSetTransformerReplacesPreviousTransformer(): void
+    {
+        $items = (static function (): Generator {
+            yield 'some-item';
+            yield 'another-item';
+        })();
+        $paginator = new IterablePaginator(Pagination::create(1, 15), $items);
+
+        $paginator->setTransformer(\strtoupper(...));
+
+        self::assertSame(['SOME-ITEM', 'ANOTHER-ITEM'], $paginator->getItems());
+
+        $paginator->setTransformer(\ucfirst(...));
+
+        self::assertSame(['Some-item', 'Another-item'], $paginator->getItems());
+
+        $paginator->setTransformer();
+
+        self::assertSame(['some-item', 'another-item'], $paginator->getItems());
     }
 }

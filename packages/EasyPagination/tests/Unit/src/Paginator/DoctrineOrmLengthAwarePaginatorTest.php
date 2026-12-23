@@ -236,6 +236,22 @@ final class DoctrineOrmLengthAwarePaginatorTest extends AbstractDoctrineOrmPagin
             },
         ];
 
+        yield '2 items indexed by title' => [
+            Pagination::create(1, 15),
+            Item::class,
+            'i',
+            'i.title',
+            function (EntityManagerInterface $manager): void {
+                self::createItemsTable($manager);
+                self::addItemToTable($manager, 'my-title');
+                self::addItemToTable($manager, 'my-title-1');
+            },
+            static function (DoctrineOrmLengthAwarePaginator $paginator): void {
+                self::assertSame(['my-title', 'my-title-1'], \array_keys($paginator->getItems()));
+                self::assertSame(2, $paginator->getTotalItems());
+            },
+        ];
+
         yield '2 items, 1 perPage' => [
             Pagination::create(1, 1),
             Item::class,

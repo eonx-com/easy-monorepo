@@ -12,15 +12,23 @@ final class PaginationFromRequestMiddlewareTest extends AbstractLaravelTestCase
 {
     public function testItResolvesPaginationFromRequest(): void
     {
-        $app = $this->getApplication(config: ['easy-pagination.use_default_resolver' => false]);
+        $app = $this->getApplication(config: [
+            'easy-pagination.pagination' => [
+                'page_attribute' => 'some-page',
+                'page_default' => 3,
+                'per_page_attribute' => 'some-per-page',
+                'per_page_default' => 25,
+            ],
+            'easy-pagination.use_default_resolver' => false,
+        ]);
         $router = $app->make('router');
         $router->get('/items', static fn(PaginationInterface $pagination): string => $pagination->getUrl(
             $pagination->getPage() + 1
         ))
             ->middleware(PaginationFromRequestMiddleware::class);
 
-        $response = $router->dispatch(Request::create('/items?page=2&perPage=30'));
+        $response = $router->dispatch(Request::create('/items?some-page=5&some-per-page=30'));
 
-        self::assertSame('http://localhost/items?page=3&perPage=30', $response->getContent());
+        self::assertSame('http://localhost/items?some-page=6&some-per-page=30', $response->getContent());
     }
 }

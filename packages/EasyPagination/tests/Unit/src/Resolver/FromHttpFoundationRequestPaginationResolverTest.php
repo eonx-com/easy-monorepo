@@ -77,6 +77,13 @@ final class FromHttpFoundationRequestPaginationResolverTest extends AbstractUnit
             'expectedPerPage' => 100,
         ];
 
+        yield 'per page one above the max' => [
+            'query' => ['page' => 2, 'perPage' => 101],
+            'perPageMax' => 100,
+            'expectedPage' => 2,
+            'expectedPerPage' => 100,
+        ];
+
         yield 'per page equal to the max' => [
             'query' => ['page' => 2, 'perPage' => 100],
             'perPageMax' => 100,

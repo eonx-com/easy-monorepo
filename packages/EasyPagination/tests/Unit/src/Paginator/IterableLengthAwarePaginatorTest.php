@@ -11,6 +11,42 @@ use PHPUnit\Framework\Attributes\DataProvider;
 final class IterableLengthAwarePaginatorTest extends AbstractUnitTestCase
 {
     /**
+     * @see testToArraySucceeds
+     */
+    public static function providePages(): iterable
+    {
+        yield 'Second page' => [
+            'page' => 2,
+            'expectedPagination' => [
+                'firstPageUrl' => '?page=1&perPage=2',
+                'hasNextPage' => true,
+                'hasPreviousPage' => true,
+                'lastPageUrl' => '?page=5&perPage=2',
+                'nextPageUrl' => '?page=3&perPage=2',
+                'page' => 2,
+                'perPage' => 2,
+                'previousPageUrl' => '?page=1&perPage=2',
+                'totalPages' => 5,
+            ],
+        ];
+
+        yield 'Last page' => [
+            'page' => 5,
+            'expectedPagination' => [
+                'firstPageUrl' => '?page=1&perPage=2',
+                'hasNextPage' => false,
+                'hasPreviousPage' => true,
+                'lastPageUrl' => '?page=5&perPage=2',
+                'nextPageUrl' => '?page=6&perPage=2',
+                'page' => 5,
+                'perPage' => 2,
+                'previousPageUrl' => '?page=4&perPage=2',
+                'totalPages' => 5,
+            ],
+        ];
+    }
+
+    /**
      * @see testUrls
      */
     public static function provideUrlsData(): iterable
@@ -68,6 +104,17 @@ final class IterableLengthAwarePaginatorTest extends AbstractUnitTestCase
         self::assertEquals(10, $paginator->getTotalItems());
         self::assertFalse($paginator->hasPreviousPage());
         self::assertFalse($paginator->hasNextPage());
+    }
+
+    #[DataProvider('providePages')]
+    public function testToArraySucceeds(int $page, array $expectedPagination): void
+    {
+        $paginator = new IterableLengthAwarePaginator(new Pagination($page, 2), ['some-item', 'another-item'], 9);
+
+        self::assertEquals([
+            'items' => ['some-item', 'another-item'],
+            'pagination' => $expectedPagination,
+        ], $paginator->toArray());
     }
 
     #[DataProvider('provideUrlsData')]
