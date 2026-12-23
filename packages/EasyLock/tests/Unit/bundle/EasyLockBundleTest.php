@@ -22,6 +22,24 @@ final class EasyLockBundleTest extends AbstractUnitTestCase
     private const string LOCK_TABLE_COUNT_SQL = "SELECT COUNT(*) FROM sqlite_master WHERE name = 'lock_keys'";
 
     /**
+     * @see testLockIsStoredInDatabaseOfConnection
+     */
+    public static function provideConnections(): iterable
+    {
+        yield 'default' => ['test', 'default', 'other'];
+
+        /**
+         * @see packages/EasyLock/tests/Fixture/app/config/packages/connection_alias
+         */
+        yield 'alias' => ['connection_alias', 'default', 'other'];
+
+        /**
+         * @see packages/EasyLock/tests/Fixture/app/config/packages/other_connection
+         */
+        yield 'custom' => ['other_connection', 'other', 'default'];
+    }
+
+    /**
      * @see testBootKernelThrowsExceptionWhenConfigIsInvalid
      */
     public static function provideInvalidConfigs(): iterable
@@ -99,33 +117,23 @@ final class EasyLockBundleTest extends AbstractUnitTestCase
         self::assertSame(0, $this->fetchCount('default', self::LOCK_TABLE_COUNT_SQL));
     }
 
-    /**
-     * @see packages/EasyLock/tests/Fixture/app/config/packages/other_connection
-     */
-    public function testLockIsStoredInDatabaseOfConfiguredConnection(): void
-    {
+    #[DataProvider('provideConnections')]
+    public function testLockIsStoredInDatabaseOfConnection(
+        string $environment,
+        string $expectedConnection,
+        string $unusedConnection,
+    ): void {
         self::bootKernel([
-            'environment' => 'other_connection',
+            'environment' => $environment,
         ]);
 
         $result = self::getLocker()->processWithLock(
             LockData::create('some-resource'),
-            fn(): mixed => $this->fetchCount('other', self::LOCK_COUNT_SQL)
+            fn(): mixed => $this->fetchCount($expectedConnection, self::LOCK_COUNT_SQL)
         );
 
         self::assertSame(1, $result);
-        self::assertSame(0, $this->fetchCount('default', self::LOCK_TABLE_COUNT_SQL));
-    }
-
-    public function testLockIsStoredInDatabaseOfDefaultConnectionByDefault(): void
-    {
-        $result = self::getLocker()->processWithLock(
-            LockData::create('some-resource'),
-            fn(): mixed => $this->fetchCount('default', self::LOCK_COUNT_SQL)
-        );
-
-        self::assertSame(1, $result);
-        self::assertSame(0, $this->fetchCount('other', self::LOCK_TABLE_COUNT_SQL));
+        self::assertSame(0, $this->fetchCount($unusedConnection, self::LOCK_TABLE_COUNT_SQL));
     }
 
     public function testLockerLocksResourceWhenDoctrineBundleIsDisabled(): void
