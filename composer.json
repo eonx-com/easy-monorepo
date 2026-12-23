@@ -257,6 +257,7 @@
             "EonX\\EasyEncryption\\Tests\\Unit\\Laravel\\": "packages/EasyEncryption/tests/Unit/laravel",
             "EonX\\EasyErrorHandler\\Tests\\": "packages/EasyErrorHandler/tests",
             "EonX\\EasyErrorHandler\\Tests\\Application\\": "packages/EasyErrorHandler/tests/Application/src",
+            "EonX\\EasyErrorHandler\\Tests\\Application\\Bundle\\": "packages/EasyErrorHandler/tests/Application/bundle",
             "EonX\\EasyErrorHandler\\Tests\\Fixture\\App\\": "packages/EasyErrorHandler/tests/Fixture/app/src",
             "EonX\\EasyErrorHandler\\Tests\\Unit\\": "packages/EasyErrorHandler/tests/Unit/src",
             "EonX\\EasyErrorHandler\\Tests\\Unit\\Bundle\\": "packages/EasyErrorHandler/tests/Unit/bundle",

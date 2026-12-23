@@ -4,9 +4,11 @@ declare(strict_types=1);
 namespace EonX\EasyErrorHandler\Tests\Unit\Common\Exception;
 
 use EonX\EasyErrorHandler\Tests\Stub\Enum\ErrorCode;
+use EonX\EasyErrorHandler\Tests\Stub\Enum\StringErrorCode;
 use EonX\EasyErrorHandler\Tests\Stub\Exception\BaseExceptionStub;
 use EonX\EasyErrorHandler\Tests\Unit\AbstractUnitTestCase;
 use EonX\EasyUtils\Common\Enum\HttpStatusCode;
+use InvalidArgumentException;
 use Monolog\Level;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -89,6 +91,16 @@ final class BaseExceptionTest extends AbstractUnitTestCase
             'subCode' => ErrorCode::Code1,
             'expectedSubCode' => 1,
         ];
+    }
+
+    public function testGetDomain(): void
+    {
+        $exception = new BaseExceptionStub();
+        self::setPrivatePropertyValue($exception, 'domain', 'some-domain');
+
+        $result = $exception->getDomain();
+
+        self::assertSame('some-domain', $result);
     }
 
     public function testGetLogLevel(): void
@@ -180,6 +192,26 @@ final class BaseExceptionTest extends AbstractUnitTestCase
         self::assertSame($expectedCode, self::getPrivatePropertyValue($result, 'code'));
     }
 
+    public function testSetCodeThrowsExceptionForStringBackedEnum(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage(
+            \sprintf('The backed case of the "%s" backed enum has to be an integer.', StringErrorCode::class)
+        );
+
+        new BaseExceptionStub(code: StringErrorCode::Code1);
+    }
+
+    public function testSetDomain(): void
+    {
+        $exception = new BaseExceptionStub();
+
+        $result = $exception->setDomain('some-domain');
+
+        self::assertSame($exception, $result);
+        self::assertSame('some-domain', self::getPrivatePropertyValue($result, 'domain'));
+    }
+
     public function testSetLogLevel(): void
     {
         $logLevel = Level::Critical;
@@ -224,6 +256,18 @@ final class BaseExceptionTest extends AbstractUnitTestCase
 
         self::assertSame($exception, $result);
         self::assertSame($expectedSubCode, self::getPrivatePropertyValue($result, 'subCode'));
+    }
+
+    public function testSetSubCodeThrowsExceptionForStringBackedEnum(): void
+    {
+        $exception = new BaseExceptionStub();
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage(
+            \sprintf('The backed case of the "%s" backed enum has to be an integer.', StringErrorCode::class)
+        );
+
+        $exception->setSubCode(StringErrorCode::Code1);
     }
 
     public function testSetUserMessage(): void
