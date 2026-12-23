@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
+use EonX\EasyErrorHandler\Tests\Stub\Logger\LoggerStub;
+
 return static function (ContainerConfigurator $containerConfigurator): void {
     $services = $containerConfigurator->services();
 
@@ -17,5 +19,9 @@ return static function (ContainerConfigurator $containerConfigurator): void {
             '../src/**/Config',
             '../src/**/DataTransferObject',
             '../src/**/Entity',
+            '../src/MessageHandler',
         ]);
+
+    $services->set('logger', LoggerStub::class)
+        ->public();
 };

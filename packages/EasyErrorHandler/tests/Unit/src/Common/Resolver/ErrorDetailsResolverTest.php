@@ -4,6 +4,8 @@ declare(strict_types=1);
 namespace EonX\EasyErrorHandler\Tests\Unit\Common\Resolver;
 
 use EonX\EasyErrorHandler\Common\Resolver\ErrorDetailsResolver;
+use EonX\EasyErrorHandler\Tests\Stub\Exception\BaseExceptionStub;
+use EonX\EasyErrorHandler\Tests\Stub\Logger\LoggerStub;
 use EonX\EasyErrorHandler\Tests\Stub\Translator\TranslatorStub;
 use EonX\EasyErrorHandler\Tests\Unit\AbstractUnitTestCase;
 use Exception;
@@ -40,6 +42,16 @@ final class ErrorDetailsResolverTest extends AbstractUnitTestCase
             'maxDepth' => -1,
         ];
 
+        yield 'previous has no trace' => [
+            'throwable' => new Exception('message', 0, new Exception()),
+            'assertions' => static function (array $details): void {
+                self::assertArrayHasKey('trace', $details);
+                self::assertArrayHasKey('previous_1', $details);
+                self::assertArrayNotHasKey('trace', $details['previous_1']);
+            },
+            'maxDepth' => null,
+        ];
+
         yield 'all previous in root level' => [
             'throwable' => self::createExceptionChain(2),
             'assertions' => static function (array $details): void {
@@ -48,6 +60,23 @@ final class ErrorDetailsResolverTest extends AbstractUnitTestCase
             },
             'maxDepth' => null,
         ];
+    }
+
+    public function testResetClearsInternalMessages(): void
+    {
+        $translator = new TranslatorStub();
+        $errorDetailsResolver = new ErrorDetailsResolver(new NullLogger(), $translator, true);
+        $throwable = new BaseExceptionStub('some.message');
+
+        $errorDetailsResolver->resolveInternalMessage($throwable);
+        $errorDetailsResolver->resolveInternalMessage($throwable);
+        $translationsBeforeReset = $translator->getTranslatedMessages();
+        $errorDetailsResolver->reset();
+        $errorDetailsResolver->resolveInternalMessage($throwable);
+
+        $expectedTranslation = ['message' => 'some.message', 'parameters' => [], 'locale' => 'en'];
+        self::assertSame([$expectedTranslation], $translationsBeforeReset);
+        self::assertSame([$expectedTranslation, $expectedTranslation], $translator->getTranslatedMessages());
     }
 
     #[DataProvider('provideResolveExtendedDetailsData')]
@@ -68,6 +97,25 @@ final class ErrorDetailsResolverTest extends AbstractUnitTestCase
         if ($assertions !== null) {
             $assertions($details);
         }
+    }
+
+    public function testResolveExtendedDetailsStopsOnCircularReference(): void
+    {
+        $first = new Exception('Some first message');
+        $second = new Exception('Some second message', 0, $first);
+        self::setPrivatePropertyValue($first, 'previous', $second);
+        $logger = new LoggerStub();
+        $errorDetailsResolver = new ErrorDetailsResolver($logger, new TranslatorStub());
+
+        $details = $errorDetailsResolver->resolveExtendedDetails($second, -1);
+
+        self::assertSame('Some first message', $details['previous_1']['message']);
+        self::assertArrayNotHasKey('previous_2', $details);
+        $records = $logger->getRecords();
+        self::assertCount(1, $records);
+        self::assertSame('info', $records[0]['level']);
+        self::assertSame('Circular reference detected in throwable chain', $records[0]['message']);
+        self::assertSame('Some second message', $records[0]['context']['exception']['message']);
     }
 
     private static function createExceptionChain(int $max, ?int $current = null, ?Throwable $previous = null): Throwable

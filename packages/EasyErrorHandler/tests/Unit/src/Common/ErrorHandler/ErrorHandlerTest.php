@@ -8,6 +8,7 @@ use EonX\EasyErrorHandler\Common\Exception\RetryableException;
 use EonX\EasyErrorHandler\Common\Factory\ErrorResponseFactory;
 use EonX\EasyErrorHandler\Common\Provider\FromIterableErrorReporterProvider;
 use EonX\EasyErrorHandler\Common\Strategy\ChainVerboseStrategy;
+use EonX\EasyErrorHandler\Tests\Stub\Driver\VerboseStrategyDriverStub;
 use EonX\EasyErrorHandler\Tests\Stub\Reporter\ErrorReporterStub;
 use EonX\EasyErrorHandler\Tests\Unit\AbstractUnitTestCase;
 use EonX\EasyWebhook\Messenger\Exception\UnrecoverableWebhookMessageException;
@@ -145,5 +146,19 @@ final class ErrorHandlerTest extends AbstractUnitTestCase
         $errorHandler->report($throwable);
 
         $assertions($reporter);
+    }
+
+    public function testReportUpdatesVerboseStrategy(): void
+    {
+        $sut = new ErrorHandler(
+            new ErrorResponseFactory(),
+            [],
+            [],
+            new ChainVerboseStrategy([new VerboseStrategyDriverStub(true)], false)
+        );
+
+        $sut->report(new Exception('Some message'));
+
+        self::assertTrue($sut->isVerbose());
     }
 }

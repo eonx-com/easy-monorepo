@@ -12,12 +12,37 @@ use EonX\EasyUtils\Common\Enum\HttpStatusCode;
 use Exception;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Http\Request;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\DataProviderExternal;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 final class ErrorHandlerTest extends AbstractLaravelTestCase
 {
+    /**
+     * @see testRenderForConsoleShowsValidationExceptionWithFailures
+     */
+    public static function provideValidationFailuresData(): iterable
+    {
+        yield 'One failure' => [
+            'errors' => [
+                'property' => ['Property must not be null'],
+            ],
+            'expectedOutput' => "Validation Failures:\nproperty - \"Property must not be null\"\n",
+        ];
+
+        yield 'Several failures' => [
+            'errors' => [
+                'some-field' => ['Some first violation', 'Some second violation'],
+                'another-field' => ['Another violation'],
+            ],
+            'expectedOutput' => "Validation Failures:\n"
+                . "some-field - \"Some first violation\"\n"
+                . "some-field - \"Some second violation\"\n"
+                . "another-field - \"Another violation\"\n",
+        ];
+    }
+
     public function testRenderForConsoleDoesNotShowTranslationIfItEqualsToOriginalMessage(): void
     {
         /** @var \Illuminate\Contracts\Debug\ExceptionHandler $handler */
@@ -66,22 +91,24 @@ final class ErrorHandlerTest extends AbstractLaravelTestCase
         self::assertStringNotContainsString('Translated exception message', $result);
     }
 
-    public function testRenderForConsoleShowsValidationExceptionWithFailures(): void
-    {
+    /**
+     * @param non-empty-string $expectedOutput
+     */
+    #[DataProvider('provideValidationFailuresData')]
+    public function testRenderForConsoleShowsValidationExceptionWithFailures(
+        array $errors,
+        string $expectedOutput,
+    ): void {
         /** @var \Illuminate\Contracts\Debug\ExceptionHandler $handler */
         $handler = $this->getApplication()
             ->make(ExceptionHandler::class);
         $output = new BufferedOutput();
         $exception = new ValidationExceptionStub()
-            ->setErrors([
-                'property' => ['Property must not be null'],
-            ]);
+            ->setErrors($errors);
 
         $handler->renderForConsole($output, $exception);
-        $result = $output->fetch();
 
-        self::assertStringContainsString('Validation Failures:', $result);
-        self::assertStringContainsString('property - "Property must not be null"', $result);
+        self::assertStringEndsWith($expectedOutput, $output->fetch());
     }
 
     public function testRenderForConsoleShowsValidationExceptionWithoutFailures(): void

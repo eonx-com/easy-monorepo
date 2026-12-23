@@ -80,6 +80,15 @@ final class BugsnagErrorReporterTest extends AbstractUnitTestCase
         ];
     }
 
+    public function testGetPriority(): void
+    {
+        $sut = new BugsnagErrorReporter(new BugsnagClientStub(), [], new ErrorLogLevelResolver(), priority: 5);
+
+        $result = $sut->getPriority();
+
+        self::assertSame(5, $result);
+    }
+
     /**
      * @param array<class-string<\Throwable>>|null $ignoredExceptions
      */
