@@ -17,6 +17,12 @@ use Doctrine\ORM\Mapping as ORM;
             status: 200,
             input: false
         ),
+        new Post(
+            uriTemplate: '/questions/{id}/close',
+            status: 200,
+            security: 'object.getId() > 1',
+            input: false
+        ),
         new Put(
             uriTemplate: '/questions/{id}/mark-as-answered',
             status: 200,

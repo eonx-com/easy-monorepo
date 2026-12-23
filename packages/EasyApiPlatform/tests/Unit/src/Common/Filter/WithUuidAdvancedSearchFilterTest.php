@@ -62,6 +62,18 @@ final class WithUuidAdvancedSearchFilterTest extends AbstractFilterTestCase
                 $filterFactory,
             ],
 
+            'integer value for uuidField' => [
+                [
+                    'uuidField' => 'exact',
+                ],
+                [
+                    'uuidField' => 123,
+                ],
+                'SELECT o FROM ' . UuidIdentifierDummy::class . ' o',
+                [],
+                $filterFactory,
+            ],
+
             'valid uuid for uuidField' => [
                 [
                     'uuidField' => 'exact',

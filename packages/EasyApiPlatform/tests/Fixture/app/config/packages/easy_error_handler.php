@@ -3,8 +3,20 @@ declare(strict_types=1);
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-return App::config([
-    'easy_error_handler' => [
+return static function (ContainerConfigurator $containerConfigurator): void {
+    if (\in_array(
+        $containerConfigurator->env(),
+        [
+            'easy_error_handler_not_installed',
+            'easy_error_handler_not_installed_with_its_option',
+            'no_easy_error_handler_bundle',
+        ],
+        true
+    )) {
+        return;
+    }
+
+    $containerConfigurator->extension('easy_error_handler', [
         'translation_domain' => 'violations',
         'response' => [
             'code' => 'custom_code',
@@ -21,5 +33,5 @@ return App::config([
                 'trace' => 'custom_trace',
             ],
         ],
-    ],
-]);
+    ]);
+};
