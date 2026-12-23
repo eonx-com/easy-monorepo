@@ -23,7 +23,7 @@ The common configuration options for Laravel and Symfony are as follows:
 |---------------------------------------------|--------------|-------------------------------------------------------------------------|
 | `bugsnag.enabled`                           | `true`       | Automatically register the error reporter for easy-bugsnag integration. |
 | `bugsnag.ignored_exceptions`                | `[]`         | List of exceptions that will not be reported to Bugsnag.                |
-| `bugsnag.threshold`                         | `null`       | Log level threshold for reporting to Bugsnag.                           |
+| `bugsnag.threshold`                         | `null`       | Log level threshold for reporting to Bugsnag. `null` means `Error`.     |
 | `error_codes_category_size`                 | `100`        | The number of error codes in error category.                            |
 | `error_codes_interface`                     | `null`       | Interface with all error codes.                                         |
 | `ignored_exceptions`                        | `null`       | List of Ignored Exceptions that'll not be reported to any reporter.     |
@@ -162,4 +162,5 @@ return [
 ```
 
 In Laravel, `bugsnag.threshold` takes a `Monolog\Level` case or a level name, such as `error`. Set the level name with
-the `EASY_ERROR_HANDLER_EASY_BUGSNAG_THRESHOLD` environment variable.
+the `EASY_ERROR_HANDLER_EASY_BUGSNAG_THRESHOLD` environment variable. If the threshold is not set, `Error` is used, so
+warnings and lower levels are not reported to Bugsnag.

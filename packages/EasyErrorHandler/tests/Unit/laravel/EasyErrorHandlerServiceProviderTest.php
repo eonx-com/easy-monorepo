@@ -3,11 +3,13 @@ declare(strict_types=1);
 
 namespace EonX\EasyErrorHandler\Tests\Unit\Laravel;
 
+use EonX\EasyErrorHandler\Bugsnag\Ignorer\BugsnagExceptionIgnorerInterface;
 use EonX\EasyErrorHandler\Bugsnag\Provider\BugsnagErrorReporterProvider;
 use EonX\EasyTest\Common\Trait\PrivatePropertyAccessTrait;
 use Monolog\Level;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Log\InvalidArgumentException;
+use RuntimeException;
 
 final class EasyErrorHandlerServiceProviderTest extends AbstractLaravelTestCase
 {
@@ -51,6 +53,21 @@ final class EasyErrorHandlerServiceProviderTest extends AbstractLaravelTestCase
             'threshold' => Level::Critical,
             'expectedThreshold' => Level::Critical,
         ];
+    }
+
+    public function testBugsnagExceptionIgnorerWithoutIgnoredExceptions(): void
+    {
+        $app = $this->getApplication([
+            'easy-error-handler' => [
+                'bugsnag' => [
+                    'threshold' => null,
+                ],
+            ],
+        ]);
+
+        $ignorer = $app->make(BugsnagExceptionIgnorerInterface::class);
+
+        self::assertFalse($ignorer->shouldIgnore(new RuntimeException('message')));
     }
 
     #[DataProvider('provideBugsnagThresholdData')]

@@ -166,7 +166,7 @@ final class EasyErrorHandlerServiceProvider extends ServiceProvider
         $this->app->singleton(
             BugsnagExceptionIgnorerInterface::class,
             static fn(): BugsnagExceptionIgnorerInterface => new DefaultBugsnagExceptionIgnorer(
-                \config('easy-error-handler.bugsnag.ignored_exceptions')
+                \config('easy-error-handler.bugsnag.ignored_exceptions') ?? []
             )
         );
 
