@@ -13,8 +13,11 @@ use EonX\EasyRandom\Generator\UuidGenerator;
 use EonX\EasyRandom\Generator\UuidGeneratorInterface;
 use EonX\EasyRandom\Tests\Unit\AbstractUnitTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
+use Symfony\Component\Uid\UuidV1;
 use Symfony\Component\Uid\UuidV4;
 use Symfony\Component\Uid\UuidV6;
+use Symfony\Component\Uid\UuidV7;
 
 final class EasyRandomBundleTest extends AbstractUnitTestCase
 {
@@ -23,6 +26,16 @@ final class EasyRandomBundleTest extends AbstractUnitTestCase
      */
     public static function provideConfigsForUuidGenerator(): iterable
     {
+        yield 'UUID v6 by default' => [
+            'environment' => 'test_default_config',
+            'expectedUuidFactoryClass' => UuidV6::class,
+        ];
+
+        yield 'UUID v1' => [
+            'environment' => 'test_v1',
+            'expectedUuidFactoryClass' => UuidV1::class,
+        ];
+
         yield 'UUID v4' => [
             'environment' => 'test_v4',
             'expectedUuidFactoryClass' => UuidV4::class,
@@ -31,6 +44,11 @@ final class EasyRandomBundleTest extends AbstractUnitTestCase
         yield 'UUID v6' => [
             'environment' => 'test_v6',
             'expectedUuidFactoryClass' => UuidV6::class,
+        ];
+
+        yield 'UUID v7' => [
+            'environment' => 'test',
+            'expectedUuidFactoryClass' => UuidV7::class,
         ];
     }
 
@@ -62,6 +80,18 @@ final class EasyRandomBundleTest extends AbstractUnitTestCase
         $sut = self::getService(RandomStringGeneratorInterface::class);
 
         self::assertInstanceOf(RandomStringGenerator::class, $sut);
+    }
+
+    public function testUnsupportedUuidVersionThrowsInvalidConfigurationException(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage(
+            'Invalid configuration for path "easy_random.uuid_version": Invalid UUID version 3'
+        );
+
+        self::bootKernel([
+            'environment' => 'test_unsupported_uuid_version',
+        ]);
     }
 
     #[DataProvider('provideConfigsForUuidGenerator')]
