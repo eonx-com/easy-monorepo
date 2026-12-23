@@ -9,7 +9,9 @@ use EonX\EasyLogging\Resolver\BugsnagSeverityResolver;
 use EonX\EasyLogging\Tests\Stub\Factory\BugsnagClientFactoryStub;
 use EonX\EasyLogging\Tests\Unit\AbstractSymfonyTestCase;
 use Monolog\Formatter\LineFormatter;
+use Monolog\Handler\TestHandler;
 use Monolog\Level;
+use Monolog\Logger;
 use Monolog\LogRecord;
 
 final class BugsnagMonologHandlerTest extends AbstractSymfonyTestCase
@@ -51,6 +53,41 @@ final class BugsnagMonologHandlerTest extends AbstractSymfonyTestCase
             ],
             $report->getMetaData()
         );
+    }
+
+    public function testItReportsRecordNotReportedByErrorHandler(): void
+    {
+        $client = BugsnagClientFactoryStub::createWithoutShutdown();
+        $logger = new Logger('some-channel', [new BugsnagMonologHandler(new BugsnagSeverityResolver(), $client)]);
+
+        $logger->warning('some-message', [
+            'exception_reported_by_error_handler' => false,
+        ]);
+
+        /** @var object $clientHttp */
+        $clientHttp = self::getPrivatePropertyValue($client, 'http');
+        /** @var \Bugsnag\Report[] $reports */
+        $reports = self::getPrivatePropertyValue($clientHttp, 'queue');
+        self::assertCount(1, $reports);
+        self::assertSame('some-message', $reports[0]->getName());
+    }
+
+    public function testItStopsRecordWhenBubbleIsDisabled(): void
+    {
+        $nextHandler = new TestHandler();
+        $sut = new BugsnagMonologHandler(
+            new BugsnagSeverityResolver(),
+            BugsnagClientFactoryStub::createWithoutShutdown(),
+            Level::Error,
+            false
+        );
+        $logger = new Logger('some-channel', [$sut, $nextHandler]);
+
+        $logger->warning('some-warning');
+        $logger->error('some-error');
+
+        self::assertTrue($nextHandler->hasWarning('some-warning'));
+        self::assertFalse($nextHandler->hasError('some-error'));
     }
 
     public function testItSucceeds(): void
