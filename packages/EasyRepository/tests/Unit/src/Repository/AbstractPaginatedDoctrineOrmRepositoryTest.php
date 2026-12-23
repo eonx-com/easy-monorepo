@@ -3,8 +3,10 @@ declare(strict_types=1);
 
 namespace EonX\EasyRepository\Tests\Unit\Repository;
 
+use Doctrine\ORM\QueryBuilder;
 use EonX\EasyPagination\Pagination\Pagination;
 use EonX\EasyRepository\Tests\Stub\Entity\Item;
+use EonX\EasyRepository\Tests\Stub\Entity\Product;
 use EonX\EasyRepository\Tests\Stub\Repository\PaginatedDoctrineOrmItemRepositoryStub;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -41,6 +43,21 @@ final class AbstractPaginatedDoctrineOrmRepositoryTest extends AbstractDoctrineO
             ->invoke($repository, $query, $pagination);
 
         self::assertSame($expectedTitles, $query->getSingleColumnResult());
+    }
+
+    public function testCreateLengthAwarePaginatorUsesGivenEntityAndAlias(): void
+    {
+        [, $product2] = $this->storeProducts('name-1', 'name-2');
+        $repository = $this->getRepository();
+
+        /** @var \EonX\EasyPagination\Paginator\DoctrineOrmLengthAwarePaginator $paginator */
+        $paginator = $this->getMethodAsPublic($repository::class, 'createLengthAwarePaginator')
+            ->invoke($repository, Product::class, 'product');
+        $paginator->setFilterCriteria(static function (QueryBuilder $queryBuilder): void {
+            $queryBuilder->andWhere("product.name = 'name-2'");
+        });
+
+        self::assertSame([$product2], $paginator->getItems());
     }
 
     public function testPaginateUsesGivenPaginationOverDefaultOne(): void

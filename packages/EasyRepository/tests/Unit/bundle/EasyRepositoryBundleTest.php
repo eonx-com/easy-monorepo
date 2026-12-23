@@ -5,6 +5,7 @@ namespace EonX\EasyRepository\Tests\Unit\Bundle;
 
 use EonX\EasyRepository\Exception\EasyPaginationNotInstalledException;
 use EonX\EasyRepository\Tests\Stub\Repository\OptimizedDoctrineOrmItemRepositoryStub;
+use EonX\EasyRepository\Tests\Stub\Repository\OptimizedDoctrineOrmProductRepositoryStub;
 use EonX\EasyRepository\Tests\Stub\Repository\PaginatedDoctrineOrmItemRepositoryStub;
 use EonX\EasyRepository\Tests\Unit\AbstractUnitTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -19,6 +20,10 @@ final class EasyRepositoryBundleTest extends AbstractUnitTestCase
         yield 'pagination set by the compiler pass' => [OptimizedDoctrineOrmItemRepositoryStub::class];
 
         yield 'pagination set by the constructor' => [PaginatedDoctrineOrmItemRepositoryStub::class];
+
+        yield 'pagination set by the compiler pass after a repository without the setter' => [
+            OptimizedDoctrineOrmProductRepositoryStub::class,
+        ];
     }
 
     public function testPaginatedRepositoryHasNoPaginationWithoutEasyPaginationBundle(): void

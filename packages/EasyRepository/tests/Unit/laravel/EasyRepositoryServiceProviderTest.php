@@ -32,6 +32,15 @@ final class EasyRepositoryServiceProviderTest extends AbstractLaravelTestCase
         self::assertFileExists((string) \array_key_first($paths));
     }
 
+    public function testItReturnsNewRepositoryEachTime(): void
+    {
+        $app = $this->getApplication([
+            ObjectRepositoryInterface::class => EloquentItemRepositoryStub::class,
+        ]);
+
+        self::assertNotSame($app->get(ObjectRepositoryInterface::class), $app->get(ObjectRepositoryInterface::class));
+    }
+
     public function testRegisterRepositoriesSuccessfully(): void
     {
         $this->getApplication([

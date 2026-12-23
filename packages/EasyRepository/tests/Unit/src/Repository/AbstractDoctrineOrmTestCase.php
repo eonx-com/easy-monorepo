@@ -7,6 +7,7 @@ use Doctrine\DBAL\Schema\Schema;
 use Doctrine\ORM\Tools\SchemaTool;
 use EonX\EasyRepository\Repository\DatabaseRepositoryInterface;
 use EonX\EasyRepository\Tests\Stub\Entity\Item;
+use EonX\EasyRepository\Tests\Stub\Entity\Product;
 use EonX\EasyRepository\Tests\Unit\AbstractUnitTestCase;
 
 abstract class AbstractDoctrineOrmTestCase extends AbstractUnitTestCase
@@ -45,15 +46,33 @@ abstract class AbstractDoctrineOrmTestCase extends AbstractUnitTestCase
     protected function storeItems(string ...$titles): array
     {
         $items = \array_map(static fn(string $title): Item => new Item($title), $titles);
-
-        foreach ($items as $item) {
-            self::getEntityManager()
-                ->persist($item);
-        }
-
-        self::getEntityManager()
-            ->flush();
+        $this->storeEntities($items);
 
         return $items;
+    }
+
+    /**
+     * @return \EonX\EasyRepository\Tests\Stub\Entity\Product[]
+     */
+    protected function storeProducts(string ...$names): array
+    {
+        $products = \array_map(static fn(string $name): Product => new Product($name), $names);
+        $this->storeEntities($products);
+
+        return $products;
+    }
+
+    /**
+     * @param object[] $entities
+     */
+    private function storeEntities(array $entities): void
+    {
+        $entityManager = self::getEntityManager();
+
+        foreach ($entities as $entity) {
+            $entityManager->persist($entity);
+        }
+
+        $entityManager->flush();
     }
 }
