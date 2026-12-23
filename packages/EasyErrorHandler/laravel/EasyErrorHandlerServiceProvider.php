@@ -40,6 +40,7 @@ use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Debug\ExceptionHandler as IlluminateExceptionHandlerInterface;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
+use Monolog\Logger;
 use Psr\Log\LoggerInterface;
 
 final class EasyErrorHandlerServiceProvider extends ServiceProvider
@@ -165,7 +166,7 @@ final class EasyErrorHandlerServiceProvider extends ServiceProvider
         $this->app->singleton(
             BugsnagExceptionIgnorerInterface::class,
             static fn(): BugsnagExceptionIgnorerInterface => new DefaultBugsnagExceptionIgnorer(
-                \config('easy-error-handler.bugsnag.ignored_exceptions')
+                \config('easy-error-handler.bugsnag.ignored_exceptions') ?? []
             )
         );
 
@@ -177,12 +178,16 @@ final class EasyErrorHandlerServiceProvider extends ServiceProvider
 
             $this->app->singleton(
                 BugsnagErrorReporterProvider::class,
-                static fn(Container $app): BugsnagErrorReporterProvider => new BugsnagErrorReporterProvider(
-                    $app->make(Client::class),
-                    $app->tagged(ConfigTag::BugsnagExceptionIgnorer->value),
-                    $app->make(ErrorLogLevelResolverInterface::class),
-                    \config('easy-error-handler.bugsnag.threshold')
-                )
+                static function (Container $app): BugsnagErrorReporterProvider {
+                    $threshold = \config('easy-error-handler.bugsnag.threshold') ?: null;
+
+                    return new BugsnagErrorReporterProvider(
+                        $app->make(Client::class),
+                        $app->tagged(ConfigTag::BugsnagExceptionIgnorer->value),
+                        $app->make(ErrorLogLevelResolverInterface::class),
+                        $threshold !== null ? Logger::toMonologLevel($threshold) : null
+                    );
+                }
             );
 
             $this->app->tag(
