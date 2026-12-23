@@ -5,6 +5,7 @@ namespace EonX\EasyEncryption\Tests\Unit\Laravel;
 
 use EonX\EasyEncryption\AwsCloudHsm\Configurator\AwsCloudHsmSdkConfigurator;
 use EonX\EasyEncryption\AwsCloudHsm\Encryptor\AwsCloudHsmEncryptorInterface;
+use EonX\EasyEncryption\AwsCloudHsm\Exception\AwsCloudHsmInvalidConfigurationException;
 use EonX\EasyEncryption\Common\Encryptor\EncryptorInterface;
 use EonX\EasyEncryption\Encryptable\HashCalculator\HashCalculatorInterface;
 use EonX\EasyEncryption\Encryptable\HashCalculator\HmacSha512HashCalculator;
@@ -63,6 +64,43 @@ final class EasyEncryptionServiceProviderTest extends AbstractLaravelTestCase
             'expectedClusterType' => 'hsm1',
             'expectedServerPort' => 2223,
         ];
+    }
+
+    /**
+     * @see testAwsCloudHsmSdkConfiguratorThrowsExceptionOnInvalidServerPort
+     */
+    public static function provideInvalidServerPortData(): iterable
+    {
+        yield 'Zero' => [
+            'serverPort' => 0,
+        ];
+
+        yield 'Port with letters' => [
+            'serverPort' => '2225abc',
+        ];
+
+        yield 'Float port' => [
+            'serverPort' => '2225.9',
+        ];
+    }
+
+    #[DataProvider('provideInvalidServerPortData')]
+    public function testAwsCloudHsmSdkConfiguratorThrowsExceptionOnInvalidServerPort(int|string $serverPort): void
+    {
+        $config = require __DIR__ . '/../../../laravel/config/easy-encryption.php';
+        $config['aws_cloud_hsm_encryptor'] = [
+            ...$config['aws_cloud_hsm_encryptor'],
+            'enabled' => true,
+            'server_port' => $serverPort,
+        ];
+        $app = $this->getApplication([
+            'easy-encryption' => $config,
+        ]);
+
+        $this->expectException(AwsCloudHsmInvalidConfigurationException::class);
+        $this->expectExceptionMessage('The CloudHSM server port "0" is not supported.');
+
+        $app->make(AwsCloudHsmSdkConfigurator::class);
     }
 
     #[DataProvider('provideClusterTypeAndServerPortData')]

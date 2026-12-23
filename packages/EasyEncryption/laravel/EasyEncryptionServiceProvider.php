@@ -79,6 +79,7 @@ final class EasyEncryptionServiceProvider extends ServiceProvider
 
         $useConfigureTool
             = (bool) \config('easy-encryption.aws_cloud_hsm_encryptor.use_aws_cloud_hsm_configure_tool');
+        $serverPort = \config('easy-encryption.aws_cloud_hsm_encryptor.server_port');
 
         $this->app->singleton(
             AwsCloudHsmSdkConfigurator::class,
@@ -88,8 +89,9 @@ final class EasyEncryptionServiceProvider extends ServiceProvider
                 useConfigureTool: $useConfigureTool,
                 clusterType: \config('easy-encryption.aws_cloud_hsm_encryptor.cluster_type')
                     ?: AwsCloudHsmSdkConfigurator::SUPPORTED_CLUSTER_TYPES[0],
-                serverPort: (int) (\config('easy-encryption.aws_cloud_hsm_encryptor.server_port')
-                    ?: AwsCloudHsmSdkConfigurator::SUPPORTED_SERVER_PORTS[0])
+                serverPort: \in_array($serverPort, [null, ''], true)
+                    ? AwsCloudHsmSdkConfigurator::SUPPORTED_SERVER_PORTS[0]
+                    : (int) \filter_var($serverPort, \FILTER_VALIDATE_INT)
             )
         );
 
