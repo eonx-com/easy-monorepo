@@ -17,6 +17,17 @@ use LogicException;
 
 final class EncryptableMetadataTest extends AbstractUnitTestCase
 {
+    public function testGetEncryptableFieldNamesSucceedsWithEntityInstance(): void
+    {
+        $metadata = new EncryptableMetadata();
+        $entity = new EncryptableProxyEntityStub();
+
+        $result = $metadata->getEncryptableFieldNames($entity);
+
+        self::assertSame(['email' => 'email'], $result);
+        self::assertSame($result, $metadata->getEncryptableFieldNames($entity));
+    }
+
     public function testGetEncryptableFieldNamesSucceedsWithPrivateFieldsOfParentClass(): void
     {
         $metadata = new EncryptableMetadata();
@@ -37,7 +48,7 @@ final class EncryptableMetadataTest extends AbstractUnitTestCase
 
         $result = $metadata->getEncryptableFieldNames(EncryptableRedeclaredFieldEntityStub::class);
 
-        self::assertSame(['code' => 'child_code'], $result);
+        self::assertSame(['code' => 'child_code', 'reference' => 'reference'], $result);
     }
 
     public function testGetEncryptableFieldNamesThrowsOnSameEncryptedDataFieldInOneClass(): void
@@ -95,6 +106,30 @@ final class EncryptableMetadataTest extends AbstractUnitTestCase
         $result = $metadata->getHashNormalizationsForField(EncryptableProxyEntityStub::class, 'email');
 
         self::assertSame([HashNormalization::Lowercase], $result);
+    }
+
+    public function testGetHashNormalizationsForFieldSucceedsForSeveralFieldsAndEntities(): void
+    {
+        $metadata = new EncryptableMetadata();
+
+        $results = [
+            $metadata->getHashNormalizationsForField(EncryptableEntityStub::class, 'username'),
+            $metadata->getHashNormalizationsForField(EncryptableEntityStub::class, 'caseSensitiveCode'),
+            $metadata->getHashNormalizationsForField(EncryptableEntityStub::class, 'email'),
+            $metadata->getHashNormalizationsForField(EncryptableProxyEntityStub::class, 'email'),
+            $metadata->getHashNormalizationsForField(EncryptableEntityStub::class, 'caseSensitiveCode'),
+        ];
+
+        self::assertSame(
+            [
+                [HashNormalization::Lowercase, HashNormalization::Trim],
+                [],
+                null,
+                [HashNormalization::Lowercase],
+                [],
+            ],
+            $results
+        );
     }
 
     public function testGetHashNormalizationsForFieldSucceedsForUnknownProperty(): void

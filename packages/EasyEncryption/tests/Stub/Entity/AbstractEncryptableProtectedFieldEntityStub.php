@@ -12,4 +12,7 @@ abstract class AbstractEncryptableProtectedFieldEntityStub
 {
     #[EncryptableField(fieldName: 'parent_code')]
     protected ?string $code = null;
+
+    #[EncryptableField]
+    protected ?string $reference = null;
 }

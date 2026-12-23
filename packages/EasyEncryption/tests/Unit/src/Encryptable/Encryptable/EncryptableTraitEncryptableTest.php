@@ -10,11 +10,78 @@ use EonX\EasyEncryption\Encryptable\Normalizer\HashNormalizer;
 use EonX\EasyEncryption\Encryptable\ValueObject\EncryptedString;
 use EonX\EasyEncryption\Tests\Stub\Entity\EncryptableChildEntityStub;
 use EonX\EasyEncryption\Tests\Stub\Entity\EncryptableEntityStub;
+use EonX\EasyEncryption\Tests\Stub\Entity\EncryptableIntegerFieldEntityStub;
 use EonX\EasyEncryption\Tests\Stub\Entity\EncryptableProxyEntityStub;
 use EonX\EasyEncryption\Tests\Unit\AbstractUnitTestCase;
+use UnexpectedValueException;
 
 final class EncryptableTraitEncryptableTest extends AbstractUnitTestCase
 {
+    public function testDecryptSucceedsWithoutEncryptedData(): void
+    {
+        $entity = new EncryptableEntityStub(email: 'john@example.com');
+
+        $entity->decrypt(static fn(): string => '{"email":"another@example.com"}');
+
+        self::assertSame('john@example.com', $entity->getEmail());
+    }
+
+    public function testDecryptSucceedsWithoutFieldInDecryptedData(): void
+    {
+        $entity = new EncryptableEntityStub(email: 'john@example.com', username: 'john');
+        $entity->encrypt(...$this->closures($this->createFieldHasher()));
+
+        $entity->decrypt(static fn(): string => '{"email":"john@example.com"}');
+
+        self::assertSame('john@example.com', $entity->getEmail());
+        self::assertSame(\hash_hmac('sha512', 'john', 'secret'), $entity->getUsername());
+    }
+
+    public function testDecryptThrowsWhenDecryptedDataIsNotArray(): void
+    {
+        $entity = new EncryptableEntityStub();
+        $entity->encrypt(...$this->closures($this->createFieldHasher()));
+
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage('Decrypted data has to be an array.');
+
+        $entity->decrypt(static fn(): string => 'not-json');
+    }
+
+    public function testEncryptPassesEntityClassAndPropertyNameToHashCalculator(): void
+    {
+        $calls = [];
+        $encryptor = static fn(string $value): EncryptedString => new EncryptedString('some-key', $value);
+        $hashCalculator = static function (string ...$arguments) use (&$calls): string {
+            $calls[] = $arguments;
+
+            return 'some-hash';
+        };
+        $childEntity = new EncryptableChildEntityStub(email: 'jane@example.com', secretCode: 'Code-123');
+        $proxyEntity = new EncryptableProxyEntityStub(email: 'john@example.com');
+
+        $childEntity->encrypt($encryptor, $hashCalculator);
+        $proxyEntity->encrypt($encryptor, $hashCalculator);
+
+        self::assertSame(
+            [
+                [EncryptableChildEntityStub::class, 'email', 'jane@example.com'],
+                [EncryptableChildEntityStub::class, 'secretCode', 'Code-123'],
+                [EncryptableProxyEntityStub::class, 'email', 'john@example.com'],
+            ],
+            $calls
+        );
+    }
+
+    public function testEncryptSetsEncryptionKeyName(): void
+    {
+        $entity = new EncryptableProxyEntityStub(email: 'john@example.com');
+
+        $entity->encrypt(...$this->closures($this->createFieldHasher()));
+
+        self::assertSame('test-key', $entity->getEncryptionKeyName());
+    }
+
     public function testEncryptSucceedsWithComposedFieldOverride(): void
     {
         $calculator = new HmacSha512HashCalculator('secret');
@@ -138,6 +205,19 @@ final class EncryptableTraitEncryptableTest extends AbstractUnitTestCase
         self::assertSame($calculator->calculate('John.Doe@Example.com'), $entity->getEmail());
     }
 
+    public function testEncryptThrowsWhenValueIsNotString(): void
+    {
+        $entity = new EncryptableIntegerFieldEntityStub();
+
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage(\sprintf(
+            'The value of the property "code" in the entity "%s" must be a string or null, but it is "int".',
+            EncryptableIntegerFieldEntityStub::class
+        ));
+
+        $entity->encrypt(...$this->closures($this->createFieldHasher()));
+    }
+
     /**
      * @return array{0: callable(string): \EonX\EasyEncryption\Encryptable\ValueObject\EncryptedString, 1: callable(string, string, string): string}
      */
@@ -150,5 +230,14 @@ final class EncryptableTraitEncryptableTest extends AbstractUnitTestCase
                 return $fieldHasher->hashForField($entityClass, $propertyName, $value);
             },
         ];
+    }
+
+    private function createFieldHasher(): EncryptableFieldHasher
+    {
+        return new EncryptableFieldHasher(
+            new HmacSha512HashCalculator('secret'),
+            new EncryptableMetadata(),
+            new HashNormalizer()
+        );
     }
 }

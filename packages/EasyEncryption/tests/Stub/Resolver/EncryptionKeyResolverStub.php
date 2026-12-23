@@ -11,8 +11,9 @@ final class EncryptionKeyResolverStub extends AbstractEncryptionKeyResolver
 {
     private array $config;
 
-    public function __construct(array|callable $config)
+    public function __construct(array|callable $config, ?int $priority = null)
     {
+        $this->doSetPriority($priority);
         $this->config = \is_array($config) ? $config : $config();
     }
 
