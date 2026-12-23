@@ -35,4 +35,16 @@ abstract class AbstractUnitTestCase extends TestCase
 
         return new Request([], [], [], [], [], $formatted);
     }
+
+    protected static function hideClass(string $hiddenClass): void
+    {
+        foreach (\spl_autoload_functions() as $autoloader) {
+            \spl_autoload_unregister($autoloader);
+            \spl_autoload_register(static function (string $class) use ($autoloader, $hiddenClass): void {
+                if ($class !== $hiddenClass) {
+                    $autoloader($class);
+                }
+            });
+        }
+    }
 }

@@ -23,9 +23,20 @@ use Symfony\Component\Uid\Uuid;
 final class EasyRequestIdBundleTest extends AbstractSymfonyTestCase
 {
     /**
+     * @see testItDoesNotRegisterIntegrationWhenItIsDisabled
+     */
+    public static function provideDisabledIntegrationData(): iterable
+    {
+        yield 'EasyErrorHandler' => ['easy_error_handler', RequestIdErrorResponseBuilder::class];
+        yield 'EasyHttpClient' => ['easy_http_client', RequestIdRequestDataModifier::class];
+        yield 'EasyLogging' => ['easy_logging', RequestIdProcessor::class];
+        yield 'EasyWebhook' => ['easy_webhook', RequestIdWebhookMiddleware::class];
+    }
+
+    /**
      * @see testItDoesNotRegisterIntegrationWhenItsPackageIsNotInstalled
      */
-    public static function provideIntegrationData(): iterable
+    public static function provideNotInstalledIntegrationData(): iterable
     {
         yield 'EasyErrorHandler' => [RequestIdErrorResponseBuilder::class, AbstractErrorResponseBuilder::class];
         yield 'EasyHttpClient' => [RequestIdRequestDataModifier::class, RequestDataModifierInterface::class];
@@ -33,27 +44,33 @@ final class EasyRequestIdBundleTest extends AbstractSymfonyTestCase
         yield 'EasyWebhook' => [RequestIdWebhookMiddleware::class, AbstractConfigureOnceMiddleware::class];
     }
 
-    #[DataProvider('provideIntegrationData')]
+    #[DataProvider('provideDisabledIntegrationData')]
+    public function testItDoesNotRegisterIntegrationWhenItIsDisabled(string $configKey, string $service): void
+    {
+        $container = self::createContainer([
+            $configKey => false,
+        ]);
+
+        $integrations = [
+            RequestIdErrorResponseBuilder::class,
+            RequestIdProcessor::class,
+            RequestIdRequestDataModifier::class,
+            RequestIdWebhookMiddleware::class,
+        ];
+        self::assertSame(
+            \array_values(\array_diff($integrations, [$service])),
+            \array_values(\array_filter($integrations, $container->hasDefinition(...)))
+        );
+    }
+
+    #[DataProvider('provideNotInstalledIntegrationData')]
     #[RunInSeparateProcess]
     public function testItDoesNotRegisterIntegrationWhenItsPackageIsNotInstalled(
         string $service,
         string $dependency,
     ): void {
-        foreach (\spl_autoload_functions() as $autoloader) {
-            \spl_autoload_unregister($autoloader);
-            \spl_autoload_register(static function (string $class) use ($autoloader, $dependency): void {
-                if ($class !== $dependency) {
-                    $autoloader($class);
-                }
-            });
-        }
-        $container = new ContainerBuilder(new ParameterBag([
-            'kernel.build_dir' => \sys_get_temp_dir(),
-            'kernel.environment' => 'test',
-        ]));
-
-        new EasyRequestIdBundle()
-            ->getContainerExtension()?->load([], $container);
+        self::hideClass($dependency);
+        $container = self::createContainer();
 
         self::assertTrue($container->hasDefinition(RequestIdProviderInterface::class));
         self::assertFalse($container->hasDefinition($service));
@@ -61,13 +78,7 @@ final class EasyRequestIdBundleTest extends AbstractSymfonyTestCase
 
     public function testItRegistersIntegrationsWhenTheirPackagesAreInstalled(): void
     {
-        $container = new ContainerBuilder(new ParameterBag([
-            'kernel.build_dir' => \sys_get_temp_dir(),
-            'kernel.environment' => 'test',
-        ]));
-
-        new EasyRequestIdBundle()
-            ->getContainerExtension()?->load([], $container);
+        $container = self::createContainer();
 
         self::assertTrue($container->hasDefinition(RequestIdErrorResponseBuilder::class));
         self::assertTrue($container->hasDefinition(RequestIdProcessor::class));
@@ -99,5 +110,18 @@ final class EasyRequestIdBundleTest extends AbstractSymfonyTestCase
 
         self::assertTrue(Uuid::isValid($requestIdProvider->getCorrelationId()));
         self::assertTrue(Uuid::isValid($requestIdProvider->getRequestId()));
+    }
+
+    private static function createContainer(?array $config = null): ContainerBuilder
+    {
+        $container = new ContainerBuilder(new ParameterBag([
+            'kernel.build_dir' => \sys_get_temp_dir(),
+            'kernel.environment' => 'test',
+        ]));
+
+        new EasyRequestIdBundle()
+            ->getContainerExtension()?->load([$config ?? []], $container);
+
+        return $container;
     }
 }

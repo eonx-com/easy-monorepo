@@ -5,6 +5,7 @@ namespace EonX\EasyRequestId\Tests\Application\Messenger\Listener;
 
 use EonX\EasyRequestId\Common\Provider\RequestIdProviderInterface;
 use EonX\EasyRequestId\Common\ValueObject\RequestIdInfo;
+use EonX\EasyRequestId\Messenger\Stamp\RequestIdStamp;
 use EonX\EasyRequestId\Tests\Application\AbstractApplicationTestCase;
 use EonX\EasyRequestId\Tests\Fixture\App\Message\SomeMessage;
 use EonX\EasyRequestId\Tests\Fixture\App\MessageHandler\SomeMessageHandler;
@@ -54,6 +55,22 @@ final class WorkerMessageReceivedListenerTest extends AbstractApplicationTestCas
         self::assertIsString($extra['X-REQUEST-ID'] ?? null);
         self::assertTrue(Uuid::isValid($extra['X-CORRELATION-ID']));
         self::assertTrue(Uuid::isValid($extra['X-REQUEST-ID']));
+    }
+
+    public function testInvokeSucceedsWithLastStamp(): void
+    {
+        self::bootKernel();
+        self::getContainer()->get('messenger.transport.async')
+            ->send(new Envelope(new SomeMessage(), [
+                new RequestIdStamp('old-correlation-id', 'old-request-id'),
+                new RequestIdStamp('correlation-id', 'request-id'),
+            ]));
+
+        self::runWorker();
+
+        $extra = self::getLogRecord(SomeMessageHandler::LOG_MESSAGE)->extra;
+        self::assertSame('correlation-id', $extra['X-CORRELATION-ID'] ?? null);
+        self::assertSame('request-id', $extra['X-REQUEST-ID'] ?? null);
     }
 
     private static function runWorker(): void

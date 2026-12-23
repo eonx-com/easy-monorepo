@@ -20,5 +20,6 @@ return App::config([
             ],
         ],
         'test' => true,
+        'validation' => true,
     ],
 ]);

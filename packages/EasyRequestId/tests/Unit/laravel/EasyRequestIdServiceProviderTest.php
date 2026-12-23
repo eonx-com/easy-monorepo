@@ -3,29 +3,53 @@ declare(strict_types=1);
 
 namespace EonX\EasyRequestId\Tests\Unit\Laravel;
 
+use EonX\EasyErrorHandler\Bundle\Enum\ConfigTag as EasyErrorHandlerConfigTag;
+use EonX\EasyErrorHandler\Laravel\EasyErrorHandlerServiceProvider;
+use EonX\EasyHttpClient\Bundle\Enum\ConfigTag as EasyHttpClientConfigTag;
 use EonX\EasyHttpClient\Common\Event\HttpRequestSentEvent;
+use EonX\EasyHttpClient\Laravel\EasyHttpClientServiceProvider;
+use EonX\EasyLogging\Bundle\Enum\ConfigTag as EasyLoggingConfigTag;
 use EonX\EasyLogging\Laravel\EasyLoggingServiceProvider;
 use EonX\EasyRequestId\Common\Provider\RequestIdProviderInterface;
+use EonX\EasyRequestId\EasyErrorHandler\Builder\RequestIdErrorResponseBuilder;
+use EonX\EasyRequestId\EasyHttpClient\Modifier\RequestIdRequestDataModifier;
+use EonX\EasyRequestId\EasyLogging\Processor\RequestIdProcessor;
+use EonX\EasyRequestId\EasyWebhook\Middleware\RequestIdWebhookMiddleware;
 use EonX\EasyRequestId\Laravel\EasyRequestIdServiceProvider;
 use EonX\EasyRequestId\Laravel\Middleware\RequestIdMiddleware;
 use EonX\EasyRequestId\Tests\Fixture\App\Listener\SentRequestListener;
 use EonX\EasyRequestId\Tests\Fixture\Job\SomeJob;
 use EonX\EasyTest\HttpClient\Trait\HttpClientApplicationTestTrait;
 use EonX\EasyWebhook\Bundle\Enum\ConfigServiceId as EasyWebhookConfigServiceId;
+use EonX\EasyWebhook\Bundle\Enum\ConfigTag as EasyWebhookConfigTag;
 use EonX\EasyWebhook\Common\Client\WebhookClientInterface;
 use EonX\EasyWebhook\Common\Entity\Webhook;
+use EonX\EasyWebhook\Laravel\EasyWebhookServiceProvider;
 use Illuminate\Contracts\Bus\Dispatcher;
+use Illuminate\Foundation\Application;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Queue\WorkerOptions;
 use Illuminate\Support\ServiceProvider;
 use Monolog\LogRecord;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Uid\Uuid;
 
 final class EasyRequestIdServiceProviderTest extends AbstractLaravelTestCase
 {
     use HttpClientApplicationTestTrait;
+
+    /**
+     * @see testItDoesNotRegisterIntegrationWhenItIsDisabled
+     */
+    public static function provideDisabledIntegrationData(): iterable
+    {
+        yield 'EasyErrorHandler' => ['easy_error_handler', RequestIdErrorResponseBuilder::class];
+        yield 'EasyHttpClient' => ['easy_http_client', RequestIdRequestDataModifier::class];
+        yield 'EasyLogging' => ['easy_logging', RequestIdProcessor::class];
+        yield 'EasyWebhook' => ['easy_webhook', RequestIdWebhookMiddleware::class];
+    }
 
     /**
      * @see testItRegistersEasyErrorHandlerIntegrationOnlyWhenEnabled
@@ -53,6 +77,17 @@ final class EasyRequestIdServiceProviderTest extends AbstractLaravelTestCase
         ];
     }
 
+    /**
+     * @see testItDoesNotRegisterIntegrationWhenItsPackageIsNotInstalled
+     */
+    public static function provideNotInstalledIntegrationData(): iterable
+    {
+        yield 'EasyErrorHandler' => [RequestIdErrorResponseBuilder::class, EasyErrorHandlerConfigTag::class];
+        yield 'EasyHttpClient' => [RequestIdRequestDataModifier::class, EasyHttpClientConfigTag::class];
+        yield 'EasyLogging' => [RequestIdProcessor::class, EasyLoggingConfigTag::class];
+        yield 'EasyWebhook' => [RequestIdWebhookMiddleware::class, EasyWebhookConfigTag::class];
+    }
+
     public function testItAddsRequestIdsToJob(): void
     {
         $app = $this->getApplication();
@@ -73,6 +108,36 @@ final class EasyRequestIdServiceProviderTest extends AbstractLaravelTestCase
             ->extra;
         self::assertSame('correlation-id', $extra['X-CORRELATION-ID'] ?? null);
         self::assertSame('request-id', $extra['X-REQUEST-ID'] ?? null);
+    }
+
+    #[DataProvider('provideDisabledIntegrationData')]
+    public function testItDoesNotRegisterIntegrationWhenItIsDisabled(string $configKey, string $service): void
+    {
+        $app = $this->getApplication([
+            \sprintf('easy-request-id.%s', $configKey) => false,
+        ]);
+
+        self::assertSame([$service], $this->getMissingIntegrations($app));
+    }
+
+    #[DataProvider('provideNotInstalledIntegrationData')]
+    #[RunInSeparateProcess]
+    public function testItDoesNotRegisterIntegrationWhenItsPackageIsNotInstalled(
+        string $service,
+        string $dependency,
+    ): void {
+        self::hideClass($dependency);
+
+        $app = $this->getApplication(
+            excludedProviders: [
+                EasyErrorHandlerServiceProvider::class,
+                EasyHttpClientServiceProvider::class,
+                EasyLoggingServiceProvider::class,
+                EasyWebhookServiceProvider::class,
+            ]
+        );
+
+        self::assertSame([$service], $this->getMissingIntegrations($app));
     }
 
     public function testItKeepsCurrentIdsWhenJobPayloadIsInvalid(): void
@@ -191,6 +256,18 @@ final class EasyRequestIdServiceProviderTest extends AbstractLaravelTestCase
         self::assertSame($expectedRequestId, $headers['X-REQUEST-ID'] ?? null);
     }
 
+    public function testItResolvesFallbackIdsFromMatchedRoute(): void
+    {
+        $response = $this->handleRequest('/request-id');
+
+        /** @var array<string, string> $ids */
+        $ids = \json_decode((string) $response->getContent(), true);
+        self::assertTrue(Uuid::isValid($ids['correlation_id']));
+        self::assertTrue(Uuid::isValid($ids['request_id']));
+        self::assertSame($ids['correlation_id'], $ids['correlation_id_header']);
+        self::assertSame($ids['request_id'], $ids['request_id_header']);
+    }
+
     public function testItResolvesIdsFromMatchedRoute(): void
     {
         $response = $this->handleRequest('/request-id', [
@@ -203,6 +280,36 @@ final class EasyRequestIdServiceProviderTest extends AbstractLaravelTestCase
         self::assertSame('correlation-id', $ids['correlation_id_header']);
         self::assertTrue(Uuid::isValid($ids['request_id']));
         self::assertSame($ids['request_id'], $ids['request_id_header']);
+    }
+
+    public function testItUsesCustomHttpHeaders(): void
+    {
+        $app = $this->getApplication([
+            'easy-request-id.http_headers.correlation_id' => 'X-Custom-Correlation-Id',
+            'easy-request-id.http_headers.request_id' => 'X-Custom-Request-Id',
+        ]);
+        $sentRequestListener = new SentRequestListener();
+        $app->make('events')
+            ->listen(HttpRequestSentEvent::class, $sentRequestListener(...));
+        self::arrangeHttpResponse('https://example.com/');
+        $expectedHeaders = [
+            'X-Custom-Correlation-Id' => 'correlation-id',
+            'X-Custom-Request-Id' => 'request-id',
+        ];
+
+        $response = $this->handleRequest('/failure', $expectedHeaders);
+        $app->make(EasyWebhookConfigServiceId::HttpClient->value)
+            ->request('GET', 'https://example.com/')
+            ->getContent();
+        $app->make(Dispatcher::class)
+            ->dispatch(new SomeJob());
+        $this->handleRequest('/request-id');
+        $this->runWorker();
+
+        self::assertSame('correlation-id', $response->headers->get('X-Custom-Correlation-Id'));
+        self::assertSame('request-id', $response->headers->get('X-Custom-Request-Id'));
+        self::assertSame($expectedHeaders, $sentRequestListener->getHeaders());
+        self::assertSame($expectedHeaders, $this->getLogRecord(SomeJob::LOG_MESSAGE)->extra);
     }
 
     public function testItUsesNewIdsWhenJobPayloadHasNoIds(): void
@@ -262,6 +369,22 @@ final class EasyRequestIdServiceProviderTest extends AbstractLaravelTestCase
         self::assertInstanceOf(LogRecord::class, $record);
 
         return $record;
+    }
+
+    /**
+     * @return class-string[]
+     */
+    private function getMissingIntegrations(Application $app): array
+    {
+        return \array_values(\array_filter(
+            [
+                RequestIdErrorResponseBuilder::class,
+                RequestIdProcessor::class,
+                RequestIdRequestDataModifier::class,
+                RequestIdWebhookMiddleware::class,
+            ],
+            static fn(string $service): bool => $app->bound($service) === false
+        ));
     }
 
     private function runWorker(): void

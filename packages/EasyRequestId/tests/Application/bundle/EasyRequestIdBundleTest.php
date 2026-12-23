@@ -57,15 +57,35 @@ final class EasyRequestIdBundleTest extends AbstractApplicationTestCase
         self::bootKernel([
             'environment' => 'test_custom_http_headers',
         ]);
-
-        $response = self::handleRequest('/request-id', [
+        $expectedHeaders = [
             'X-Custom-Correlation-Id' => 'correlation-id',
             'X-Custom-Request-Id' => 'request-id',
-        ]);
+        ];
 
+        $errorResponse = self::handleRequest('/failure', [
+            'Accept' => 'application/json',
+            ...$expectedHeaders,
+        ]);
+        $response = self::handleRequest('/request-id', $expectedHeaders);
+        self::getContainer()->get(LoggerInterface::class)
+            ->info('Some log.');
+        $sentHeaders = self::sendHttpRequest();
+        self::arrangeHttpResponse('https://example.com/webhook');
+        $webhookResult = self::getContainer()->get(WebhookClientInterface::class)
+            ->sendWebhook(Webhook::create('https://example.com/webhook')->sendNow());
+
+        self::assertSame('correlation-id', $errorResponse->headers->get('X-Custom-Correlation-Id'));
+        self::assertSame('request-id', $errorResponse->headers->get('X-Custom-Request-Id'));
         self::assertSame(
             'X-Custom-Correlation-Id=correlation-id;X-Custom-Request-Id=request-id',
             $response->getContent()
+        );
+        self::assertSame($expectedHeaders, self::getLogRecord('Some log.')->extra);
+        self::assertSame($expectedHeaders, $sentHeaders);
+        self::assertSame(
+            $expectedHeaders,
+            $webhookResult->getWebhook()
+                ->getHttpClientOptions()['headers'] ?? null
         );
     }
 }
