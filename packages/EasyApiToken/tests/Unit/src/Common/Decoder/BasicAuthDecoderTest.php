@@ -9,6 +9,18 @@ use EonX\EasyApiToken\Tests\Unit\AbstractUnitTestCase;
 
 final class BasicAuthDecoderTest extends AbstractUnitTestCase
 {
+    public function testBasicAuthKeepsOriginalToken(): void
+    {
+        $credentials = \base64_encode('username:password');
+
+        $token = new BasicAuthDecoder()
+            ->decode($this->createRequest([
+                'HTTP_AUTHORIZATION' => 'Basic ' . $credentials,
+            ]));
+
+        self::assertSame($credentials, \trim((string) $token?->getOriginalToken()));
+    }
+
     public function testBasicAuthNullIfAuthorizationHeaderNotSet(): void
     {
         self::assertNull(new BasicAuthDecoder()->decode($this->createRequest()));

@@ -9,6 +9,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\SecurityBundle\Security\FirewallMap;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\Security\Http\FirewallMap as SecurityFirewallMap;
 
 final class AbstractFirewallAwareDecoderProviderTest extends AbstractSymfonyTestCase
 {
@@ -58,5 +59,62 @@ final class AbstractFirewallAwareDecoderProviderTest extends AbstractSymfonyTest
         $provider->getDecoders();
 
         self::assertSame($expectedFirewall, $provider->getFirewall());
+    }
+
+    public function testGetDecodersKeepsFirewallUntilReset(): void
+    {
+        $request = new Request();
+        $request->attributes->set('_firewall_context', 'firewall_context');
+        $requestStack = new RequestStack();
+        $requestStack->push($request);
+        $provider = $this->createProviderWithFirewall($requestStack);
+        $provider->getDecoders();
+        $requestStack->pop();
+
+        $provider->getDecoders();
+        $firewallBeforeReset = $provider->getFirewall();
+        $provider->reset();
+        $provider->getDecoders();
+
+        self::assertSame('my-firewall', $firewallBeforeReset);
+        self::assertNull($provider->getFirewall());
+    }
+
+    public function testGetDecodersUsesFirewallOfMainRequestInSubRequest(): void
+    {
+        $request = new Request();
+        $request->attributes->set('_firewall_context', 'firewall_context');
+        $requestStack = new RequestStack();
+        $requestStack->push($request);
+        $requestStack->push(new Request());
+        $provider = $this->createProviderWithFirewall($requestStack);
+
+        $provider->getDecoders();
+
+        self::assertSame('my-firewall', $provider->getFirewall());
+    }
+
+    public function testGetDecodersUsesNoFirewallWithUnsupportedFirewallMap(): void
+    {
+        $requestStack = new RequestStack();
+        $requestStack->push(new Request());
+        $provider = new FirewallAwareDecoderProviderStub();
+        $provider->setFirewallMap(new SecurityFirewallMap());
+        $provider->setRequestStack($requestStack);
+
+        $provider->getDecoders();
+
+        self::assertNull($provider->getFirewall());
+    }
+
+    private function createProviderWithFirewall(RequestStack $requestStack): FirewallAwareDecoderProviderStub
+    {
+        $container = $this->getKernel([__DIR__ . '/../../../../Fixture/config/default_firewall_context.php'])
+            ->getContainer();
+        $provider = new FirewallAwareDecoderProviderStub();
+        $provider->setFirewallMap(new FirewallMap($container, ['firewall_context' => true]));
+        $provider->setRequestStack($requestStack);
+
+        return $provider;
     }
 }

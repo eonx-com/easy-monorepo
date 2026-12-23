@@ -5,10 +5,14 @@ namespace EonX\EasyApiToken\Tests\Unit\AwsCognito\Provider;
 
 use EonX\EasyApiToken\AwsCognito\Provider\AwsCognitoJwkProvider;
 use EonX\EasyApiToken\AwsCognito\ValueObject\UserPoolConfig;
+use EonX\EasyApiToken\Tests\Fixture\Autoloader\PhpseclibAutoloader;
 use EonX\EasyApiToken\Tests\Unit\AbstractUnitTestCase;
 use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
+use LogicException;
 use OpenSSLAsymmetricKey;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
@@ -19,6 +23,16 @@ final class AwsCognitoJwkProviderTest extends AbstractUnitTestCase
     private const string KEYS_DIR = __DIR__ . '/../../../../Fixture/keys';
 
     private const string KEY_ID = 'key-id';
+
+    /**
+     * @see testGetJwksConvertsJwkToPemWithPhpseclibNamespace
+     */
+    public static function providePhpseclibNamespaces(): iterable
+    {
+        yield 'phpseclib3' => ['phpseclib3'];
+
+        yield 'phpseclib4' => ['phpseclib4'];
+    }
 
     public function testGetJwksCachesKeys(): void
     {
@@ -32,16 +46,67 @@ final class AwsCognitoJwkProviderTest extends AbstractUnitTestCase
         self::assertSame(1, $httpClient->getRequestsCount());
     }
 
-    public function testGetJwksConvertsJwkToPem(): void
+    #[DataProvider('providePhpseclibNamespaces')]
+    #[RunInSeparateProcess]
+    public function testGetJwksConvertsJwkToPemWithPhpseclibNamespace(string $namespace): void
     {
+        PhpseclibAutoloader::registerWithNamespace($namespace);
         $httpClient = new MockHttpClient(new JsonMockResponse(['keys' => [self::createJwk()]]));
         $provider = new AwsCognitoJwkProvider(new ArrayAdapter(), 3600, $httpClient);
-        $userPoolConfig = self::createUserPoolConfig();
 
-        $result = $provider->getJwks($userPoolConfig);
+        $result = $provider->getJwks(self::createUserPoolConfig());
 
         self::assertSame([self::KEY_ID], \array_keys($result));
         self::assertSame(self::normalizePem(self::getFixturePublicKey()), self::normalizePem($result[self::KEY_ID]));
+    }
+
+    public function testGetJwksFetchesKeysAgainWhenTheirCacheIsExpired(): void
+    {
+        $httpClient = new MockHttpClient(
+            static fn(): JsonMockResponse => new JsonMockResponse(['keys' => [self::createJwk()]])
+        );
+        $provider = new AwsCognitoJwkProvider(new ArrayAdapter(), 0, $httpClient);
+        $userPoolConfig = self::createUserPoolConfig();
+
+        $provider->getJwks($userPoolConfig);
+        $provider->getJwks($userPoolConfig);
+
+        self::assertSame(2, $httpClient->getRequestsCount());
+    }
+
+    public function testGetJwksReturnsAllKeysOfEachUserPool(): void
+    {
+        $firstPublicKey = self::normalizePem(self::getFixturePublicKey());
+        $secondPublicKey = self::normalizePem(self::createPublicKey());
+        $thirdPublicKey = self::normalizePem(self::createPublicKey());
+        $firstPoolResponse = new JsonMockResponse([
+            'keys' => [
+                ['kid' => 'key-1'] + self::createJwk($firstPublicKey),
+                ['kid' => 'key-2'] + self::createJwk($secondPublicKey),
+            ],
+        ]);
+        $secondPoolResponse = new JsonMockResponse([
+            'keys' => [['kid' => 'key-3'] + self::createJwk($thirdPublicKey)],
+        ]);
+        $httpClient = new MockHttpClient([$firstPoolResponse, $secondPoolResponse]);
+        $provider = new AwsCognitoJwkProvider(new ArrayAdapter(), 3600, $httpClient);
+
+        $firstPoolKeys = $provider->getJwks(new UserPoolConfig('app', 'region', 'pool-1'));
+        $secondPoolKeys = $provider->getJwks(new UserPoolConfig('app', 'region', 'pool-2'));
+
+        self::assertSame(
+            ['key-1' => $firstPublicKey, 'key-2' => $secondPublicKey],
+            \array_map(self::normalizePem(...), $firstPoolKeys)
+        );
+        self::assertSame(['key-3' => $thirdPublicKey], \array_map(self::normalizePem(...), $secondPoolKeys));
+        self::assertSame(
+            'https://cognito-idp.region.amazonaws.com/pool-1/.well-known/jwks.json',
+            $firstPoolResponse->getRequestUrl()
+        );
+        self::assertSame(
+            'https://cognito-idp.region.amazonaws.com/pool-2/.well-known/jwks.json',
+            $secondPoolResponse->getRequestUrl()
+        );
     }
 
     public function testGetJwksReturnsKeyAbleToVerifySignedJwt(): void
@@ -74,14 +139,29 @@ final class AwsCognitoJwkProviderTest extends AbstractUnitTestCase
         $provider->getJwks(self::createUserPoolConfig());
     }
 
+    #[RunInSeparateProcess]
+    public function testGetJwksThrowsExceptionWhenPhpseclibIsNotInstalled(): void
+    {
+        PhpseclibAutoloader::unregister();
+        $httpClient = new MockHttpClient(new JsonMockResponse(['keys' => [self::createJwk()]]));
+        $provider = new AwsCognitoJwkProvider(new ArrayAdapter(), 3600, $httpClient);
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage(
+            'The phpseclib/phpseclib package (^3.0 or ^4.0) is required to convert JWK to PEM.'
+        );
+
+        $provider->getJwks(self::createUserPoolConfig());
+    }
+
     /**
      * @return array<string, string>
      */
-    private static function createJwk(): array
+    private static function createJwk(?string $publicKey = null): array
     {
-        $publicKey = \openssl_pkey_get_public(self::getFixturePublicKey());
-        self::assertInstanceOf(OpenSSLAsymmetricKey::class, $publicKey);
-        $details = \openssl_pkey_get_details($publicKey);
+        $key = \openssl_pkey_get_public($publicKey ?? self::getFixturePublicKey());
+        self::assertInstanceOf(OpenSSLAsymmetricKey::class, $key);
+        $details = \openssl_pkey_get_details($key);
         self::assertIsArray($details);
 
         return [
@@ -92,6 +172,16 @@ final class AwsCognitoJwkProviderTest extends AbstractUnitTestCase
             'n' => JWT::urlsafeB64Encode($details['rsa']['n']),
             'use' => 'sig',
         ];
+    }
+
+    private static function createPublicKey(): string
+    {
+        $key = \openssl_pkey_new();
+        self::assertInstanceOf(OpenSSLAsymmetricKey::class, $key);
+        $details = \openssl_pkey_get_details($key);
+        self::assertIsArray($details);
+
+        return $details['key'];
     }
 
     private static function createUserPoolConfig(): UserPoolConfig

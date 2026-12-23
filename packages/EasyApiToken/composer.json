@@ -24,9 +24,11 @@
         "paragonie/random_compat": "^2.0",
         "phpseclib/phpseclib": "^3.0.57 || ^4.0.1",
         "phpunit/phpunit": "^12.5|^13.0",
-        "psr-discovery/discovery": "^1.0.2",
+        "psr-discovery/http-client-implementations": "^1.6",
         "symfony/cache": "^7.4 || ^8.0",
-        "symfony/http-client": "^7.4 || ^8.0"
+        "symfony/framework-bundle": "^7.4 || ^8.0",
+        "symfony/http-client": "^7.4 || ^8.0",
+        "symfony/validator": "^7.4 || ^8.0"
     },
     "autoload": {
         "psr-4": {
@@ -38,6 +40,8 @@
     "autoload-dev": {
         "psr-4": {
             "EonX\\EasyApiToken\\Tests\\": "tests",
+            "EonX\\EasyApiToken\\Tests\\Application\\": "tests/Application/src",
+            "EonX\\EasyApiToken\\Tests\\Fixture\\App\\": "tests/Fixture/app/src",
             "EonX\\EasyApiToken\\Tests\\Unit\\": "tests/Unit/src",
             "EonX\\EasyApiToken\\Tests\\Unit\\Bundle\\": "tests/Unit/bundle",
             "EonX\\EasyApiToken\\Tests\\Unit\\Laravel\\": "tests/Unit/laravel"
