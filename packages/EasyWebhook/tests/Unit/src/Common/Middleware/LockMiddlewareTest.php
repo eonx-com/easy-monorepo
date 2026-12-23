@@ -72,4 +72,18 @@ final class LockMiddlewareTest extends AbstractMiddlewareTestCase
             ? self::assertSame($result, $expectedResult)
             : self::assertNotSame($result, $expectedResult);
     }
+
+    public function testProcessUsesCustomLockResourcePattern(): void
+    {
+        $webhook = Webhook::fromArray([
+            WebhookOption::Id->value => 'my-id',
+            WebhookOption::SendNow->value => true,
+        ]);
+        $locker = new LockerStub();
+        $middleware = new LockMiddleware($locker, 'some_pattern_%s');
+
+        $this->process($middleware, $webhook);
+
+        self::assertSame('some_pattern_my-id', $locker->getLockData()?->getResource());
+    }
 }

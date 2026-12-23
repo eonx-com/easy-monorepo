@@ -33,7 +33,8 @@
         "symfony/doctrine-bridge": "^7.4 || ^8.0",
         "symfony/filesystem": "^7.4 || ^8.0",
         "symfony/framework-bundle": "^7.4 || ^8.0",
-        "symfony/polyfill-php83": "^1.30"
+        "symfony/polyfill-php83": "^1.30",
+        "symfony/validator": "^7.4 || ^8.0"
     },
     "autoload": {
         "psr-4": {

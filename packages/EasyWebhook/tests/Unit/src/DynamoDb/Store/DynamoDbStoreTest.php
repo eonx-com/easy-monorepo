@@ -7,6 +7,7 @@ use Carbon\CarbonImmutable;
 use EonX\EasyWebhook\Common\Entity\Webhook;
 use EonX\EasyWebhook\Common\Enum\WebhookStatus;
 use EonX\EasyWebhook\DynamoDb\Store\DynamoDbStore;
+use EonX\EasyWebhook\Tests\Fixture\App\Entity\CustomWebhook;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
@@ -26,6 +27,27 @@ final class DynamoDbStoreTest extends AbstractDynamoDbStoreTestCase
             'ttlAttribute' => 'some-attribute',
             'expectedAttribute' => 'some-attribute',
         ];
+    }
+
+    public function testFindReadsWebhookOfStoredClassFromCustomTable(): void
+    {
+        $sut = new DynamoDbStore(
+            self::getRandomGenerator(),
+            $this->getDataCleaner(),
+            $this->createDynamoDbClient(new MockResponse((string) \json_encode([
+                'Item' => [
+                    'class' => [
+                        'S' => CustomWebhook::class,
+                    ],
+                ],
+            ]))),
+            'some-table'
+        );
+
+        $result = $sut->find('some-webhook');
+
+        self::assertInstanceOf(CustomWebhook::class, $result);
+        self::assertSame('some-table', $this->requests[0]['input']['TableName']);
     }
 
     public function testFindReturnsNullWhenWebhookDoesNotExist(): void

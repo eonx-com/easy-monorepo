@@ -8,9 +8,20 @@ use EonX\EasyWebhook\Common\Exception\NoNextMiddlewareException;
 use EonX\EasyWebhook\Common\Middleware\MethodMiddleware;
 use EonX\EasyWebhook\Common\Stack\Stack;
 use EonX\EasyWebhook\Tests\Unit\AbstractUnitTestCase;
+use stdClass;
 
 final class StackTest extends AbstractUnitTestCase
 {
+    public function testGetMiddlewareSkipsOtherObjects(): void
+    {
+        $middleware = new MethodMiddleware();
+        $stack = new Stack([new stdClass(), $middleware]);
+
+        $result = $stack->getMiddleware();
+
+        self::assertSame([$middleware], $result);
+    }
+
     public function testNextThrowsExceptionIfNoMiddlewareIsLeft(): void
     {
         $stack = new Stack([new MethodMiddleware()]);

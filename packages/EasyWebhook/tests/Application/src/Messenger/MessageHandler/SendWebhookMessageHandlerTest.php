@@ -8,6 +8,7 @@ use EonX\EasyWebhook\Common\Enum\WebhookStatus;
 use EonX\EasyWebhook\Common\Store\StoreInterface;
 use EonX\EasyWebhook\Messenger\Exception\UnrecoverableWebhookMessageException;
 use EonX\EasyWebhook\Messenger\Message\SendWebhookMessage;
+use EonX\EasyWebhook\Messenger\MessageHandler\SendWebhookMessageHandler;
 use EonX\EasyWebhook\Tests\Application\AbstractApplicationTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -50,5 +51,20 @@ final class SendWebhookMessageHandlerTest extends AbstractApplicationTestCase
         $messages = self::getMessagesSentToTransport('async', SendWebhookMessage::class);
         self::assertCount(1, $messages);
         self::assertNull($messages[0]->getResult());
+    }
+
+    public function testItThrowsExceptionWithReasonWhenWebhookCannotBeRerun(): void
+    {
+        self::getService(StoreInterface::class)->store(
+            Webhook::create('https://some-url.example/webhooks')
+                ->id('some-webhook')
+                ->status(WebhookStatus::Success)
+        );
+        $sut = self::getService(SendWebhookMessageHandler::class);
+
+        $this->expectException(UnrecoverableWebhookMessageException::class);
+        $this->expectExceptionMessage('Cannot re-run webhook "some-webhook"');
+
+        $sut(new SendWebhookMessage('some-webhook'));
     }
 }

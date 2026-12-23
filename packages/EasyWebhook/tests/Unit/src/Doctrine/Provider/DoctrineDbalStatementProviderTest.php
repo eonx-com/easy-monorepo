@@ -58,7 +58,10 @@ final class DoctrineDbalStatementProviderTest extends AbstractUnitTestCase
         $provider->migrateStatements();
     }
 
-    #[IgnoreDeprecations]
+    /**
+     * @todo Remove this test when Doctrine DBAL 4 support is dropped
+     */
+    #[IgnoreDeprecations('Doctrine\\\\DBAL\\\\Schema\\\\Table::addColumn is deprecated')]
     public function testMigrateStatementsWithExtendCallablesChangingTableInPlace(): void
     {
         $provider = new DoctrineDbalStatementProvider(self::createConnection(), 'webhooks', 'webhook_results')
@@ -98,7 +101,12 @@ final class DoctrineDbalStatementProviderTest extends AbstractUnitTestCase
         self::assertStringContainsString(', source VARCHAR(20) NOT NULL, PRIMARY KEY', $result[2]);
     }
 
-    #[IgnoreDeprecations]
+    /**
+     * @todo Remove this test when Doctrine DBAL 4 support is dropped
+     */
+    #[IgnoreDeprecations(
+        'Using unqualified names to create or reference objects in a schema that uses qualified names'
+    )]
     public function testMigrateStatementsWithQualifiedAndUnqualifiedTableNames(): void
     {
         $provider = new DoctrineDbalStatementProvider(
@@ -115,7 +123,12 @@ final class DoctrineDbalStatementProviderTest extends AbstractUnitTestCase
         self::assertStringContainsString('CREATE TABLE easy_webhook_results (', \implode("\n", $result));
     }
 
-    #[IgnoreDeprecations]
+    /**
+     * @todo Remove this test when Doctrine DBAL < 4.5 support is dropped
+     */
+    #[IgnoreDeprecations(
+        'Doctrine\\\\DBAL\\\\(Schema\\\\Table::(addColumn|setPrimaryKey\(\))|Types\\\\DateTimeType" type) is deprecated'
+    )]
     #[RunInSeparateProcess]
     public function testMigrateStatementsWithoutSchemaEditor(): void
     {

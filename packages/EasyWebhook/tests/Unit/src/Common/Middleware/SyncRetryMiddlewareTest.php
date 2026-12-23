@@ -117,6 +117,23 @@ final class SyncRetryMiddlewareTest extends AbstractMiddlewareTestCase
         self::assertEquals($expectedStackCalls, $stack->getCalls());
     }
 
+    public function testRetryWaitsForDelayOfStrategy(): void
+    {
+        $webhook = Webhook::create('https://eonx.com')->maxAttempt(2);
+        $resultsStore = new ArrayResultStore(self::getRandomGenerator(), $this->getDataCleaner());
+        $stack = new Stack([
+            new SyncRetryMiddleware($resultsStore, new MultiplierWebhookRetryStrategy(50), false),
+            new MiddlewareStub(null, new Exception('my-message')),
+        ]);
+        $startedAt = \hrtime(true);
+
+        $stack
+            ->next()
+            ->process($webhook, $stack);
+
+        self::assertGreaterThanOrEqual(50, (\hrtime(true) - $startedAt) / 1_000_000);
+    }
+
     public function testRetryWhenResultNotSuccessful(): void
     {
         $webhook = Webhook::create('https://eonx.com')->maxAttempt(3);

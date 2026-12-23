@@ -5,12 +5,47 @@ namespace EonX\EasyWebhook\Tests\Application\Bundle;
 
 use EonX\EasyWebhook\Common\Entity\Webhook;
 use EonX\EasyWebhook\Common\Enum\WebhookStatus;
+use EonX\EasyWebhook\Common\Factory\HttpClientFactory;
 use EonX\EasyWebhook\Tests\Application\AbstractApplicationTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 
 final class EasyWebhookBundleTest extends AbstractApplicationTestCase
 {
+    /**
+     * @see testHttpClientFactoryUsesConfig
+     */
+    public static function provideHttpClientConfig(): iterable
+    {
+        yield 'Defaults' => [
+            'environment' => 'test',
+            'expectedFactory' => new HttpClientFactory(
+                blockPrivateNetworks: true,
+                extraBlockedRanges: [],
+                allowedRanges: [],
+                requestLimitsEnabled: true,
+                timeout: 10,
+                maxDuration: 30,
+                maxResponseBytes: 1048576,
+                allowedHosts: []
+            ),
+        ];
+
+        yield 'Custom' => [
+            'environment' => 'test_custom_http_client',
+            'expectedFactory' => new HttpClientFactory(
+                blockPrivateNetworks: false,
+                extraBlockedRanges: ['203.0.113.0/24'],
+                allowedRanges: ['10.0.0.0/8'],
+                requestLimitsEnabled: false,
+                timeout: 11,
+                maxDuration: 22,
+                maxResponseBytes: 33,
+                allowedHosts: ['some-host.example']
+            ),
+        ];
+    }
+
     /**
      * @see testInvalidSsrfProtectionConfigIsRejected
      */
@@ -54,6 +89,17 @@ final class EasyWebhookBundleTest extends AbstractApplicationTestCase
             ],
         ];
 
+        yield 'Custom signer' => [
+            'environment' => 'test_custom_signer',
+            'expectedMethod' => 'POST',
+            'expectedHeaders' => [
+                'Content-Type' => 'application/json',
+                'X-Webhook-Event' => 'some-event',
+                'X-Webhook-Id' => 'some-webhook',
+                'X-Webhook-Signature' => 'some-secret{"some-key":"some-value"}',
+            ],
+        ];
+
         yield 'Event and ID headers disabled' => [
             'environment' => 'test_headers_disabled',
             'expectedMethod' => 'POST',
@@ -78,6 +124,18 @@ final class EasyWebhookBundleTest extends AbstractApplicationTestCase
         self::assertSame(WebhookStatus::Success, $webhook->getStatus());
         self::assertSame(2, $webhook->getCurrentAttempt());
         self::assertCountOfMessagesSentToAsyncTransport(0);
+    }
+
+    #[DataProvider('provideHttpClientConfig')]
+    public function testHttpClientFactoryUsesConfig(string $environment, HttpClientFactory $expectedFactory): void
+    {
+        self::bootKernel([
+            'environment' => $environment,
+        ]);
+
+        $result = self::getService('test.http_client_factory');
+
+        self::assertEquals($expectedFactory, $result);
     }
 
     #[DataProvider('provideInvalidSsrfProtectionConfig')]

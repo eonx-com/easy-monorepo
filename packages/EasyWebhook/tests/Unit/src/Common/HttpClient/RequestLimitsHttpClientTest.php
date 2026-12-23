@@ -12,6 +12,24 @@ use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 
 final class RequestLimitsHttpClientTest extends AbstractUnitTestCase
 {
+    public function testAbortsWhenChunksTogetherExceedLimit(): void
+    {
+        $client = new RequestLimitsHttpClient(
+            client: new MockHttpClient(new MockResponse([\str_repeat('a', 60), \str_repeat('b', 60)])),
+            timeout: 0,
+            maxDuration: 0,
+            maxResponseBytes: 100
+        );
+
+        try {
+            $client->request('GET', 'https://example.test/big')
+                ->getContent();
+            self::fail('Expected the oversized response to be aborted');
+        } catch (TransportExceptionInterface $exception) {
+            self::assertTrue(WebhookResponseTooLargeException::isInChain($exception));
+        }
+    }
+
     public function testAbortsWhenDeclaredContentLengthExceedsLimit(): void
     {
         $client = new RequestLimitsHttpClient(

@@ -17,6 +17,7 @@ use EonX\EasyWebhook\Common\Middleware\RerunMiddleware;
 use EonX\EasyWebhook\Common\Middleware\ResetStoreMiddleware;
 use EonX\EasyWebhook\Common\Middleware\SendAfterMiddleware;
 use EonX\EasyWebhook\Common\Middleware\SendWebhookMiddleware;
+use EonX\EasyWebhook\Common\Middleware\SignatureHeaderMiddleware;
 use EonX\EasyWebhook\Common\Middleware\StatusAndAttemptMiddleware;
 use EonX\EasyWebhook\Common\Middleware\StoreMiddleware;
 use EonX\EasyWebhook\Common\Middleware\SyncRetryMiddleware;
@@ -46,23 +47,27 @@ final class WebhookDataCollectorTest extends AbstractApplicationTestCase
         );
         self::assertSame(
             [
-                LockMiddleware::class,
-                StoreMiddleware::class,
-                EventsMiddleware::class,
-                StatusAndAttemptMiddleware::class,
-                HandleExceptionsMiddleware::class,
-                ResetStoreMiddleware::class,
-                RerunMiddleware::class,
-                BodyFormatterMiddleware::class,
-                EventHeaderMiddleware::class,
-                IdHeaderMiddleware::class,
-                MethodMiddleware::class,
-                SendAfterMiddleware::class,
-                AsyncMiddleware::class,
-                SyncRetryMiddleware::class,
-                SendWebhookMiddleware::class,
+                [LockMiddleware::class, -5006],
+                [StoreMiddleware::class, -5005],
+                [EventsMiddleware::class, -5004],
+                [StatusAndAttemptMiddleware::class, -5003],
+                [HandleExceptionsMiddleware::class, -5002],
+                [ResetStoreMiddleware::class, -5001],
+                [RerunMiddleware::class, -5000],
+                [BodyFormatterMiddleware::class, 0],
+                [EventHeaderMiddleware::class, 0],
+                [IdHeaderMiddleware::class, 0],
+                [SignatureHeaderMiddleware::class, 100],
+                [MethodMiddleware::class, 5000],
+                [SendAfterMiddleware::class, 5001],
+                [AsyncMiddleware::class, 5002],
+                [SyncRetryMiddleware::class, 5003],
+                [SendWebhookMiddleware::class, 5004],
             ],
-            \array_column($result, 'class')
+            \array_map(
+                static fn(array $middleware): array => [$middleware['class'], $middleware['priority']],
+                $result
+            )
         );
     }
 

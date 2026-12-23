@@ -17,7 +17,9 @@ use stdClass;
 use Symfony\Component\DependencyInjection\Container;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Middleware\StackMiddleware;
+use Symfony\Component\Messenger\Stamp\DelayStamp;
 use Symfony\Component\Messenger\Stamp\ReceivedStamp;
+use Symfony\Component\Messenger\Stamp\RedeliveryStamp;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use Throwable;
 
@@ -93,5 +95,30 @@ final class RetrySendWebhookMiddlewareTest extends AbstractUnitTestCase
         $middleware->handle(new Envelope($message, [new ReceivedStamp('async')]), new StackMiddleware());
 
         self::assertCount($expectedSentMessages, $transport->getSent());
+    }
+
+    public function testHandleSendsTheMessageBackToItsTransportWithoutResult(): void
+    {
+        $webhook = Webhook::create('https://eonx.com')
+            ->currentAttempt(2)
+            ->maxAttempt(3);
+        $message = new SendWebhookMessage('webhook-id')
+            ->setResult(new WebhookResult($webhook, null, new WebhookRequestFailedException('failed')));
+        $asyncTransport = new InMemoryTransport();
+        $otherTransport = new InMemoryTransport();
+        $container = new Container();
+        $container->set('async', $asyncTransport);
+        $container->set('other', $otherTransport);
+        $middleware = new RetrySendWebhookMiddleware($container, new MultiplierWebhookRetryStrategy(5000));
+
+        $middleware->handle(new Envelope($message, [new ReceivedStamp('other')]), new StackMiddleware());
+
+        self::assertSame([], $asyncTransport->getSent());
+        self::assertCount(1, $otherTransport->getSent());
+        $envelope = $otherTransport->getSent()[0];
+        self::assertSame(5000, $envelope->last(DelayStamp::class)?->getDelay());
+        self::assertSame(2, $envelope->last(RedeliveryStamp::class)?->getRetryCount());
+        self::assertSame($message, $envelope->getMessage());
+        self::assertNull($message->getResult());
     }
 }

@@ -51,10 +51,11 @@ final class DoctrineDbalResultStoreTest extends AbstractDoctrineDbalStoreTestCas
             ->store($result);
 
         $row = $this->fetchStoredRow();
-        /** @var array{content: string, headers: array<string, string[]>, status_code: int} $response */
+        /** @var array{content: string, headers: array<string, string[]>, info: array{http_code: int}, status_code: int} $response */
         $response = \json_decode((string) $row['response'], true);
         self::assertSame('some-content', $response['content']);
         self::assertSame(['some-value'], $response['headers']['x-some-header']);
+        self::assertSame(201, $response['info']['http_code']);
         self::assertSame(201, $response['status_code']);
         self::assertSame('{"headers":{"X-Some-Header":"some-value"}}', $row['http_options']);
         self::assertSame('PUT', $row['method']);
@@ -81,6 +82,38 @@ final class DoctrineDbalResultStoreTest extends AbstractDoctrineDbalStoreTestCas
         self::assertStringContainsString('some-message', (string) $row['throwable']);
         self::assertSame('2026-01-01 12:00:00', $row['created_at']);
         self::assertSame('2026-01-01 12:00:05', $row['updated_at']);
+    }
+
+    public function testStoreUpdatesOnlyGivenResult(): void
+    {
+        $store = $this->getStore();
+        $store->store(new WebhookResult(self::createWebhook())->setId('some-result'));
+        $store->store(new WebhookResult(self::createWebhook())->setId('other-result'));
+
+        $store->store(
+            new WebhookResult(self::createWebhook(), null, new RuntimeException('some-message'))
+                ->setId('some-result')
+        );
+
+        $failedResultIds = $this->getDoctrineDbalConnection()
+            ->fetchFirstColumn('SELECT id FROM easy_webhook_results WHERE throwable IS NOT NULL');
+        self::assertSame(['some-result'], $failedResultIds);
+    }
+
+    public function testStoreUsesCustomTable(): void
+    {
+        $connection = $this->getDoctrineDbalConnection();
+        $connection->executeStatement('CREATE TABLE some_results AS SELECT * FROM easy_webhook_results');
+        $store = new DoctrineDbalResultStore(
+            self::getRandomGenerator(),
+            $connection,
+            $this->getDataCleaner(),
+            'some_results'
+        );
+
+        $store->store(new WebhookResult(self::createWebhook())->setId('some-result'));
+
+        self::assertSame(['some-result'], $connection->fetchFirstColumn('SELECT id FROM some_results'));
     }
 
     private static function createWebhook(): WebhookInterface
