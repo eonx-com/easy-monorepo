@@ -17,9 +17,12 @@ return [
     ],
     EasyDoctrineBundle::class => [
         'all' => true,
+        'no_easy_doctrine_bundle' => false,
     ],
     EasyEncryptionBundle::class => [
+        'encryptable_field_class_not_found' => true,
         'encryptable_fields_integration' => true,
+        'subject_class_not_found' => true,
     ],
     DoctrineBundle::class => [
         'all' => true,

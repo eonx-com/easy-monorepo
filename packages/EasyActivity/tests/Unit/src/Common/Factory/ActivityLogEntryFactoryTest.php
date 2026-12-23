@@ -12,6 +12,7 @@ use EonX\EasyActivity\Tests\Fixture\App\Entity\ActivityLogEntity;
 use EonX\EasyActivity\Tests\Fixture\App\Entity\Article;
 use EonX\EasyActivity\Tests\Fixture\App\Entity\Author;
 use EonX\EasyActivity\Tests\Fixture\App\Entity\Comment;
+use EonX\EasyActivity\Tests\Fixture\App\ValueObject\AuthorExtra;
 use EonX\EasyActivity\Tests\Unit\AbstractUnitTestCase;
 use Symfony\Component\Uid\NilUuid;
 
@@ -61,6 +62,23 @@ final class ActivityLogEntryFactoryTest extends AbstractUnitTestCase
     }
 
     /**
+     * @see packages/EasyActivity/tests/Fixture/app/config/packages/custom_actor_resolver
+     */
+    public function testCreateSucceedsWithActorResolvedFromObject(): void
+    {
+        self::bootKernel(['environment' => 'custom_actor_resolver']);
+        $sut = self::getService(ActivityLogEntryFactoryInterface::class);
+        $author = new Author();
+        $author->setId('some-author-id');
+        $author->setName('John');
+
+        $result = $sut->create(ActivityAction::Update, $author, ['position' => [1, 2]]);
+
+        self::assertNotNull($result);
+        self::assertSame('John', $result->getActorName());
+    }
+
+    /**
      * @see packages/EasyActivity/tests/Fixture/app/config/packages/only_allowed_actions
      */
     public function testCreateSucceedsWithAllowedActions(): void
@@ -87,6 +105,33 @@ final class ActivityLogEntryFactoryTest extends AbstractUnitTestCase
 
         self::assertNull($createActionResult);
         self::assertNotNull($updateActionResult);
+    }
+
+    /**
+     * @see packages/EasyActivity/tests/Fixture/app/config/packages/allowed_properties_of_related_object
+     */
+    public function testCreateSucceedsWithAllowedPropertiesOfRelatedObject(): void
+    {
+        self::bootKernel(['environment' => 'allowed_properties_of_related_object']);
+        $sut = self::getService(ActivityLogEntryFactoryInterface::class);
+        $author = new Author();
+        $author->setId('some-author-id');
+        $author->setName('John');
+        $author->setPosition(1);
+
+        $result = $sut->create(
+            ActivityAction::Create,
+            new Article()
+                ->setId('some-article-id'),
+            [
+                'author' => [null, $author],
+                'content' => [null, 'Content'],
+                'title' => [null, 'Title'],
+            ]
+        );
+
+        self::assertNotNull($result);
+        self::assertSame('{"author":{"id":"some-author-id","name":"John"},"title":"Title"}', $result->getSubjectData());
     }
 
     /**
@@ -150,6 +195,32 @@ final class ActivityLogEntryFactoryTest extends AbstractUnitTestCase
         self::assertNotNull($result);
         self::assertSame('a:1:{s:5:"field";i:1;}', $result->getSubjectData());
         self::assertSame('a:1:{s:5:"field";i:2;}', $result->getSubjectOldData());
+    }
+
+    /**
+     * @see packages/EasyActivity/tests/Fixture/app/config/packages/fully_serializable_properties
+     */
+    public function testCreateSucceedsWithFullySerializableProperties(): void
+    {
+        self::bootKernel(['environment' => 'fully_serializable_properties']);
+        $sut = self::getService(ActivityLogEntryFactoryInterface::class);
+
+        $result = $sut->create(
+            ActivityAction::Create,
+            new Article()
+                ->setId('some-article-id'),
+            [
+                'authorExtra' => [null, new AuthorExtra()->setPhone('111')],
+                'editorExtra' => [null, new AuthorExtra()->setPhone('222')],
+                'reviewerExtra' => [null, new AuthorExtra()->setPhone('333')],
+            ]
+        );
+
+        self::assertNotNull($result);
+        self::assertSame(
+            '{"authorExtra":{"phone":"111"},"editorExtra":{"phone":"222"},"reviewerExtra":[]}',
+            $result->getSubjectData()
+        );
     }
 
     public function testCreateSucceedsWithObjectThatImplementsSubjectInterface(): void

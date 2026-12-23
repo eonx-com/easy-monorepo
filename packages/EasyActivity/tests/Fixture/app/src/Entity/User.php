@@ -20,6 +20,7 @@ class User extends BaseUser
     #[ORM\Id]
     private string $id;
 
+    #[EncryptableField]
     #[ORM\Column(type: Types::STRING, length: 255)]
     private string $password;
 

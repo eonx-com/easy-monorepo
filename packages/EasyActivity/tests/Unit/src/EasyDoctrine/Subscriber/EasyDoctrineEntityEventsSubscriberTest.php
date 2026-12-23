@@ -9,6 +9,7 @@ use Carbon\CarbonImmutable;
 use EonX\EasyActivity\Common\Enum\ActivityAction;
 use EonX\EasyActivity\Common\Resolver\ActorResolverInterface;
 use EonX\EasyActivity\Common\Resolver\DefaultActorResolver;
+use EonX\EasyActivity\EasyDoctrine\Subscriber\EasyDoctrineEntityEventsSubscriberInterface;
 use EonX\EasyActivity\Tests\Fixture\App\Entity\ActivityLog;
 use EonX\EasyActivity\Tests\Fixture\App\Entity\Article;
 use EonX\EasyActivity\Tests\Fixture\App\Entity\Author;
@@ -90,6 +91,45 @@ final class EasyDoctrineEntityEventsSubscriberTest extends AbstractUnitTestCase
             ->setTitle('Resolver')
             ->setContent('Test actor resolver');
         $entityManager->persist($article);
+        $entityManager->flush();
+
+        self::assertEntityCount(ActivityLog::class, 0);
+    }
+
+    /**
+     * @see packages/EasyActivity/tests/Fixture/app/config/packages/default_subject_config
+     */
+    public function testLoggerDoesNothingWhenSubscriberIsDisabledAtRuntime(): void
+    {
+        self::bootKernel(['environment' => 'default_subject_config']);
+        $this->initDatabase();
+        $entityManager = self::getEntityManager();
+        self::getService(EasyDoctrineEntityEventsSubscriberInterface::class)->disable();
+
+        $entityManager->persist(
+            new Article()
+                ->setTitle('Title')
+                ->setContent('Content')
+        );
+        $entityManager->flush();
+
+        self::assertEntityCount(ActivityLog::class, 0);
+    }
+
+    /**
+     * @see packages/EasyActivity/tests/Fixture/app/config/packages/easy_doctrine_subscriber_disabled
+     */
+    public function testLoggerDoesNothingWhenSubscriberIsDisabledInConfig(): void
+    {
+        self::bootKernel(['environment' => 'easy_doctrine_subscriber_disabled']);
+        $this->initDatabase();
+        $entityManager = self::getEntityManager();
+
+        $entityManager->persist(
+            new Article()
+                ->setTitle('Title')
+                ->setContent('Content')
+        );
         $entityManager->flush();
 
         self::assertEntityCount(ActivityLog::class, 0);
@@ -255,6 +295,26 @@ final class EasyDoctrineEntityEventsSubscriberTest extends AbstractUnitTestCase
                 'updatedAt' => $now,
             ]
         );
+    }
+
+    /**
+     * @see packages/EasyActivity/tests/Fixture/app/config/packages/easy_doctrine_subscriber_disabled
+     */
+    public function testLoggerSucceedsWhenSubscriberIsEnabledAtRuntime(): void
+    {
+        self::bootKernel(['environment' => 'easy_doctrine_subscriber_disabled']);
+        $this->initDatabase();
+        $entityManager = self::getEntityManager();
+        self::getService(EasyDoctrineEntityEventsSubscriberInterface::class)->enable();
+
+        $entityManager->persist(
+            new Article()
+                ->setTitle('Title')
+                ->setContent('Content')
+        );
+        $entityManager->flush();
+
+        self::assertEntityCount(ActivityLog::class, 1);
     }
 
     /**

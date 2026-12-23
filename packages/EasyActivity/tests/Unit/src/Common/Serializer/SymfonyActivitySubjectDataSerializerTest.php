@@ -9,13 +9,16 @@ use Doctrine\Common\Collections\ArrayCollection;
 use EonX\EasyActivity\Bundle\Enum\ConfigServiceId;
 use EonX\EasyActivity\Common\Entity\ActivitySubject;
 use EonX\EasyActivity\Common\Entity\ActivitySubjectInterface;
+use EonX\EasyActivity\Common\Serializer\ActivitySubjectDataSerializerInterface;
 use EonX\EasyActivity\Common\Serializer\SymfonyActivitySubjectDataSerializer;
+use EonX\EasyActivity\Tests\Fixture\App\Entity\ActivityLogEntity;
 use EonX\EasyActivity\Tests\Fixture\App\Entity\Article;
 use EonX\EasyActivity\Tests\Fixture\App\Entity\Author;
 use EonX\EasyActivity\Tests\Fixture\App\Entity\Comment;
 use EonX\EasyActivity\Tests\Fixture\App\ValueObject\AuthorExtra;
 use EonX\EasyActivity\Tests\Unit\AbstractUnitTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\SerializerInterface;
 use Symfony\Component\Uid\NilUuid;
 
@@ -44,6 +47,16 @@ final class SymfonyActivitySubjectDataSerializerTest extends AbstractUnitTestCas
             'disallowedProperties' => [],
             'fullySerializableProperties' => [],
             'expectedResult' => '{"id":"00000000-0000-0000-0000-000000000000","name":"John Doe","position":1}',
+        ];
+
+        yield 'Subject with null allowed_properties' => [
+            'data' => [
+                'id' => $entityId,
+            ],
+            'subject' => new ActivityLogEntity($entityId, Author::class, null),
+            'disallowedProperties' => [],
+            'fullySerializableProperties' => [],
+            'expectedResult' => null,
         ];
 
         $disallowedProperties = [
@@ -239,6 +252,29 @@ final class SymfonyActivitySubjectDataSerializerTest extends AbstractUnitTestCas
             'fullySerializableProperties' => [],
             'expectedResult' => '{"name":"John Doe","authorExtra":{"phone":"1234567890"}}',
         ];
+    }
+
+    public function testSerializePassesIriToNormalizers(): void
+    {
+        $sut = self::getService(ActivitySubjectDataSerializerInterface::class);
+
+        $result = $sut->serialize(
+            ['title' => 'Title'],
+            new ActivityLogEntity('some-subject-id', 'some-subject-type', []),
+            [
+                AbstractNormalizer::CALLBACKS => [
+                    'title' => static fn(
+                        mixed $value,
+                        object $object,
+                        string $attribute,
+                        ?string $format,
+                        array $context,
+                    ): mixed => $context['iri'] ?? null,
+                ],
+            ]
+        );
+
+        self::assertSame('{"title":"not-needed-for-activity-log"}', $result);
     }
 
     #[DataProvider('provideDataForSerializeSucceeds')]
