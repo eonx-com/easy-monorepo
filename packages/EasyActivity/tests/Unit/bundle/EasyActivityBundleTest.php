@@ -6,7 +6,6 @@ namespace EonX\EasyActivity\Tests\Unit\Bundle;
 use EonX\EasyActivity\Common\Enum\ActivityAction;
 use EonX\EasyActivity\Common\Logger\ActivityLoggerInterface;
 use EonX\EasyActivity\Common\Serializer\ActivitySubjectDataSerializerInterface;
-use EonX\EasyActivity\Doctrine\Provider\DoctrineDbalStatementProvider;
 use EonX\EasyActivity\EasyDoctrine\Subscriber\EasyDoctrineEntityEventsSubscriberInterface;
 use EonX\EasyActivity\Tests\Fixture\App\Entity\ActivityLog;
 use EonX\EasyActivity\Tests\Fixture\App\Entity\ActivityLogEntity;
@@ -17,7 +16,6 @@ use EonX\EasyActivity\Tests\Unit\AbstractUnitTestCase;
 use EonX\EasyDoctrine\EntityEvent\Listener\EntityEventListener;
 use EonX\EasyEncryption\Encryptable\Attribute\EncryptableField;
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use stdClass;
 use Symfony\Component\Config\Definition\Exception\InvalidTypeException;
@@ -86,14 +84,12 @@ final class EasyActivityBundleTest extends AbstractUnitTestCase
         self::bootKernel(['environment' => $environment]);
     }
 
-    #[IgnoreDeprecations]
     public function testDefaultConfigStoresAllPropertiesInDefaultTable(): void
     {
         self::bootKernel(['environment' => 'default_config']);
+        $this->initDatabase();
         $connection = self::getEntityManager()->getConnection();
-        foreach (new DoctrineDbalStatementProvider($connection, 'easy_activity_logs')->migrateStatements() as $sql) {
-            $connection->executeStatement($sql);
-        }
+        $connection->executeStatement('ALTER TABLE activity_logs RENAME TO easy_activity_logs');
 
         self::getService(ActivityLoggerInterface::class)->addActivityLogEntry(
             ActivityAction::Update,
@@ -153,6 +149,9 @@ final class EasyActivityBundleTest extends AbstractUnitTestCase
         self::assertSame('{"creditCard":"9999-8888-7777-6666"}', $result);
     }
 
+    /**
+     * @see packages/EasyActivity/tests/Fixture/app/config/packages/config_prepend
+     */
     public function testItSucceedsPrependConfig(): void
     {
         self::bootKernel(['environment' => 'config_prepend']);

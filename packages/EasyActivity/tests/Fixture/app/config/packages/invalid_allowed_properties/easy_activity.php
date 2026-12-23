@@ -13,6 +13,7 @@ return App::config([
         'subjects' => [
             Article::class => [
                 'allowed_properties' => [
+                    'title',
                     'author' => 'name',
                 ],
             ],

@@ -7,6 +7,7 @@ use BackedEnum;
 use EonX\EasyActivity\Common\Entity\Actor;
 use EonX\EasyActivity\Common\Entity\ActorInterface;
 use EonX\EasyActivity\Common\Resolver\ActorResolverInterface;
+use EonX\EasyActivity\Tests\Fixture\App\Entity\Author;
 
 final class CustomActorResolver implements ActorResolverInterface
 {
@@ -14,7 +15,9 @@ final class CustomActorResolver implements ActorResolverInterface
 
     public function resolve(object $object): ActorInterface
     {
-        return new Actor($this->type ?? 'actor-type', 'actor-id', 'actor-name');
+        $actorName = $object instanceof Author ? $object->getName() : 'actor-name';
+
+        return new Actor($this->type ?? 'actor-type', 'actor-id', $actorName);
     }
 
     public function setActorType(string|BackedEnum $type): void

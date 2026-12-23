@@ -7,9 +7,13 @@ use EonX\EasyActivity\Doctrine\Provider\DoctrineDbalStatementProvider;
 use EonX\EasyActivity\Tests\Unit\AbstractUnitTestCase;
 use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 
+// @todo Remove when DoctrineDbalStatementProvider uses the schema editor API and the datetime_immutable type
+#[IgnoreDeprecations(
+    'Doctrine\\\\DBAL\\\\(Schema\\\\Schema::createTable|Schema\\\\Table::(addColumn|setPrimaryKey\(\))'
+    . '|Types\\\\DateTimeType" type) is deprecated'
+)]
 final class DoctrineDbalStatementProviderTest extends AbstractUnitTestCase
 {
-    #[IgnoreDeprecations]
     public function testMigrateStatementsCreateTable(): void
     {
         $connection = self::getEntityManager()->getConnection();
@@ -39,7 +43,6 @@ final class DoctrineDbalStatementProviderTest extends AbstractUnitTestCase
         );
     }
 
-    #[IgnoreDeprecations]
     public function testRollbackStatementsDropTable(): void
     {
         $connection = self::getEntityManager()->getConnection();

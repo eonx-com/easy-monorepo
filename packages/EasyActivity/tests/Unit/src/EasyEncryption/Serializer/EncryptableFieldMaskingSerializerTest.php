@@ -3,14 +3,17 @@ declare(strict_types=1);
 
 namespace EonX\EasyActivity\Tests\Unit\EasyEncryption\Serializer;
 
+use Carbon\CarbonImmutable;
 use EonX\EasyActivity\Bundle\Enum\ConfigServiceId;
 use EonX\EasyActivity\Common\Serializer\ActivitySubjectDataSerializerInterface;
 use EonX\EasyActivity\Common\Serializer\SymfonyActivitySubjectDataSerializer;
 use EonX\EasyActivity\EasyEncryption\Serializer\EncryptableFieldMaskingSerializer;
 use EonX\EasyActivity\Tests\Fixture\App\Entity\ActivityLogEntity;
+use EonX\EasyActivity\Tests\Fixture\App\Entity\Author;
 use EonX\EasyActivity\Tests\Fixture\App\Entity\User;
 use EonX\EasyActivity\Tests\Unit\AbstractUnitTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\Serializer\Normalizer\DateTimeNormalizer;
 use Symfony\Component\Serializer\SerializerInterface;
 
 final class EncryptableFieldMaskingSerializerTest extends AbstractUnitTestCase
@@ -56,6 +59,41 @@ final class EncryptableFieldMaskingSerializerTest extends AbstractUnitTestCase
                 'creditCard' => '*ENCRYPTED*',
             ],
         ];
+    }
+
+    public function testSerializeMasksOnlyEncryptableFieldsOfEachSubject(): void
+    {
+        $sut = new EncryptableFieldMaskingSerializer($this->createDecoratedSerializer(), [
+            Author::class => [
+                'type' => 'Author',
+            ],
+            User::class => [
+                'type' => 'User',
+            ],
+        ]);
+        $data = [
+            'creditCard' => '1234-5678-9012-3456',
+            'password' => 'some-password',
+        ];
+
+        $authorResult = $sut->serialize($data, new ActivityLogEntity('some-author-id', 'Author', []));
+        $userResult = $sut->serialize($data, new ActivityLogEntity('some-user-id', 'User', []));
+
+        self::assertSame('{"creditCard":"1234-5678-9012-3456","password":"some-password"}', $authorResult);
+        self::assertSame('{"creditCard":"*ENCRYPTED*","password":"*ENCRYPTED*"}', $userResult);
+    }
+
+    public function testSerializePassesContextToDecoratedSerializer(): void
+    {
+        $sut = new EncryptableFieldMaskingSerializer($this->createDecoratedSerializer(), []);
+
+        $result = $sut->serialize(
+            ['createdAt' => new CarbonImmutable('2025-01-02 03:04:05 UTC')],
+            new ActivityLogEntity('some-subject-id', 'some-subject-type', []),
+            [DateTimeNormalizer::FORMAT_KEY => 'd.m.Y']
+        );
+
+        self::assertSame('{"createdAt":"02.01.2025"}', $result);
     }
 
     /**
