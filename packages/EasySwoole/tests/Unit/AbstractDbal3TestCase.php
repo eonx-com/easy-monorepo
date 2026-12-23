@@ -20,7 +20,7 @@ abstract class AbstractDbal3TestCase extends AbstractDatabaseServerTestCase
     {
         parent::setUpBeforeClass();
 
-        // Openswoole/core < 22.2 has deprecated code in the file that Composer loads, and PHPUnit reports it as an
+        // The openswoole/core package < 22.2 has deprecated code in the file that Composer loads, and PHPUnit reports it as an
         // error of the test in a separate process
         self::$iniScanDir = \getenv(self::INI_SCAN_DIR);
         \putenv(\sprintf('%s=%s:%s', self::INI_SCAN_DIR, self::$iniScanDir, __DIR__ . '/../Fixture/config'));

@@ -139,11 +139,10 @@ final readonly class ScriptRunner
 
     public function waitForOutput(string $expectedOutput, int $count = 1): void
     {
-        $isOutputFound = $this->process->waitUntil(
-            fn(): bool => \substr_count($this->process->getOutput(), $expectedOutput) >= $count
-        );
+        $isOutputFound = fn(): bool => \substr_count($this->process->getOutput(), $expectedOutput) >= $count;
 
-        if ($isOutputFound === false) {
+        // The callback of waitUntil() runs only for new output
+        if ($isOutputFound() === false && $this->process->waitUntil($isOutputFound) === false) {
             throw new RuntimeException($this->finish() . $this->process->getErrorOutput());
         }
     }
