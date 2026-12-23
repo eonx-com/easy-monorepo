@@ -4,7 +4,7 @@ on:
     pull_request:
     push:
         branches:
-            - '*' # Prevents running on tags
+            - master
 
 env:
     PHP_EXTENSIONS: pdo_sqlite, openswoole, pkcs11, pcov
