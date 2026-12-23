@@ -155,6 +155,62 @@ final class AckParserTest extends AbstractUnitTestCase
         self::assertEquals($acknowledgement, $parser->getPaymentAcknowledgement());
     }
 
+    #[Group('Ack-Parser')]
+    public function testAbaAckReturnsAllFields(): void
+    {
+        $xml = <<<'XML'
+<PaymentsAcknowledgement type="info">
+    <PaymentId>11111111</PaymentId>
+    <OriginalMessageId>22222222</OriginalMessageId>
+    <CustomerId>SOME-CUSTOMER</CustomerId>
+    <CompanyName>Some Company</CompanyName>
+    <UserMessage>Some user message</UserMessage>
+    <DetailedMessage>Some detailed message</DetailedMessage>
+    <OriginalFilename>some-file.txt</OriginalFilename>
+    <OriginalReference>Some reference</OriginalReference>
+    <Issues>
+        <Issue type="2025">Some issue</Issue>
+    </Issues>
+</PaymentsAcknowledgement>
+XML;
+
+        $acknowledgement = new AbaParser($xml)
+            ->getPaymentAcknowledgement();
+
+        self::assertSame([
+            'type' => 'info',
+        ], $acknowledgement->getAttributes());
+        self::assertSame([
+            '@value' => '11111111',
+        ], $acknowledgement->getPaymentId());
+        self::assertSame([
+            '@value' => '22222222',
+        ], $acknowledgement->getOriginalMessageId());
+        self::assertSame([
+            '@value' => 'SOME-CUSTOMER',
+        ], $acknowledgement->getCustomerId());
+        self::assertSame([
+            '@value' => 'Some Company',
+        ], $acknowledgement->getCompanyName());
+        self::assertSame([
+            '@value' => 'Some user message',
+        ], $acknowledgement->getUserMessage());
+        self::assertSame([
+            '@value' => 'Some detailed message',
+        ], $acknowledgement->getDetailedMessage());
+        self::assertSame([
+            '@value' => 'some-file.txt',
+        ], $acknowledgement->getOriginalFilename());
+        self::assertSame([
+            '@value' => 'Some reference',
+        ], $acknowledgement->getOriginalReference());
+        [$issue] = $acknowledgement->getIssues();
+        self::assertSame('Some issue', $issue->getValue());
+        self::assertSame([
+            'type' => '2025',
+        ], $issue->getAttributes());
+    }
+
     /**
      * Test bpay batch ack processing.
      */

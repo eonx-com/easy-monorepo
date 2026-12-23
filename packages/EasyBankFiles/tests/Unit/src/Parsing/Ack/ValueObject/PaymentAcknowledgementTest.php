@@ -29,4 +29,18 @@ final class PaymentAcknowledgementTest extends AbstractUnitTestCase
 
         self::assertEquals($expected, $acknowledgement->getDateTime());
     }
+
+    #[Group('Ack-PaymentAcknowledgement')]
+    public function testShouldReturnSameDateTimeOnSecondCall(): void
+    {
+        $acknowledgement = new PaymentAcknowledgement([
+            'dateTime' => [
+                '@value' => '2026/12/22',
+            ],
+        ]);
+
+        $dateTime = $acknowledgement->getDateTime();
+
+        self::assertSame($dateTime, $acknowledgement->getDateTime());
+    }
 }

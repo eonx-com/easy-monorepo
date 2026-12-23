@@ -32,6 +32,10 @@ final class XmlFailureMitigationHelperTest extends AbstractUnitTestCase
     </Issues>
 </PaymentsAcknowledgement>',
         ];
+        yield 'valid node before an invalid one in the same line' => [
+            'input' => '<Name>some name</Name><Message>some & message</Message>',
+            'expected' => '<Name>some name</Name><Message>some &amp; message</Message>',
+        ];
     }
 
     /**

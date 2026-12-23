@@ -5,6 +5,8 @@ namespace EonX\EasyBankFiles\Tests\Unit\Parsing\DirectEntryBatch\Parser;
 
 use DateTime;
 use EonX\EasyBankFiles\Parsing\DirectEntryBatch\Parser\DirectEntryBatchParser;
+use EonX\EasyBankFiles\Parsing\DirectEntryBatch\ValueObject\Batch;
+use EonX\EasyBankFiles\Parsing\DirectEntryBatch\ValueObject\FileTotalRecord;
 use EonX\EasyBankFiles\Parsing\DirectEntryBatch\ValueObject\PaymentDetailRecord;
 use EonX\EasyBankFiles\Parsing\DirectEntryBatch\ValueObject\RefusalDetailRecord;
 use EonX\EasyBankFiles\Parsing\DirectEntryBatch\ValueObject\ReturnDetailRecord;
@@ -12,7 +14,12 @@ use EonX\EasyBankFiles\Tests\Unit\AbstractUnitTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 
+#[CoversClass(Batch::class)]
 #[CoversClass(DirectEntryBatchParser::class)]
+#[CoversClass(FileTotalRecord::class)]
+#[CoversClass(PaymentDetailRecord::class)]
+#[CoversClass(RefusalDetailRecord::class)]
+#[CoversClass(ReturnDetailRecord::class)]
 final class DirectEntryBatchParserTest extends AbstractUnitTestCase
 {
     /**
@@ -171,6 +178,78 @@ final class DirectEntryBatchParserTest extends AbstractUnitTestCase
         self::assertSame('0', $fileTotalRecord->getTotalDebitAmount());
         self::assertSame('200000', $fileTotalRecord->getTotalNetAmount());
         self::assertCount(0, $parser->getErrors());
+    }
+
+    public function testProcessSucceedsWithAllFieldsFilled(): void
+    {
+        $commonFields = '53' . '1234567891' . 'SOME-ACCOUNT-NAME-WITH-32-CHARS1' . 'SOME-LODGMENT-REF1' . '987-654'
+            . '987654321' . 'SOME-REMITTER-01';
+        $lines = [
+            '0' . \str_repeat(' ', 17) . '07' . 'UFI' . \str_repeat(' ', 7) . 'SOME-USER-SUPPLYING-FILE-1' . '123456'
+                . 'SOME-ENTRIES' . '221226',
+            '1' . '123-456' . '123456789' . 'N' . $commonFields . '12345678',
+            '2' . '123-456' . '123456789' . '5' . $commonFields . '06' . '234567',
+            '3' . '123-456' . '123456789' . '6' . $commonFields . '08' . '345678',
+            '7' . '999-999' . \str_repeat(' ', 12) . '1112131415' . '1617181920' . '2122232425' . \str_repeat(' ', 24)
+                . '262728',
+        ];
+
+        $parser = new DirectEntryBatchParser(\implode(\PHP_EOL, $lines));
+
+        self::assertSame([], $parser->getErrors());
+        [$batch] = $parser->getBatches();
+        $descriptiveRecord = $batch->getDescriptiveRecord();
+        self::assertSame('07', $descriptiveRecord->getReelSequenceNumber());
+        self::assertSame('UFI', $descriptiveRecord->getUserFinancialInstitution());
+        self::assertSame('SOME-USER-SUPPLYING-FILE-1', $descriptiveRecord->getNameOfUserSupplyingFile());
+        self::assertSame('123456', $descriptiveRecord->getNumberOfUserSupplyingFile());
+        self::assertSame('SOME-ENTRIES', $descriptiveRecord->getDescriptionOfEntries());
+        self::assertSame('221226', $descriptiveRecord->getDateProcessed());
+        [$paymentDetailRecord, $returnDetailRecord, $refusalDetailRecord] = $batch->getRecords();
+        self::assertInstanceOf(PaymentDetailRecord::class, $paymentDetailRecord);
+        self::assertSame('N', $paymentDetailRecord->getIndicator());
+        self::assertSame('123456', $paymentDetailRecord->getBsb());
+        self::assertSame('123456789', $paymentDetailRecord->getAccountNumber());
+        self::assertSame('53', $paymentDetailRecord->getTransactionCode());
+        self::assertSame('1234567891', $paymentDetailRecord->getAmount());
+        self::assertSame('SOME-ACCOUNT-NAME-WITH-32-CHARS1', $paymentDetailRecord->getAccountName());
+        self::assertSame('SOME-LODGMENT-REF1', $paymentDetailRecord->getLodgmentReference());
+        self::assertSame('987654', $paymentDetailRecord->getTraceBsb());
+        self::assertSame('987654321', $paymentDetailRecord->getTraceAccountNumber());
+        self::assertSame('SOME-REMITTER-01', $paymentDetailRecord->getRemitterName());
+        self::assertSame('12345678', $paymentDetailRecord->getAmountOfWithholdingTax());
+        self::assertInstanceOf(ReturnDetailRecord::class, $returnDetailRecord);
+        self::assertSame('5', $returnDetailRecord->getReturnCode());
+        self::assertSame('123456', $returnDetailRecord->getBsb());
+        self::assertSame('123456789', $returnDetailRecord->getAccountNumber());
+        self::assertSame('53', $returnDetailRecord->getTransactionCode());
+        self::assertSame('1234567891', $returnDetailRecord->getAmount());
+        self::assertSame('SOME-ACCOUNT-NAME-WITH-32-CHARS1', $returnDetailRecord->getAccountName());
+        self::assertSame('SOME-LODGMENT-REF1', $returnDetailRecord->getLodgmentReference());
+        self::assertSame('987654', $returnDetailRecord->getTraceBsb());
+        self::assertSame('987654321', $returnDetailRecord->getTraceAccountNumber());
+        self::assertSame('SOME-REMITTER-01', $returnDetailRecord->getRemitterName());
+        self::assertSame('06', $returnDetailRecord->getOriginalDayOfProcessing());
+        self::assertSame('234567', $returnDetailRecord->getOriginalUserIdNumber());
+        self::assertInstanceOf(RefusalDetailRecord::class, $refusalDetailRecord);
+        self::assertSame('6', $refusalDetailRecord->getRefusalCode());
+        self::assertSame('123456', $refusalDetailRecord->getBsb());
+        self::assertSame('123456789', $refusalDetailRecord->getAccountNumber());
+        self::assertSame('53', $refusalDetailRecord->getTransactionCode());
+        self::assertSame('1234567891', $refusalDetailRecord->getAmount());
+        self::assertSame('SOME-ACCOUNT-NAME-WITH-32-CHARS1', $refusalDetailRecord->getAccountName());
+        self::assertSame('SOME-LODGMENT-REF1', $refusalDetailRecord->getLodgmentReference());
+        self::assertSame('987654', $refusalDetailRecord->getTraceBsb());
+        self::assertSame('987654321', $refusalDetailRecord->getTraceAccountNumber());
+        self::assertSame('SOME-REMITTER-01', $refusalDetailRecord->getRemitterName());
+        self::assertSame('08', $refusalDetailRecord->getOriginalDayOfReturn());
+        self::assertSame('345678', $refusalDetailRecord->getOriginalUserIdNumber());
+        $fileTotalRecord = $batch->getFileTotalRecord();
+        self::assertSame('999999', $fileTotalRecord->getBsb());
+        self::assertSame('1112131415', $fileTotalRecord->getTotalNetAmount());
+        self::assertSame('1617181920', $fileTotalRecord->getTotalCreditAmount());
+        self::assertSame('2122232425', $fileTotalRecord->getTotalDebitAmount());
+        self::assertSame('262728', $fileTotalRecord->getTotalRecordCount());
     }
 
     public function testProcessSucceedsWithDeReturnFile(): void
