@@ -125,9 +125,8 @@ final class UniqueGroupProviderTest extends TestCase
         UniqueGroupProvider $provider,
         string $groupName,
         array $values,
-        string $method = 'randomElement',
     ): UniqueGroupPropertyValueGenerator {
         return $provider->uniqueGroup($groupName)
-            ->{$method}($values);
+            ->__call('randomElement', [$values]);
     }
 }

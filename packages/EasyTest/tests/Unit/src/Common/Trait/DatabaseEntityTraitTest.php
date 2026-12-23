@@ -255,6 +255,16 @@ final class DatabaseEntityTraitTest extends AbstractApplicationTestCase
         self::assertNull($entity);
     }
 
+    public function testFindOneEntityReturnsOneOfSeveralMatchingEntities(): void
+    {
+        self::arrangeArticle();
+        self::arrangeArticle(2);
+
+        $entity = self::findOneEntity(Article::class, ['title' => 'some-title']);
+
+        self::assertInstanceOf(Article::class, $entity);
+    }
+
     #[DataProvider('provideMatchingCriteria')]
     public function testFindOneEntityReturnsTheMatchingEntity(array $criteria, ?array $jsonAttributes = null): void
     {

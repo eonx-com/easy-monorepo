@@ -73,6 +73,7 @@ TEXT,
         yield 'File not found' => [
             [
                 'file' => 'invalid-file.txt',
+                '--coverage' => 100,
             ],
             UnableToLoadCoverageException::class,
         ];
@@ -80,6 +81,7 @@ TEXT,
         yield 'Txt file but no coverage' => [
             [
                 'file' => __DIR__ . '/../../../../Fixture/Coverage/no_coverage.txt',
+                '--coverage' => 100,
             ],
             UnableToResolveCoverageException::class,
         ];
@@ -87,6 +89,7 @@ TEXT,
         yield 'Txt file and Lines but no coverage' => [
             [
                 'file' => __DIR__ . '/../../../../Fixture/Coverage/lines_but_no_coverage.txt',
+                '--coverage' => 100,
             ],
             UnableToResolveCoverageException::class,
         ];
@@ -94,6 +97,7 @@ TEXT,
         yield 'Clover file but wrong format' => [
             [
                 'file' => __DIR__ . '/../../../../Fixture/Coverage/wrong_format.clover',
+                '--coverage' => 100,
             ],
             UnableToResolveCoverageException::class,
         ];

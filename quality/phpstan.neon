@@ -182,9 +182,6 @@ parameters:
 
         # ---- EasyTemplatingBlock ----
         # ---- EasyTest ----
-        - identifier: trait.unused
-          path: %currentWorkingDirectory%/packages/EasyTest
-
         - message: '#Parameter \#1 \$array of static method EonX\\EasyTest\\HttpClient\\Response\\AbstractTestResponse\:\:normalizeData\(\) expects array, .* given#'
           path: %currentWorkingDirectory%/packages/EasyTest/src/HttpClient/Response/StrictTestResponse.php
 

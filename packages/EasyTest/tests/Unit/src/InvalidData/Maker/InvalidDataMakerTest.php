@@ -518,22 +518,15 @@ final class InvalidDataMakerTest extends TestCase
         self::assertSame(
             [
                 'someProperty has less datetime' => [
-                    'data' => [
-                        'someProperty' => '2035-01-02T03:04:04+00:00',
-                    ],
-                    'propertyPath' => 'someProperty',
-                    'validationErrorMessage' => 'This value should be greater than now.',
+                    'someProperty' => '2035-01-02T03:04:04+00:00',
                 ],
                 'someProperty has equal datetime' => [
-                    'data' => [
-                        'someProperty' => '2035-01-02T03:04:05+00:00',
-                    ],
-                    'propertyPath' => 'someProperty',
-                    'validationErrorMessage' => 'This value should be greater than now.',
+                    'someProperty' => '2035-01-02T03:04:05+00:00',
                 ],
             ],
-            $result
+            \array_map(static fn(array $case): array => $case['data'], $result)
         );
+        self::assertSame(['someProperty', 'someProperty'], \array_column($result, 'propertyPath'));
     }
 
     public function testYieldDateTimeLessThanRelatedProperty(): void

@@ -5,11 +5,13 @@ namespace EonX\EasyTest\Tests\Unit\Common\Trait;
 
 use EonX\EasyTest\HttpClient\Factory\TestResponseFactory;
 use EonX\EasyTest\HttpClient\Trait\HttpClientUnitTestTrait;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\ExpectationFailedException;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Symfony\Component\HttpClient\Exception\TransportException;
 use Symfony\Component\HttpClient\MockHttpClient;
+use Throwable;
 
 final class HttpClientUnitTestTraitTest extends TestCase
 {
@@ -104,6 +106,29 @@ final class HttpClientUnitTestTraitTest extends TestCase
 
         self::assertCount(3, $messages);
         self::assertStringStartsWith('Test exception arranged by ', $messages[0]);
+    }
+
+    #[TestWith(['arrangeHttpResponse'])]
+    #[TestWith(['arrangeHttpResponseWithTransportException'])]
+    public function testArrangeMethodsPassTheHeaders(string $method): void
+    {
+        $httpClient = new MockHttpClient(new TestResponseFactory());
+        self::{$method}(
+            method: 'GET',
+            url: 'https://example.com/some-path',
+            headers: ['X-Some-Header' => 'some-value'],
+        );
+
+        try {
+            $httpClient->request('GET', 'https://example.com/some-path');
+        } catch (Throwable $exception) {
+        }
+
+        TestResponseFactory::reset();
+        self::assertStringStartsWith(
+            'Request headers for https://example.com/some-path do not match',
+            isset($exception) ? $exception->getMessage() : ''
+        );
     }
 
     public function testSetUpHttpClientRemovesResponsesOfThePreviousTest(): void

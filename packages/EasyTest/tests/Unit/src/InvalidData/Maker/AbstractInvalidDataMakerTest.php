@@ -175,9 +175,9 @@ final class AbstractInvalidDataMakerTest extends TestCase
         $sut = SomeInvalidDataMaker::make('someProperty');
 
         $result = [
-            ...\array_column([...$sut->yieldTranslatedMessage('some_key', ['{{ name }}' => 'some-name'])], null),
-            ...\array_column([...$sut->yieldTranslatedMessage('some_plural_key', plural: 1)], null),
-            ...\array_column([...$sut->yieldTranslatedMessage('some_plural_key', plural: 3)], null),
+            ...\array_values([...$sut->yieldTranslatedMessage('some_key', ['{{ name }}' => 'some-name'])]),
+            ...\array_values([...$sut->yieldTranslatedMessage('some_plural_key', plural: 1)]),
+            ...\array_values([...$sut->yieldTranslatedMessage('some_plural_key', plural: 3)]),
         ];
 
         self::assertSame(

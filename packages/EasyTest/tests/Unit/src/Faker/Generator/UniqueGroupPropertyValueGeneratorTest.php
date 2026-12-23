@@ -82,4 +82,13 @@ final class UniqueGroupPropertyValueGeneratorTest extends TestCase
 
         self::assertSame($expectedResult, $result);
     }
+
+    public function testGenerateValueReturnsAnEmptyStringWhenTheMethodIsNotCallable(): void
+    {
+        $sut = new UniqueGroupPropertyValueGenerator(Factory::create(), [], 'SomeClass::someMethod', 'some-group');
+
+        $result = $sut->generateValue();
+
+        self::assertSame('', $result);
+    }
 }
