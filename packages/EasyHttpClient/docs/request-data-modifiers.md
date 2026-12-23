@@ -30,3 +30,10 @@ $response = $httpClient->request('POST', 'https://example.com/messages', [
     HttpOption::RequestDataModifiersEnabled->value => false,
 ]);
 ```
+
+When the modifiers are off, all of them are skipped. This includes the EasyRequestId modifier, so the request is sent
+without the correlation ID and request ID headers (`X-CORRELATION-ID` and `X-REQUEST-ID` by default).
+
+Do not pass the option to `withOptions()`: it is read for each request only, and the decorated client rejects it as
+an unsupported option. A test with `MockHttpClient` does not show this error, because `MockHttpClient` accepts the
+option.
