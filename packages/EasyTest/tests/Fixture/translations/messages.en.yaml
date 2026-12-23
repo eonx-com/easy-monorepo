@@ -1,0 +1,2 @@
+some_key: 'Some message for {{ name }}'
+some_plural_key: '{1} One item|]1,Inf[ %count% items'

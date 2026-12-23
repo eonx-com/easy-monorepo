@@ -35,6 +35,7 @@ parameters:
               - %currentWorkingDirectory%/packages/EasyApiPlatform/tests/Application/AbstractApplicationTestCase.php
               - %currentWorkingDirectory%/packages/EasyBugsnag/tests/Unit/AbstractUnitTestCase.php
               - %currentWorkingDirectory%/packages/EasyDoctrine/tests/Unit/AbstractUnitTestCase.php
+              - %currentWorkingDirectory%/packages/EasyTest/tests/Unit/AbstractSymfonyTestCase.php
 
         - message: '#Call to function is_callable\(\) with callable\(\)\: mixed will always evaluate to true#'
           path: %currentWorkingDirectory%/packages/EasyServerless/tests/Unit/src/Datadog/Listener/PhpRuntimeInfoListenerTest.php

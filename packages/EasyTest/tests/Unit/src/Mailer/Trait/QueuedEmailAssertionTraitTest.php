@@ -11,6 +11,7 @@ use Symfony\Component\Mailer\Envelope;
 use Symfony\Component\Mailer\Event\MessageEvent;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
+use Symfony\Component\Mime\RawMessage;
 
 final class QueuedEmailAssertionTraitTest extends TestCase
 {
@@ -54,13 +55,36 @@ final class QueuedEmailAssertionTraitTest extends TestCase
             'attachmentCount' => 2,
         ];
 
-        yield 'Body does not contain text' => [
+        yield 'Body does not contain the first text' => [
             'recipient' => 'recipient@example.com',
             'subject' => 'Some subject',
             'from' => null,
             'attachmentCount' => 1,
-            'bodyContains' => ['Goodbye'],
+            'bodyContains' => ['Goodbye', 'world'],
         ];
+
+        yield 'Body does not contain the last text' => [
+            'recipient' => 'recipient@example.com',
+            'subject' => 'Some subject',
+            'from' => null,
+            'attachmentCount' => 1,
+            'bodyContains' => ['Hello', 'Goodbye'],
+        ];
+    }
+
+    public function testItExpectsNoAttachmentsByDefault(): void
+    {
+        $expectedEmail = new Email()
+            ->to('recipient@example.com')
+            ->subject('Some subject');
+        self::$mailerEvents = [
+            self::createMessageEvent(self::createEmail()),
+            self::createMessageEvent($expectedEmail),
+        ];
+
+        $email = self::assertQueuedEmail('recipient@example.com', 'Some subject');
+
+        self::assertSame($expectedEmail, $email);
     }
 
     #[DataProvider('provideNoMatchData')]
@@ -97,18 +121,39 @@ final class QueuedEmailAssertionTraitTest extends TestCase
         ];
 
         $this->expectException(ExpectationFailedException::class);
+        $this->expectExceptionMessage(
+            'Expected one queued email to "recipient@example.com" with subject "Some subject",'
+            . ' from "sender@example.com", 1 attachment(s) and a body containing [Hello, world]'
+            . "\nFailed asserting that actual size 2 matches expected size 1."
+        );
 
         self::assertQueuedEmail(
             recipient: 'recipient@example.com',
             subject: 'Some subject',
-            attachmentCount: 1
+            from: 'sender@example.com',
+            attachmentCount: 1,
+            bodyContains: ['Hello', 'world']
         );
+    }
+
+    public function testItFailsWithTheDefaultExpectationsInTheMessage(): void
+    {
+        self::$mailerEvents = [];
+
+        $this->expectException(ExpectationFailedException::class);
+        $this->expectExceptionMessage(
+            'Expected one queued email to "recipient@example.com" with subject "Some subject",'
+            . ' from "*", 0 attachment(s) and a body containing []'
+        );
+
+        self::assertQueuedEmail('recipient@example.com', 'Some subject');
     }
 
     public function testItReturnsMatchingEmail(): void
     {
         $expectedEmail = self::createEmail();
         self::$mailerEvents = [
+            self::createMessageEvent(new RawMessage('some-message')),
             self::createMessageEvent(self::createEmail(), false),
             self::createMessageEvent(self::createEmail()->subject('Some other subject')),
             self::createMessageEvent($expectedEmail),
@@ -135,10 +180,10 @@ final class QueuedEmailAssertionTraitTest extends TestCase
             ->attach('some-content', 'some-file.txt');
     }
 
-    private static function createMessageEvent(Email $email, bool $queued = true): MessageEvent
+    private static function createMessageEvent(RawMessage $message, bool $queued = true): MessageEvent
     {
         return new MessageEvent(
-            $email,
+            $message,
             new Envelope(new Address('sender@example.com'), [new Address('recipient@example.com')]),
             'default',
             $queued

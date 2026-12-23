@@ -5,6 +5,9 @@ namespace EonX\EasyTest\Tests\Unit\Coverage\Command;
 
 use EonX\EasyTest\Coverage\Exception\UnableToLoadCoverageException;
 use EonX\EasyTest\Coverage\Exception\UnableToResolveCoverageException;
+use EonX\EasyTest\Coverage\Loader\FilesystemCoverageLoader;
+use EonX\EasyTest\Coverage\Resolver\CloverCoverageResolver;
+use EonX\EasyTest\Coverage\Resolver\TextCoverageResolver;
 use EonX\EasyTest\Tests\Unit\AbstractUnitTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -73,29 +76,37 @@ TEXT,
         yield 'File not found' => [
             [
                 'file' => 'invalid-file.txt',
+                '--coverage' => 100,
             ],
             UnableToLoadCoverageException::class,
+            \sprintf('[%s] Given path "invalid-file.txt" not found', FilesystemCoverageLoader::class),
         ];
 
         yield 'Txt file but no coverage' => [
             [
                 'file' => __DIR__ . '/../../../../Fixture/Coverage/no_coverage.txt',
+                '--coverage' => 100,
             ],
             UnableToResolveCoverageException::class,
+            \sprintf('[%s] Given output does not contain "lines:"', TextCoverageResolver::class),
         ];
 
         yield 'Txt file and Lines but no coverage' => [
             [
                 'file' => __DIR__ . '/../../../../Fixture/Coverage/lines_but_no_coverage.txt',
+                '--coverage' => 100,
             ],
             UnableToResolveCoverageException::class,
+            \sprintf('[%s] Could not match any coverage number in output', TextCoverageResolver::class),
         ];
 
         yield 'Clover file but wrong format' => [
             [
                 'file' => __DIR__ . '/../../../../Fixture/Coverage/wrong_format.clover',
+                '--coverage' => 100,
             ],
             UnableToResolveCoverageException::class,
+            \sprintf('[%s] Given output could not be parsed', CloverCoverageResolver::class),
         ];
     }
 
@@ -111,14 +122,28 @@ TEXT,
     }
 
     /**
+     * @throws \Exception
+     */
+    public function testCheckCoverageDoesNotShowViolationsForATextReport(): void
+    {
+        $output = $this->executeCommand('easy-test:check-coverage', [
+            'file' => __DIR__ . '/../../../../Fixture/Coverage/coverage_70.txt',
+            '--coverage' => 71,
+        ]);
+
+        self::assertStringNotContainsString('Violations', $output);
+    }
+
+    /**
      * @phpstan-param class-string<\Throwable> $expectedException
      *
      * @throws \Exception
      */
     #[DataProvider('providerCheckCoverageExceptions')]
-    public function testCheckCoverageExceptions(array $inputs, string $expectedException): void
+    public function testCheckCoverageExceptions(array $inputs, string $expectedException, string $expectedMessage): void
     {
         $this->expectException($expectedException);
+        $this->expectExceptionMessage($expectedMessage);
 
         $this->executeCommand('easy-test:check-coverage', $inputs);
     }

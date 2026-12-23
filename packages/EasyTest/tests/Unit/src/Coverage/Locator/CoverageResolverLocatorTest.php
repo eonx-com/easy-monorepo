@@ -52,6 +52,8 @@ final class CoverageResolverLocatorTest extends TestCase
             ->get(CoverageResolverLocator::class);
 
         $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Unsupported file extension: `unsupported`');
+
         $resolverLocator->getCoverageResolver('/foo/bar/report.unsupported');
     }
 }
