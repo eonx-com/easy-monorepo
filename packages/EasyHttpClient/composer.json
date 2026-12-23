@@ -25,7 +25,6 @@
         "eonx-com/easy-test": "^7.2",
         "eonx-com/easy-webhook": "^7.2",
         "laravel/framework": "^13.0",
-        "mockery/mockery": "^1.6",
         "phpunit/phpunit": "^12.5|^13.0",
         "symfony/amazon-sqs-messenger": "^7.4 || ^8.0",
         "symfony/doctrine-bridge": "^7.4 || ^8.0",
@@ -46,6 +45,7 @@
             "EonX\\EasyHttpClient\\Tests\\Application\\Bundle\\": "tests/Application/bundle",
             "EonX\\EasyHttpClient\\Tests\\Fixture\\App\\": "tests/Fixture/app/src",
             "EonX\\EasyHttpClient\\Tests\\Unit\\": "tests/Unit/src",
+            "EonX\\EasyHttpClient\\Tests\\Unit\\Bundle\\": "tests/Unit/bundle",
             "EonX\\EasyHttpClient\\Tests\\Unit\\Laravel\\": "tests/Unit/laravel"
         }
     },
