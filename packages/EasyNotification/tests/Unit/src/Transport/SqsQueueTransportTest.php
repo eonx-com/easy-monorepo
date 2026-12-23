@@ -50,4 +50,20 @@ final class SqsQueueTransportTest extends AbstractUnitTestCase
         self::assertNotNull($stub->getCalls()[0]['MessageDeduplicationId']);
         self::assertNotNull($stub->getCalls()[0]['MessageGroupId']);
     }
+
+    public function testSendFifoUsesNewIdsForEachSend(): void
+    {
+        $stub = new SqsClientStub();
+        $queueMessage = new QueueMessage()
+            ->setBody('my-body')
+            ->setQueueUrl('https://sqs.my-queue.fifo');
+        $sut = new SqsQueueTransport($stub);
+
+        $sut->send($queueMessage);
+        $sut->send($queueMessage);
+
+        [$firstCall, $secondCall] = $stub->getCalls();
+        self::assertNotSame($firstCall['MessageDeduplicationId'], $secondCall['MessageDeduplicationId']);
+        self::assertNotSame($firstCall['MessageGroupId'], $secondCall['MessageGroupId']);
+    }
 }

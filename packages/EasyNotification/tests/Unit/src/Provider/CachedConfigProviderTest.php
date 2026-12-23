@@ -22,4 +22,28 @@ final class CachedConfigProviderTest extends AbstractUnitTestCase
 
         self::assertEquals(2, $stub->getCalled());
     }
+
+    public function testConfigIsCachedSeparatelyForEachKeyPrefix(): void
+    {
+        $cache = new ArrayAdapter();
+        $stub = new ConfigProviderStub(static::$defaultConfig);
+
+        new CachedConfigProvider($cache, $stub, 10, 'some-key')
+            ->provide('some-api-key', 'some-provider');
+        new CachedConfigProvider($cache, $stub, 10, 'another-key')
+            ->provide('some-api-key', 'some-provider');
+
+        self::assertSame(2, $stub->getCalled());
+    }
+
+    public function testConfigIsCachedSeparatelyForEachProvider(): void
+    {
+        $stub = new ConfigProviderStub(static::$defaultConfig);
+        $sut = new CachedConfigProvider(new ArrayAdapter(), $stub, 10, 'some-key');
+
+        $sut->provide('some-api-key', 'some-provider');
+        $sut->provide('some-api-key', 'another-provider');
+
+        self::assertSame(2, $stub->getCalled());
+    }
 }

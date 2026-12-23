@@ -5,6 +5,7 @@ namespace EonX\EasyNotification\Tests\Unit\Configurator;
 
 use EonX\EasyNotification\Configurator\IdempotencyKeyQueueMessageConfigurator;
 use EonX\EasyNotification\Configurator\ProviderHeaderQueueMessageConfigurator;
+use EonX\EasyNotification\Configurator\PushBodyQueueMessageConfigurator;
 use EonX\EasyNotification\Configurator\QueueMessageConfiguratorInterface;
 use EonX\EasyNotification\Configurator\QueueUrlQueueMessageConfigurator;
 use EonX\EasyNotification\Configurator\RealTimeBodyQueueMessageConfigurator;
@@ -93,6 +94,31 @@ final class QueueMessageConfiguratorTest extends AbstractUnitTestCase
             },
         ];
 
+        yield 'PushBody with not Push message' => [
+            new PushBodyQueueMessageConfigurator(),
+            Config::fromArray(static::$defaultConfig),
+            new SlackMessage('some-channel', 'some-text'),
+            static function (QueueMessageInterface $queueMessage): void {
+                self::assertSame('some-body', $queueMessage->getBody());
+            },
+            new QueueMessage()
+                ->setBody('some-body'),
+        ];
+
+        yield 'PushBody' => [
+            new PushBodyQueueMessageConfigurator(),
+            Config::fromArray(static::$defaultConfig),
+            new PushMessage('some-device', 'some-token', [
+                'some-key' => 'some-value',
+            ]),
+            static function (QueueMessageInterface $queueMessage): void {
+                self::assertSame(
+                    '{"body":"{\"some-key\":\"some-value\"}","device":"some-device","token":"some-token"}',
+                    $queueMessage->getBody()
+                );
+            },
+        ];
+
         yield 'Queue URL' => [
             new QueueUrlQueueMessageConfigurator(),
             Config::fromArray(static::$defaultConfig),
@@ -117,9 +143,9 @@ final class QueueMessageConfiguratorTest extends AbstractUnitTestCase
             Config::fromArray(static::$defaultConfig),
             new RealTimeMessage([
                 'name' => 'nathan',
-            ], ['nathan']),
+            ], ['nathan', 'pavel']),
             static function (QueueMessageInterface $queueMessage): void {
-                $expected = '{"body":"{\"name\":\"nathan\"}","topics":["nathan"]}';
+                $expected = '{"body":"{\"name\":\"nathan\"}","topics":["nathan","pavel"]}';
 
                 self::assertEquals($expected, $queueMessage->getBody());
             },
@@ -149,6 +175,39 @@ final class QueueMessageConfiguratorTest extends AbstractUnitTestCase
             },
             new QueueMessage()
                 ->setBody('my-body'),
+        ];
+
+        yield 'Signature with algorithm of config' => [
+            new SignatureQueueMessageConfigurator(),
+            Config::fromArray([
+                ...static::$defaultConfig,
+                'algorithm' => 'sha512',
+            ]),
+            new RealTimeMessage([]),
+            static function (QueueMessageInterface $queueMessage): void {
+                self::assertSame(
+                    '63f0b417e16d941913e72dcebe249c9fe3020b4360bca2ffe5bd45f1d1ab3a4e'
+                    . 'ca8a45a8da97359c29e660775c84ef9481a4df2d47e51fbb7da600a78bf0f389',
+                    $queueMessage->getHeaders()['signature']
+                );
+            },
+            new QueueMessage()
+                ->setBody('my-body'),
+        ];
+
+        yield 'Signature with whitespace around body' => [
+            new SignatureQueueMessageConfigurator(),
+            Config::fromArray(static::$defaultConfig),
+            new RealTimeMessage([]),
+            static function (QueueMessageInterface $queueMessage): void {
+                self::assertSame('my-body', $queueMessage->getBody());
+                self::assertSame(
+                    '522144d96a098892c15dfa32728dd75f0b2353c1497799205c75557930d79f49',
+                    $queueMessage->getHeaders()['signature']
+                );
+            },
+            new QueueMessage()
+                ->setBody("  my-body\n"),
         ];
 
         yield 'Type with RealTimeMessage' => [

@@ -26,4 +26,22 @@ final class ConfigProviderTest extends AbstractUnitTestCase
         self::assertEquals($defaultConfig['queueUrl'], $config->getQueueUrl());
         self::assertEquals($defaultConfig['secret'], $config->getSecret());
     }
+
+    public function testProvideAddsApiKeyAndApiUrlToConfig(): void
+    {
+        $response = new MockResponse(Json::encode([
+            'algorithm' => 'sha256',
+            'externalId' => 'some-provider',
+            'queueRegion' => 'ap-southeast-2',
+            'queueUrl' => 'https://some-queue-url.com',
+            'secret' => 'some-secret',
+        ]));
+        $sut = new ConfigProvider('https://some-api-url.com/', new MockHttpClient([$response]));
+
+        $result = $sut->provide('some-api-key', 'some-provider');
+
+        self::assertSame('https://some-api-url.com/providers/some-provider', $response->getRequestUrl());
+        self::assertSame('some-api-key', $result->getApiKey());
+        self::assertSame('https://some-api-url.com/', $result->getApiUrl());
+    }
 }

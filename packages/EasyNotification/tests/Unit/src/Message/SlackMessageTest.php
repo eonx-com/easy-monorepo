@@ -39,6 +39,13 @@ final class SlackMessageTest extends AbstractUnitTestCase
             static::$body,
         ];
 
+        yield 'Create method without text' => [
+            static fn(): SlackMessage => SlackMessage::create('channel'),
+            [
+                'channel' => 'channel',
+            ],
+        ];
+
         yield 'Create method + text + body' => [
             static function (): SlackMessage {
                 $message = SlackMessage::create('channel')->setText('text');

@@ -279,6 +279,8 @@
             "EonX\\EasyLogging\\Tests\\Unit\\Bundle\\": "packages/EasyLogging/tests/Unit/bundle",
             "EonX\\EasyLogging\\Tests\\Unit\\Laravel\\": "packages/EasyLogging/tests/Unit/laravel",
             "EonX\\EasyNotification\\Tests\\": "packages/EasyNotification/tests",
+            "EonX\\EasyNotification\\Tests\\Application\\Bundle\\": "packages/EasyNotification/tests/Application/bundle",
+            "EonX\\EasyNotification\\Tests\\Fixture\\App\\": "packages/EasyNotification/tests/Fixture/app/src",
             "EonX\\EasyNotification\\Tests\\Unit\\": "packages/EasyNotification/tests/Unit/src",
             "EonX\\EasyNotification\\Tests\\Unit\\Bundle\\": "packages/EasyNotification/tests/Unit/bundle",
             "EonX\\EasyNotification\\Tests\\Unit\\Laravel\\": "packages/EasyNotification/tests/Unit/laravel",

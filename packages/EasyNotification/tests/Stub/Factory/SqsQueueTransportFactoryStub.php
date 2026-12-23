@@ -9,14 +9,23 @@ use EonX\EasyNotification\Transport\QueueTransportInterface;
 use EonX\EasyNotification\Transport\SqsQueueTransport;
 use EonX\EasyNotification\ValueObject\Config;
 
-final readonly class SqsQueueTransportFactoryStub implements QueueTransportFactoryInterface
+final class SqsQueueTransportFactoryStub implements QueueTransportFactoryInterface
 {
+    private ?Config $lastConfig = null;
+
     public function __construct(
-        private SqsClient $sqsClient,
+        private readonly SqsClient $sqsClient,
     ) {}
 
     public function create(Config $config): QueueTransportInterface
     {
+        $this->lastConfig = $config;
+
         return new SqsQueueTransport($this->sqsClient);
+    }
+
+    public function getLastConfig(): ?Config
+    {
+        return $this->lastConfig;
     }
 }
