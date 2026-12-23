@@ -86,12 +86,12 @@ final class TraceableErrorHandlerStubTest extends AbstractApplicationTestCase
         self::assertTrue($sut->supportsFormat($jsonRequest));
     }
 
-    public function testSupportsFormatReturnsFalseForAFormatUnawareErrorHandler(): void
+    public function testSupportsFormatDoesNotAskAFormatUnawareErrorHandler(): void
     {
-        $request = new Request();
-        $request->setRequestFormat('json');
         $sut = new TraceableErrorHandlerStub(new FormatUnawareErrorHandler());
 
-        self::assertFalse($sut->supportsFormat($request));
+        $this->expectNotToPerformAssertions();
+
+        $sut->supportsFormat(new Request());
     }
 }

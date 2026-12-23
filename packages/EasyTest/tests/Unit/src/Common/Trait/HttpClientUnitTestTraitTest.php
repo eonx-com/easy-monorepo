@@ -98,7 +98,8 @@ final class HttpClientUnitTestTraitTest extends TestCase
             ] as [$method, $options]
         ) {
             try {
-                $httpClient->request($method, 'https://example.com/some-path', $options);
+                $httpClient->request($method, 'https://example.com/some-path', $options)
+                    ->getStatusCode();
             } catch (TransportException $exception) {
                 $messages[] = $exception->getMessage();
             }

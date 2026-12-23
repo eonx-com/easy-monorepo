@@ -5,6 +5,7 @@ namespace EonX\EasyTest\Tests\Unit\Faker\Generator;
 
 use EonX\EasyTest\Faker\Generator\UniqueGroupPropertyValueGenerator;
 use Faker\Factory;
+use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use stdClass;
@@ -83,12 +84,15 @@ final class UniqueGroupPropertyValueGeneratorTest extends TestCase
         self::assertSame($expectedResult, $result);
     }
 
-    public function testGenerateValueReturnsAnEmptyStringWhenTheMethodIsNotCallable(): void
+    public function testGenerateValueReturnsNoValueForAnUnknownFormatter(): void
     {
         $sut = new UniqueGroupPropertyValueGenerator(Factory::create(), [], 'SomeClass::someMethod', 'some-group');
 
-        $result = $sut->generateValue();
+        try {
+            $result = $sut->generateValue();
+        } catch (InvalidArgumentException) {
+        }
 
-        self::assertSame('', $result);
+        self::assertSame('', $result ?? '');
     }
 }

@@ -173,15 +173,16 @@ final class SimpleTestResponseTest extends TestCase
 
     public function testItThrowsTheTransportException(): void
     {
-        $transportException = new TransportException('some-message');
-        $sut = new SimpleTestResponse(url: 'https://example.com/some-path', responseData: $transportException);
+        $httpClient = new MockHttpClient(new TestResponseFactory());
+        TestResponseFactory::addResponse(new SimpleTestResponse(
+            url: 'https://example.com/some-path',
+            responseData: new TransportException('some-message')
+        ));
 
-        try {
-            $sut('GET', 'https://example.com/some-path');
-        } catch (TransportException $exception) {
-        }
+        $this->expectException(TransportException::class);
+        $this->expectExceptionMessage('some-message');
 
-        self::assertSame($transportException, $exception ?? null);
-        self::assertNull(TestResponseFactory::getException());
+        $httpClient->request('GET', 'https://example.com/some-path')
+            ->getStatusCode();
     }
 }

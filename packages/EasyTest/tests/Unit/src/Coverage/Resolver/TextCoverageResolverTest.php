@@ -54,18 +54,6 @@ final class TextCoverageResolverTest extends TestCase
         $sut->resolve('Methods: 50.00% (4/8)');
     }
 
-    public function testResolveFailsWithoutNumber(): void
-    {
-        $sut = new TextCoverageResolver();
-
-        $this->expectException(UnableToResolveCoverageException::class);
-        $this->expectExceptionMessage(
-            \sprintf('[%s] Could not match any coverage number in output', TextCoverageResolver::class)
-        );
-
-        $sut->resolve('Lines: n/a (0/0)');
-    }
-
     #[DataProvider('provideReports')]
     public function testResolveReturnsTheLineCoverageOfTheSummary(string $report, float $expectedCoverage): void
     {

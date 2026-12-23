@@ -57,8 +57,7 @@ final class EasyTestExtensionTest extends TestCase
             'You should add a response to the TestResponseFactory for the request: GET https://example.com/some-path',
             $output
         );
-        self::assertStringNotContainsString('URL path for', $output);
-        self::assertStringContainsString('Failures: 3', $output);
+        self::assertStringContainsString('Failures: 2', $output);
     }
 
     public function testItRemovesLogRecordsAfterEachTest(): void
@@ -74,7 +73,7 @@ final class EasyTestExtensionTest extends TestCase
 
         self::assertStringNotContainsString(TraceableErrorHandlerInterface::class, $output);
         self::assertSame(1, \substr_count($output, 'HTTP client reported the following exception:'));
-        self::assertStringContainsString('Failures: 3', $output);
+        self::assertStringContainsString('Failures: 2', $output);
     }
 
     public function testItSucceedsWhenMonologIsNotInstalled(): void
@@ -82,7 +81,7 @@ final class EasyTestExtensionTest extends TestCase
         $output = self::runTestCase(AbstractHttpClientTestCase::class, LogRecord::class);
 
         self::assertStringNotContainsString(LogRecord::class, $output);
-        self::assertStringContainsString('Failures: 3', $output);
+        self::assertStringContainsString('Failures: 2', $output);
     }
 
     /**

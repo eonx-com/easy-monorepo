@@ -52,7 +52,8 @@ final class HttpClientApplicationTestTraitTest extends AbstractApplicationTestCa
         $this->expectException(TransportException::class);
         $this->expectExceptionMessage('Test exception arranged by ');
 
-        self::getService(HttpClientInterface::class)->request('GET', 'https://example.com/some-path');
+        self::getService(HttpClientInterface::class)->request('GET', 'https://example.com/some-path')
+            ->getStatusCode();
     }
 
     public function testArrangeHttpResponseWithTransportExceptionPassesAllArguments(): void
@@ -67,7 +68,8 @@ final class HttpClientApplicationTestTraitTest extends AbstractApplicationTestCa
 
         for ($i = 0; $i < 2; $i++) {
             try {
-                $httpClient->request('GET', 'https://example.com/some-path', ['query' => ['page' => 1]]);
+                $httpClient->request('GET', 'https://example.com/some-path', ['query' => ['page' => 1]])
+                    ->getStatusCode();
             } catch (TransportException) {
                 $exceptionCount++;
             }

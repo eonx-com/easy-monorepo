@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace EonX\EasyTest\Tests\Fixture\PhpUnit;
 
 use EonX\EasyTest\HttpClient\Factory\TestResponseFactory;
-use EonX\EasyTest\HttpClient\Response\SimpleTestResponse;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Throwable;
@@ -16,14 +15,6 @@ abstract class AbstractHttpClientTestCase extends TestCase
         parent::setUp();
 
         TestResponseFactory::reset();
-    }
-
-    public function testFailsAfterARequestWithAnotherUrl(): void
-    {
-        TestResponseFactory::addResponse(new SimpleTestResponse('https://example.com/another-path'));
-        $this->sendRequest();
-
-        self::fail('failure-after-another-url');
     }
 
     public function testFailsAfterARequestWithoutAResponse(): void

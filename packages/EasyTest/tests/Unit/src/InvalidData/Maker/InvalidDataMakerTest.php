@@ -14,8 +14,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
+use Symfony\Component\Translation\Loader\PhpFileLoader;
 use Symfony\Component\Translation\Loader\XliffFileLoader;
-use Symfony\Component\Translation\Loader\YamlFileLoader;
 use Symfony\Component\Translation\Translator;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\Constraints\CardScheme;
@@ -626,8 +626,13 @@ final class InvalidDataMakerTest extends TestCase
             . '/Resources/translations/validators.en.xlf',
             'en'
         );
-        $translator->addLoader('yaml', new YamlFileLoader());
-        $translator->addResource('yaml', self::EASY_UTILS_TRANSLATIONS, 'en');
+        $translator->addLoader('php', new PhpFileLoader());
+        $translator->addResource(
+            'php',
+            \dirname((string) new ReflectionClass(Alphanumeric::class)->getFileName(), 4)
+            . '/bundle/translations/validators.en.php',
+            'en'
+        );
 
         $violations = Validation::createValidatorBuilder()
             ->setTranslator($translator)

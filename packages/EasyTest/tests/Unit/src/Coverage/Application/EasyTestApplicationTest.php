@@ -75,7 +75,7 @@ final class EasyTestApplicationTest extends TestCase
         $process = $this->runBinary(['--version']);
 
         self::assertSame(0, $process->getExitCode(), $process->getErrorOutput());
-        self::assertStringContainsString('easy-test 1.0.0', $process->getOutput());
+        self::assertMatchesRegularExpression('/^easy-test \d+\.\d+\.\d+$/', \trim($process->getOutput()));
     }
 
     /**
