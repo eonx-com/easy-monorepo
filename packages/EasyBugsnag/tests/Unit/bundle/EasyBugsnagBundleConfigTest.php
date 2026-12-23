@@ -3,15 +3,19 @@ declare(strict_types=1);
 
 namespace EonX\EasyBugsnag\Tests\Unit\Bundle;
 
+use Bugsnag\Client;
 use EonX\EasyBugsnag\Bundle\EasyBugsnagBundle;
+use EonX\EasyBugsnag\Bundle\Enum\ConfigServiceId;
 use EonX\EasyBugsnag\Common\Configurator\AppNameClientConfigurator;
 use EonX\EasyBugsnag\Common\Configurator\AwsEcsFargateClientConfigurator;
 use EonX\EasyBugsnag\Common\Configurator\BasicsClientConfigurator;
 use EonX\EasyBugsnag\Common\Configurator\DatabaseErrorScrubberClientConfigurator;
 use EonX\EasyBugsnag\Common\Configurator\RuntimeVersionClientConfigurator;
 use EonX\EasyBugsnag\Common\Configurator\SensitiveDataSanitizerClientConfigurator;
+use EonX\EasyBugsnag\Common\Configurator\SessionTrackingClientConfigurator;
 use EonX\EasyBugsnag\Common\Listener\ShutdownStrategyListener;
 use EonX\EasyBugsnag\Common\Listener\WorkerMessageReceivedListener;
+use EonX\EasyBugsnag\Common\Resolver\AppNameResolverInterface;
 use EonX\EasyBugsnag\Common\Subscriber\SessionTrackingMessengerSubscriber;
 use EonX\EasyBugsnag\Common\Tracker\SessionTracker;
 use EonX\EasyBugsnag\Doctrine\Logger\QueryBreadcrumbLogger;
@@ -29,6 +33,62 @@ use Symfony\Component\Messenger\Event\WorkerRunningEvent;
 
 final class EasyBugsnagBundleConfigTest extends TestCase
 {
+    public function testCustomConfigIsPassedToServices(): void
+    {
+        $container = $this->loadConfig([
+            'api_key' => 'some-api-key',
+            'app_name' => [
+                'env_var' => 'SOME_APP_NAME',
+            ],
+            'aws_ecs_fargate' => [
+                'meta_storage_filename' => '/some-storage-filename',
+                'meta_url' => 'https://example.com/some-meta-url',
+            ],
+            'project_root' => '/some-project-root',
+            'release_stage' => 'some-stage',
+            'runtime' => 'some-runtime',
+            'runtime_version' => '1.2.3',
+            'session_tracking' => [
+                'cache_directory' => '/some-cache-directory',
+                'cache_expires_after' => 60,
+                'cache_namespace' => 'some-namespace',
+                'exclude_urls' => ['/some-url', '/another-url'],
+                'exclude_urls_delimiter' => '~',
+            ],
+            'strip_path' => '/some-strip-path',
+        ]);
+
+        self::assertSame(['some-api-key'], $this->getArguments($container, Client::class));
+        self::assertSame([
+            '$appNameEnvVar' => 'SOME_APP_NAME',
+        ], $this->getArguments($container, AppNameResolverInterface::class));
+        self::assertSame([
+            '$storageFilename' => '/some-storage-filename',
+            '$url' => 'https://example.com/some-meta-url',
+        ], $this->getArguments($container, AwsEcsFargateClientConfigurator::class));
+        self::assertSame([
+            '$projectRoot' => '/some-project-root',
+            '$stripPath' => '/some-strip-path',
+            '$releaseStage' => 'some-stage',
+        ], $this->getArguments($container, BasicsClientConfigurator::class));
+        self::assertSame([
+            '$runtime' => 'some-runtime',
+            '$version' => '1.2.3',
+        ], $this->getArguments($container, RuntimeVersionClientConfigurator::class));
+        self::assertSame([
+            '$namespace' => 'some-namespace',
+            '$directory' => '/some-cache-directory',
+        ], $this->getArguments($container, ConfigServiceId::SessionTrackingCache->value));
+        self::assertSame([
+            '$exclude' => ['/some-url', '/another-url'],
+            '$excludeDelimiter' => '~',
+        ], $this->getArguments($container, SessionTracker::class));
+        self::assertSame(
+            60,
+            $this->getArguments($container, SessionTrackingClientConfigurator::class)['$expiresAfter']
+        );
+    }
+
     public function testDefaultConfig(): void
     {
         $container = $this->loadConfig([
@@ -123,6 +183,15 @@ final class EasyBugsnagBundleConfigTest extends TestCase
             WorkerRunningEvent::class,
             EnvelopeDispatchedEvent::class,
         ], \array_column($tags, 'event'));
+    }
+
+    private function getArguments(ContainerBuilder $container, string $id): array
+    {
+        /** @var array $arguments */
+        $arguments = $container->getParameterBag()
+            ->resolveValue($container->getDefinition($id)->getArguments());
+
+        return $arguments;
     }
 
     private function getMiddlewareTags(ContainerBuilder $container): array

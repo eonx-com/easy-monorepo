@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace EonX\EasyBugsnag\Tests\Unit\Laravel;
 
 use Bugsnag\Client;
+use EonX\EasyBugsnag\Bundle\Enum\ConfigTag;
 use EonX\EasyBugsnag\Common\Configurator\AppNameClientConfigurator;
 use EonX\EasyBugsnag\Common\Configurator\AwsEcsFargateClientConfigurator;
 use EonX\EasyBugsnag\Common\Configurator\BasicsClientConfigurator;
@@ -12,6 +13,7 @@ use EonX\EasyBugsnag\Common\Configurator\SensitiveDataSanitizerClientConfigurato
 use EonX\EasyBugsnag\Common\Tracker\SessionTracker;
 use EonX\EasyBugsnag\Laravel\EasyBugsnagServiceProvider;
 use EonX\EasyBugsnag\Tests\Fixture\Factory\LaravelApplicationFactory;
+use EonX\EasyBugsnag\Tests\Stub\Configurator\MetaDataClientConfiguratorStub;
 use EonX\EasyUtils\Laravel\EasyUtilsServiceProvider;
 use Illuminate\Foundation\Application;
 use Illuminate\Queue\Events\Looping;
@@ -64,6 +66,25 @@ final class EasyBugsnagServiceProviderTest extends AbstractLaravelTestCase
 
         self::assertSame([$app->basePath('config/easy-bugsnag.php')], \array_values($paths));
         self::assertFileExists((string) \array_key_first($paths));
+    }
+
+    public function testCustomConfigIsPassedToServices(): void
+    {
+        $app = $this->getApp([
+            'easy-bugsnag.api_key' => 'some-api-key',
+            'easy-bugsnag.project_root' => '/some-project-root',
+            'easy-bugsnag.release_stage' => 'some-stage',
+            'easy-bugsnag.strip_path' => '/some-strip-path',
+        ]);
+
+        $report = $this->notify($app);
+
+        $config = $app->make(Client::class)->getConfig();
+        self::assertSame('some-api-key', $config->getApiKey());
+        self::assertSame('some-stage', $report['app']['releaseStage']);
+        self::assertSame('SomeClass.php', $config->getStrippedFilePath('/some-strip-path/SomeClass.php'));
+        self::assertTrue($config->isInProject('/some-project-root/SomeClass.php'));
+        self::assertFalse($config->isInProject($app->basePath('app/SomeClass.php')));
     }
 
     public function testDefaultConfig(): void
@@ -170,6 +191,17 @@ final class EasyBugsnagServiceProviderTest extends AbstractLaravelTestCase
         $report = $this->notify($app);
 
         self::assertSame('4111111111111111', $report['metaData']['some-data']['reference']);
+    }
+
+    public function testSensitiveDataSanitizerRunsAfterOtherConfigurators(): void
+    {
+        $app = $this->getApp();
+        $app->instance('some-configurator', new MetaDataClientConfiguratorStub('4111111111111111'));
+        $app->tag('some-configurator', [ConfigTag::ClientConfigurator->value]);
+
+        $report = $this->notify($app);
+
+        self::assertSame(['411111*REDACTED*1111'], $report['metaData']['some-data']['references']);
     }
 
     public function testSensitiveDataSanitizerWithoutEasyUtilsServiceProvider(): void

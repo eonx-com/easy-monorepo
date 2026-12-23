@@ -16,6 +16,22 @@ final class SymfonyRequestResolverTest extends AbstractUnitTestCase
         parent::tearDown();
     }
 
+    public function testReportHasConsoleCommandWithoutScriptName(): void
+    {
+        $argv = $_SERVER['argv'];
+        $_SERVER['argv'] = ['bin/console', 'some:command', '--some-option'];
+
+        try {
+            self::getService(Client::class)->notifyError('Some error', 'Some message');
+        } finally {
+            $_SERVER['argv'] = $argv;
+        }
+
+        $report = $this->sendReport();
+        self::assertSame('some:command', $report['metaData']['console']['Command']);
+        self::assertSame(['--some-option'], $report['metaData']['console']['Options']);
+    }
+
     public function testReportHasNoRequestDataOutsideOfRequest(): void
     {
         $_SERVER[ServerParam::ResolveRequestInCli->value] = true;

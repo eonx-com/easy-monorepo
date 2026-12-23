@@ -34,6 +34,40 @@ final class SessionTrackingTest extends AbstractLaravelTestCase
         yield 'expired' => [61, [1]];
     }
 
+    public function testCustomCacheStore(): void
+    {
+        $cacheDir = LaravelApplicationFactory::BASE_PATH . '/some-cache';
+        $this->getApp([
+            'cache.stores.some-store' => [
+                'driver' => 'file',
+                'path' => $cacheDir,
+            ],
+            'easy-bugsnag.session_tracking' => [
+                'cache_store' => 'some-store',
+                'enabled' => true,
+            ],
+        ]);
+
+        $this->handleRequest('/notify');
+
+        self::assertDirectoryExists($cacheDir);
+    }
+
+    public function testCustomDelimiterOfExcludedUrls(): void
+    {
+        $this->getApp([
+            'easy-bugsnag.session_tracking' => [
+                'enabled' => true,
+                'exclude_urls' => ['#'],
+                'exclude_urls_delimiter' => '~',
+            ],
+        ]);
+
+        $this->handleRequest('/notify');
+
+        self::assertSame([1], $this->getRequestRecorder()->getSentSessionCounts());
+    }
+
     public function testJobStartsNoSessionByDefault(): void
     {
         $app = $this->getApp([

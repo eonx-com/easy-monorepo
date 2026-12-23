@@ -303,6 +303,26 @@ final class DatabaseErrorScrubberClientConfiguratorTest extends AbstractUnitTest
         self::assertStringNotContainsString('john@example.com', (string) \json_encode($reportData['metaData']));
     }
 
+    public function testItReducesMetadataCopyOfLongMessageBelowShortMessage(): void
+    {
+        $client = self::getService(Client::class);
+        $message = "SQLSTATE[23000]: Duplicate entry 'john@example.com' for key 'users.email_unique'";
+        $report = Report::fromPHPThrowable(
+            $client->getConfig(),
+            self::driverException('Failed', '23000', new PDOException($message))
+        );
+        $report->setMetaData([
+            'context' => [
+                'note' => $message,
+            ],
+        ]);
+
+        $client->notify($report);
+
+        $firstReport = $this->getFirstReport($client);
+        self::assertSame('SQLSTATE[23000] PDOException', $firstReport->getMetaData()['context']['note']);
+    }
+
     public function testItReducesNativeExceptionBelowDriverException(): void
     {
         $client = self::getService(Client::class);

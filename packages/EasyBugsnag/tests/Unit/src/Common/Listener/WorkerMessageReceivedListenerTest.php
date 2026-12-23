@@ -71,6 +71,30 @@ final class WorkerMessageReceivedListenerTest extends AbstractUnitTestCase
         self::assertSame('2026-01-02 03:04:05.678901', $reports[1]['metaData']['worker']['Received At']);
     }
 
+    public function testItCapsExpandedDepth(): void
+    {
+        $client = self::getService(Client::class);
+        $listener = new WorkerMessageReceivedListener(
+            $client,
+            self::getService(SensitiveDataSanitizerInterface::class)
+        );
+        $message = (object) [
+            'name' => 'level-11',
+        ];
+        for ($level = 10; $level > 0; --$level) {
+            $message = (object) [
+                'child' => $message,
+                'name' => 'level-' . $level,
+            ];
+        }
+
+        $listener(new WorkerMessageReceivedEvent(new Envelope($message), 'async'));
+
+        $dump = $this->getWorkerMetadata($client)['Message'];
+        self::assertStringContainsString('level-10', $dump);
+        self::assertStringNotContainsString('level-11', $dump);
+    }
+
     public function testItCapsExpandedItems(): void
     {
         $client = self::getService(Client::class);
@@ -131,14 +155,16 @@ final class WorkerMessageReceivedListenerTest extends AbstractUnitTestCase
             1062,
             new RuntimeException('DETAIL:  Key (email)=(john@example.com) already exists.')
         ));
+        $anotherStamp = ErrorDetailsStamp::create(new RuntimeException('Refund failed'));
 
-        $listener(new WorkerMessageReceivedEvent(new Envelope(new stdClass(), [$stamp]), 'async'));
+        $listener(new WorkerMessageReceivedEvent(new Envelope(new stdClass(), [$stamp, $anotherStamp]), 'async'));
 
         $stamps = $this->getWorkerMetadata($client)['Stamps'];
         self::assertStringContainsString(ErrorDetailsStamp::class, $stamps);
         self::assertStringContainsString(RuntimeException::class, $stamps);
         self::assertStringContainsString('1062', $stamps);
         self::assertStringNotContainsString('Checkout failed', $stamps);
+        self::assertStringNotContainsString('Refund failed', $stamps);
         self::assertStringNotContainsString('john@example.com', $stamps);
     }
 

@@ -6,6 +6,7 @@ namespace EonX\EasyBugsnag\Tests\Unit\Common\Tracker;
 use Bugsnag\Client;
 use Bugsnag\Configuration;
 use EonX\EasyBugsnag\Common\Tracker\SessionTracker;
+use EonX\EasyBugsnag\Tests\Fixture\App\Recorder\RequestRecorder;
 use EonX\EasyBugsnag\Tests\Unit\AbstractUnitTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\HttpFoundation\Request;
@@ -33,6 +34,19 @@ final class SessionTrackerTest extends AbstractUnitTestCase
             'ping',
             ['(ping|pong)'],
         ];
+
+        yield 'Do not track with second pattern' => [
+            false,
+            'ping',
+            ['pong', 'ping'],
+        ];
+
+        yield 'Track with custom delimiter' => [
+            true,
+            'ping',
+            ['#'],
+            '~',
+        ];
     }
 
     /**
@@ -45,7 +59,7 @@ final class SessionTrackerTest extends AbstractUnitTestCase
         ?array $exclude = null,
         ?string $excludeDelimiter = null,
     ): void {
-        $bugsnag = new Client(new Configuration('my-api-key'));
+        $bugsnag = new Client(new Configuration('my-api-key'), null, new RequestRecorder()->createHttpClient());
         $request = new Request([], [], [], [], [], [
             'HTTP_HOST' => 'eonx.com',
             'REQUEST_URI' => $uri,
