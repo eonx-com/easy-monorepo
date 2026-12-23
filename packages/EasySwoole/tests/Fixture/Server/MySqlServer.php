@@ -123,10 +123,10 @@ final readonly class MySqlServer
             \pack('V', 1),
             "12345678\0",
             \pack('v', self::CAPABILITIES & 0xFFFF),
-            \chr(45),
+            \pack('C', 45),
             \pack('v', self::STATUS_AUTOCOMMIT),
             \pack('v', self::CAPABILITIES >> 16),
-            \chr(21),
+            \pack('C', 21),
             \str_repeat("\0", 10),
             "123456789012\0",
             "mysql_native_password\0",
@@ -142,7 +142,7 @@ final readonly class MySqlServer
             "\x0c",
             \pack('v', 45),
             \pack('V', 1024),
-            \chr($type),
+            \pack('C', $type),
             \pack('v', 0),
             "\0\0\0",
         ]);
@@ -150,12 +150,12 @@ final readonly class MySqlServer
 
     private static function createOkPacket(int $status, int $affectedRows = 0, int $lastInsertId = 0): string
     {
-        return "\0" . \chr($affectedRows) . \chr($lastInsertId) . \pack('vv', $status, 0);
+        return "\0" . \pack('CCvv', $affectedRows, $lastInsertId, $status, 0);
     }
 
     private static function encodeString(?string $value): string
     {
-        return $value === null ? "\xfb" : \chr(\strlen($value)) . $value;
+        return $value === null ? "\xfb" : \pack('C', \strlen($value)) . $value;
     }
 
     /**
@@ -219,7 +219,7 @@ final readonly class MySqlServer
      */
     private static function sendPacket($socket, int $sequence, string $payload): void
     {
-        \fwrite($socket, \substr(\pack('V', \strlen($payload)), 0, 3) . \chr($sequence) . $payload);
+        \fwrite($socket, \substr(\pack('V', \strlen($payload)), 0, 3) . \pack('C', $sequence) . $payload);
     }
 
     /**
@@ -248,7 +248,7 @@ final readonly class MySqlServer
         $rows = $statement->fetchAll(PDO::FETCH_NUM);
         $columnCount = $statement->columnCount();
         $sequence = 1;
-        self::sendPacket($socket, $sequence++, \chr($columnCount));
+        self::sendPacket($socket, $sequence++, \pack('C', $columnCount));
 
         for ($index = 0; $index < $columnCount; $index++) {
             /** @var array{name: string} $column */

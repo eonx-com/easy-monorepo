@@ -277,11 +277,16 @@ final class EasySwooleRunnerTest extends AbstractApplicationTestCase
 
         $response = $this->request('/cookies');
 
+        // Only some OpenSwoole versions send Max-Age, and the case of the attributes depends on the version too
+        $cookies = \array_map(
+            static fn(string $cookie): string => (string) \preg_replace('/ max-age=\d+;/', '', \strtolower($cookie)),
+            $response->getHeaders()['set-cookie']
+        );
         self::assertSame([
             'encoded=a%3ab; expires=fri, 01-jan-2100 00:00:00 gmt; path=/some-path; domain=example.com; secure; '
             . 'httponly; samesite=strict',
             'raw=a:b; path=/',
-        ], \array_map(\strtolower(...), $response->getHeaders()['set-cookie']));
+        ], $cookies);
     }
 
     public function testItRespondsWithErrorFromErrorHandler(): void
