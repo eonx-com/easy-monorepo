@@ -25,5 +25,6 @@ return App::config([
         ],
         'profiler' => true,
         'test' => true,
+        'validation' => true,
     ],
 ]);

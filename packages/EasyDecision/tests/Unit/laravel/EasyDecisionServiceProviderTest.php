@@ -77,4 +77,13 @@ final class EasyDecisionServiceProviderTest extends AbstractLaravelTestCase
             ServiceProvider::pathsToPublish(EasyDecisionServiceProvider::class)
         );
     }
+
+    public function testItSharesDecisionFactory(): void
+    {
+        $app = $this->getApplication();
+
+        $decision = $app->make(DecisionFactoryInterface::class)->createValueDecision();
+
+        self::assertSame([$decision], $app->make(DecisionFactoryInterface::class)->getConfiguredDecisions());
+    }
 }

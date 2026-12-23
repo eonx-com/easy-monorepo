@@ -22,7 +22,8 @@
         "symfony/clock": "^7.4 || ^8.0",
         "symfony/event-dispatcher": "^7.4 || ^8.0",
         "symfony/filesystem": "^7.4 || ^8.0",
-        "symfony/framework-bundle": "^7.4 || ^8.0"
+        "symfony/framework-bundle": "^7.4 || ^8.0",
+        "symfony/validator": "^7.4 || ^8.0"
     },
     "autoload": {
         "psr-4": {

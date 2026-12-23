@@ -4,20 +4,10 @@ declare(strict_types=1);
 namespace EonX\EasyDecision\Tests\Unit\Decision;
 
 use EonX\EasyDecision\Decision\AffirmativeDecision;
-use EonX\EasyDecision\Tests\Stub\Rule\OutputFromInputRuleStub;
 use EonX\EasyDecision\Tests\Unit\AbstractUnitTestCase;
 
 final class AffirmativeDecisionTest extends AbstractUnitTestCase
 {
-    public function testDecisionResetItsOutputOnEachMake(): void
-    {
-        $decision = new AffirmativeDecision()
-            ->addRule(new OutputFromInputRuleStub());
-
-        self::assertTrue($decision->make(['output' => true]));
-        self::assertFalse($decision->make(['output' => false]));
-    }
-
     public function testReturnFalseWhenNoTrue(): void
     {
         $decision = new AffirmativeDecision()
