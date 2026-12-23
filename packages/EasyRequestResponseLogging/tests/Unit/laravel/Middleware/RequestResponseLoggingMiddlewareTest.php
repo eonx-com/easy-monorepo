@@ -89,6 +89,61 @@ final class RequestResponseLoggingMiddlewareTest extends AbstractLaravelTestCase
         self::assertSame(200, $response->getStatusCode());
     }
 
+    public function testTerminateSucceedsWithCustomConfig(): void
+    {
+        $app = $this->createApplicationWithRoutes([
+            'easy-request-response-logging.do_not_log_paths' => ['/some-path', '/lookup/other-value'],
+            'easy-request-response-logging.log_request_body' => false,
+            'easy-request-response-logging.max_body_size' => 10,
+        ]);
+
+        $this->handle($app, Request::create('/lookup/other-value'));
+        $this->handle($app, Request::create(
+            uri: '/ping',
+            server: [
+                'CONTENT_TYPE' => 'application/json',
+            ],
+            content: '{"name":"John"}'
+        ));
+
+        $record = $this->getSingleRecord();
+        $requestContext = $record->context['request'];
+        $responseContext = $record->context['response'];
+        self::assertIsArray($requestContext);
+        self::assertIsArray($responseContext);
+        self::assertSame('/ping', $requestContext['path']);
+        self::assertNull($requestContext['body']);
+        self::assertSame('{"password', $responseContext['body']);
+        self::assertTrue($responseContext['body_truncated']);
+    }
+
+    public function testTerminateSucceedsWithCustomMaxRawBodySizeAndResponseBodyDisabled(): void
+    {
+        $app = $this->createApplicationWithRoutes([
+            'easy-request-response-logging.log_response_body' => false,
+            'easy-request-response-logging.max_raw_body_size' => 10,
+        ]);
+
+        $this->handle($app, Request::create(
+            uri: '/token/some-token',
+            method: 'POST',
+            server: [
+                'CONTENT_TYPE' => 'application/json',
+            ],
+            content: '{"name":"John"}'
+        ));
+
+        $record = $this->getSingleRecord();
+        $requestContext = $record->context['request'];
+        $responseContext = $record->context['response'];
+        self::assertIsArray($requestContext);
+        self::assertIsArray($responseContext);
+        self::assertNull($requestContext['body']);
+        self::assertTrue($requestContext['body_omitted']);
+        self::assertNull($responseContext['body']);
+        self::assertFalse($responseContext['body_omitted']);
+    }
+
     public function testTerminateSucceedsWithDurationFromRequestTimeFloat(): void
     {
         $app = $this->createApplicationWithRoutes();
@@ -104,7 +159,9 @@ final class RequestResponseLoggingMiddlewareTest extends AbstractLaravelTestCase
         $responseContext = $this->getSingleRecord()
             ->context['response'];
         self::assertIsArray($responseContext);
+        self::assertIsFloat($responseContext['duration_ms']);
         self::assertGreaterThanOrEqual(5000.0, $responseContext['duration_ms']);
+        self::assertSame(\round($responseContext['duration_ms'], 2), $responseContext['duration_ms']);
     }
 
     public function testTerminateSucceedsWithEncodedRouteParameter(): void
@@ -181,6 +238,36 @@ final class RequestResponseLoggingMiddlewareTest extends AbstractLaravelTestCase
         self::assertNull($responseContext['duration_ms']);
     }
 
+    public function testTerminateSucceedsWithNullDurationWhenRequestTimeFloatIsNotFloat(): void
+    {
+        $app = $this->createApplicationWithRoutes();
+        $request = Request::create('/ping-free');
+        $request->server->set('REQUEST_TIME_FLOAT', '1700000000.5');
+
+        $this->handle($app, $request);
+
+        $responseContext = $this->getSingleRecord()
+            ->context['response'];
+        self::assertIsArray($responseContext);
+        self::assertNull($responseContext['duration_ms']);
+    }
+
+    public function testTerminateSucceedsWithUnknownRouteObject(): void
+    {
+        $app = $this->createApplication();
+        $request = Request::create('/some-path');
+        $request->setRouteResolver(static fn(): stdClass => new stdClass());
+        $middleware = new RequestResponseLoggingMiddleware($app->make(RequestResponseLogger::class));
+
+        $middleware->terminate($request, new JsonResponse([]));
+
+        $requestContext = $this->getSingleRecord()
+            ->context['request'];
+        self::assertIsArray($requestContext);
+        self::assertNull($requestContext['route']);
+        self::assertSame([], $requestContext['route_params']);
+    }
+
     public function testTerminateSucceedsWithUnmatchedPath(): void
     {
         $app = $this->createApplicationWithRoutes();
@@ -216,9 +303,9 @@ final class RequestResponseLoggingMiddlewareTest extends AbstractLaravelTestCase
         );
     }
 
-    private function createApplicationWithRoutes(): Application
+    private function createApplicationWithRoutes(array $config = []): Application
     {
-        $app = $this->createApplication();
+        $app = $this->createApplication($config);
         $responder = static fn(): JsonResponse => new JsonResponse(['password' => 'some-password']);
         /** @var \Illuminate\Routing\Router $router */
         $router = $app->make('router');

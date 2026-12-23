@@ -8,6 +8,9 @@ return static function (RoutingConfigurator $routes): void {
     $routes->add('lookup', '/lookup/{value}')
         ->controller(ResponseController::class);
 
+    $routes->add('lookup_token', '/lookup/{value}/{token}')
+        ->controller(ResponseController::class);
+
     $routes->add('response', '/response')
         ->controller(ResponseController::class);
 

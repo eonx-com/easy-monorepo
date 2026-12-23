@@ -12,15 +12,61 @@ use EonX\EasyRequestResponseLogging\Common\Logger\RequestResponseLogger;
 use EonX\EasyRequestResponseLogging\Laravel\EasyRequestResponseLoggingServiceProvider;
 use EonX\EasyRequestResponseLogging\Laravel\Middleware\RequestResponseLoggingMiddleware;
 use EonX\EasyUtils\Laravel\EasyUtilsServiceProvider;
+use Illuminate\Contracts\Http\Kernel as HttpKernelInterface;
+use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Http\Middleware\TrimStrings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\ServiceProvider;
 use LogicException;
 use Monolog\Handler\TestHandler;
 use Monolog\Logger;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\HttpFoundation\Response;
 
 final class EasyRequestResponseLoggingServiceProviderTest extends AbstractLaravelTestCase
 {
+    public function testBootSucceedsWhenHttpKernelDoesNotSupportGlobalMiddleware(): void
+    {
+        $app = $this->createApplication();
+        $kernel = new readonly class ($app) implements HttpKernelInterface {
+            public function __construct(
+                private Application $app,
+            ) {}
+
+            public function bootstrap(): void {}
+
+            public function getApplication(): Application
+            {
+                return $this->app;
+            }
+
+            public function handle($request): Response
+            {
+                return new Response();
+            }
+
+            public function terminate($request, $response): void {}
+        };
+        $app->instance(HttpKernelInterface::class, $kernel);
+
+        $app->boot();
+
+        self::assertTrue($app->isBooted());
+        self::assertSame($kernel, $app->make(HttpKernelInterface::class));
+    }
+
+    public function testBootSucceedsWhenHttpKernelIsNotBound(): void
+    {
+        $app = $this->createApplication();
+        $app->offsetUnset(HttpKernelInterface::class);
+
+        $app->boot();
+
+        self::assertTrue($app->isBooted());
+        self::assertFalse($app->bound(HttpKernelInterface::class));
+    }
+
     public function testBootThrowsExceptionWhenEasyRequestIdServiceProviderIsNotRegistered(): void
     {
         $app = $this->createApplication(providers: [EasyUtilsServiceProvider::class]);
@@ -45,6 +91,36 @@ final class EasyRequestResponseLoggingServiceProviderTest extends AbstractLarave
         $app->boot();
     }
 
+    public function testConfigIsPublished(): void
+    {
+        $app = $this->createApplication();
+        $app->boot();
+
+        $paths = ServiceProvider::pathsToPublish(EasyRequestResponseLoggingServiceProvider::class);
+
+        self::assertSame([$app->basePath('config/easy-request-response-logging.php')], \array_values($paths));
+        self::assertFileExists((string) \array_key_first($paths));
+    }
+
+    public function testDefaultConfig(): void
+    {
+        $app = $this->createLaravelApplication();
+        $app->register(EasyRequestResponseLoggingServiceProvider::class);
+
+        self::assertSame(
+            [
+                'enabled' => false,
+                'do_not_log_paths' => ['/ping'],
+                'log_request_body' => true,
+                'log_response_body' => true,
+                'max_body_size' => 32768,
+                'max_raw_body_size' => 1048576,
+            ],
+            $app->make('config')
+                ->get('easy-request-response-logging')
+        );
+    }
+
     public function testMiddlewareIsNotRegisteredByDefault(): void
     {
         $app = $this->createLaravelApplication();
@@ -53,6 +129,21 @@ final class EasyRequestResponseLoggingServiceProviderTest extends AbstractLarave
 
         self::assertFalse($app->bound(RequestResponseLogger::class));
         self::assertFalse($app->bound(RequestResponseLoggingMiddleware::class));
+    }
+
+    public function testMiddlewareIsRegisteredBeforeOtherGlobalMiddleware(): void
+    {
+        $app = $this->createApplication();
+        /** @var \Illuminate\Foundation\Http\Kernel $kernel */
+        $kernel = $app->make(HttpKernelInterface::class);
+        $kernel->pushMiddleware(TrimStrings::class);
+
+        $app->boot();
+
+        self::assertSame(
+            [RequestResponseLoggingMiddleware::class, TrimStrings::class],
+            $kernel->getGlobalMiddleware()
+        );
     }
 
     public function testMiddlewareIsRegisteredWhenEnabled(): void
