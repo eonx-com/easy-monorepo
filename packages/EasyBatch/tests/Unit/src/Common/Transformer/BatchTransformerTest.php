@@ -53,6 +53,49 @@ final class BatchTransformerTest extends AbstractUnitTestCase
         self::assertSame($dateTime, $result->getCreatedAt());
     }
 
+    public function testTransformToObjectReadsAllFields(): void
+    {
+        /** @var \EonX\EasyBatch\Common\ValueObject\Batch $result */
+        $result = $this->getBatchTransformer()
+            ->transformToObject([
+                'cancelled' => 1,
+                'cancelled_at' => '2025-01-01 00:00:00.000001',
+                'created_at' => '2025-01-02 00:00:00.000002',
+                'failed' => 2,
+                'finished_at' => '2025-01-03 00:00:00.000003',
+                'id' => 'some-batch-id',
+                'metadata' => '{"some-key":"some-value"}',
+                'name' => 'some-name',
+                'parent_batch_item_id' => 'some-parent-item-id',
+                'processed' => 6,
+                'requires_approval' => 1,
+                'started_at' => '2025-01-04 00:00:00.000004',
+                'status' => 'processing',
+                'succeeded' => 3,
+                'total' => 7,
+                'type' => 'some-type',
+                'updated_at' => '2025-01-05 00:00:00.000005',
+            ]);
+
+        self::assertSame(1, $result->countCancelled());
+        self::assertSame(2, $result->countFailed());
+        self::assertSame(6, $result->countProcessed());
+        self::assertSame(3, $result->countSucceeded());
+        self::assertSame(7, $result->countTotal());
+        self::assertSame('2025-01-01 00:00:00.000001', $result->getCancelledAt()?->format('Y-m-d H:i:s.u'));
+        self::assertSame('2025-01-02 00:00:00.000002', $result->getCreatedAt()?->format('Y-m-d H:i:s.u'));
+        self::assertSame('2025-01-03 00:00:00.000003', $result->getFinishedAt()?->format('Y-m-d H:i:s.u'));
+        self::assertSame('2025-01-04 00:00:00.000004', $result->getStartedAt()?->format('Y-m-d H:i:s.u'));
+        self::assertSame('2025-01-05 00:00:00.000005', $result->getUpdatedAt()?->format('Y-m-d H:i:s.u'));
+        self::assertSame('some-batch-id', $result->getId());
+        self::assertSame(['some-key' => 'some-value'], $result->getMetadata());
+        self::assertSame('some-name', $result->getName());
+        self::assertSame('some-parent-item-id', $result->getParentBatchItemId());
+        self::assertSame(BatchObjectStatus::Processing, $result->getStatus());
+        self::assertSame('some-type', $result->getType());
+        self::assertTrue($result->isApprovalRequired());
+    }
+
     #[DataProvider('provideDateTimeData')]
     public function testTransformToObjectReadsDateTime(string $dateTime, string $expectedDateTime): void
     {

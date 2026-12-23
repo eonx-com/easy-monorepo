@@ -17,6 +17,8 @@ final class EasyBatchBundleMessageSigningTest extends AbstractUnitTestCase
 {
     private const string SIGNING_CONFIG = __DIR__ . '/../../Fixture/config/signing.php';
 
+    private const string SIGNING_ROTATED_CONFIG = __DIR__ . '/../../Fixture/config/signing_rotated.php';
+
     private const string UNSIGNED_MESSAGES_REFUSED_CONFIG = __DIR__
         . '/../../Fixture/config/unsigned_messages_refused.php';
 
@@ -44,6 +46,17 @@ final class EasyBatchBundleMessageSigningTest extends AbstractUnitTestCase
         $this->expectExceptionMessage('Batch item message signature is missing.');
 
         $sut->unserialize(\addslashes(\serialize(new stdClass())));
+    }
+
+    public function testItReplacesSecretsOfPreviousConfig(): void
+    {
+        $sut = $this->getMessageSerializer([self::SIGNING_CONFIG, self::SIGNING_ROTATED_CONFIG]);
+        $message = new MessageSerializer(new HmacMessageSigner('new-secret'))
+            ->serialize(new stdClass());
+        $this->expectException(BatchItemMessageSignatureInvalidException::class);
+        $this->expectExceptionMessage('Batch item message signature is invalid.');
+
+        $sut->unserialize($message);
     }
 
     public function testItRequiresAllowUnsignedMessagesToBeConfigured(): void

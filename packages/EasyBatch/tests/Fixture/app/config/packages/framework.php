@@ -24,5 +24,6 @@ return App::config([
         ],
         'secret' => 'some-kernel-secret',
         'test' => true,
+        'validation' => true,
     ],
 ]);

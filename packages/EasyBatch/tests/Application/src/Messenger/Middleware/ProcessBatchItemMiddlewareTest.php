@@ -22,8 +22,6 @@ use EonX\EasyLock\Common\Exception\ShouldRetryException;
 use EonX\EasyLock\Common\Locker\LockerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
-use Symfony\Bundle\FrameworkBundle\Console\Application;
-use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Messenger\Exception\NoHandlerForMessageException;
 use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 
@@ -41,6 +39,19 @@ final class ProcessBatchItemMiddlewareTest extends AbstractApplicationTestCase
         yield 'item has no attempts left' => [
             'itemData' => ['attempts' => 1, 'status' => 'failed_pending_retry'],
         ];
+    }
+
+    public function testBatchFailsByEmergencyMessageWhenItemFailsAndBatchCannotBeSaved(): void
+    {
+        self::initDatabase();
+        $batch = self::dispatchBatch([new SomeMessage('failing-message', 1)]);
+        self::failOnUpdate('easy_batches', 'NEW.metadata IS NULL');
+
+        self::consumeAsyncMessages();
+
+        self::assertHandledMessages(['failing-message']);
+        self::assertCountOfMessagesSentToAsyncTransport(1, ProcessBatchForBatchItemMessage::class);
+        self::assertBatchData(['failed' => 1, 'processed' => 1, 'status' => 'failed'], (string) $batch->getId());
     }
 
     public function testBatchFailsWhenItemFails(): void
@@ -64,7 +75,10 @@ final class ProcessBatchItemMiddlewareTest extends AbstractApplicationTestCase
     public function testBatchIsProcessedByEmergencyMessageWhenItCannotBeSaved(): void
     {
         self::initDatabase();
-        $batch = self::dispatchBatch([new SomeMessage('some-message')]);
+        $batch = self::dispatchBatch([
+            new MessageWrapper(new SomeMessage('some-message'))
+                ->setMaxAttempts(2),
+        ]);
         self::failOnUpdate('easy_batches', 'NEW.metadata IS NULL');
 
         self::consumeAsyncMessages();
@@ -188,6 +202,19 @@ final class ProcessBatchItemMiddlewareTest extends AbstractApplicationTestCase
         self::assertBatchData(['failed' => 1, 'status' => 'failed'], (string) $batch->getId());
     }
 
+    public function testItemIsCancelledWhenBatchIsCancelledBetweenMessages(): void
+    {
+        self::initDatabase();
+        $batch = self::dispatchBatch([new SomeMessage('some-message'), new SomeMessage('another-message')]);
+        self::consumeOneAsyncMessage();
+        self::getConnection()->update('easy_batches', ['status' => 'cancelled'], ['id' => $batch->getId()]);
+
+        self::consumeOneAsyncMessage();
+
+        self::assertHandledMessages(['some-message']);
+        self::assertSame('cancelled', self::getItemsData($batch)[1]['status']);
+    }
+
     public function testItemIsCancelledWithoutProcessingWhenBatchIsCancelled(): void
     {
         self::initDatabase();
@@ -298,6 +325,7 @@ final class ProcessBatchItemMiddlewareTest extends AbstractApplicationTestCase
         $item = self::getItemsData($batch)[0];
         self::assertSame('succeeded_pending_approval', $item['status']);
         self::assertNotNull($item['finished_at']);
+        self::assertNotNull($item['started_at']);
         self::assertBatchData(['processed' => 0, 'status' => 'processing'], (string) $batch->getId());
         self::assertSame([], self::getService(BatchEventRecorder::class)->getEvents());
     }
@@ -396,16 +424,6 @@ final class ProcessBatchItemMiddlewareTest extends AbstractApplicationTestCase
             BatchItemNotHandledException::class,
             self::fetchJsonValue('easy_batch_items', 'throwable', '$.class')
         );
-    }
-
-    private static function consumeOneAsyncMessage(): void
-    {
-        self::assertNotNull(self::$kernel);
-
-        $tester = new CommandTester(new Application(self::$kernel)->find('messenger:consume'));
-        $tester->execute(['--limit' => 1, '--time-limit' => 5, 'receivers' => ['async']]);
-
-        $tester->assertCommandIsSuccessful();
     }
 
     private static function failOnUpdate(string $table, string $condition): void

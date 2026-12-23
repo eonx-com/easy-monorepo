@@ -10,6 +10,7 @@ use EonX\EasyBatch\Common\ValueObject\Batch;
 use EonX\EasyBatch\Common\ValueObject\BatchItem;
 use EonX\EasyBatch\Tests\Application\AbstractApplicationTestCase;
 use EonX\EasyBatch\Tests\Fixture\App\Message\SomeMessage;
+use EonX\EasyPagination\Pagination\Pagination;
 
 final class BatchItemRepositoryTest extends AbstractApplicationTestCase
 {
@@ -21,6 +22,23 @@ final class BatchItemRepositoryTest extends AbstractApplicationTestCase
 
         self::initDatabase();
         $this->sut = self::getService(BatchItemRepositoryInterface::class);
+    }
+
+    public function testFindCountsForBatchCountsOnlyItemsOfBatch(): void
+    {
+        $this->saveItem('some-item-id', BatchObjectStatus::Succeeded);
+        $this->sut->save(
+            new BatchItem()
+                ->setBatchId('another-batch-id')
+                ->setId('another-item-id')
+                ->setMessage(new SomeMessage('some-message'))
+                ->setStatus(BatchObjectStatus::Succeeded)
+        );
+
+        $result = $this->sut->findCountsForBatch('some-batch-id');
+
+        self::assertSame(1, $result->countSucceeded());
+        self::assertSame(1, $result->countTotal());
     }
 
     public function testFindForProcessChangesCreatedStatusToPending(): void
@@ -40,6 +58,25 @@ final class BatchItemRepositoryTest extends AbstractApplicationTestCase
         $this->expectExceptionMessage('BatchItem for id "some-item-id" not found');
 
         $this->sut->findOrFail('some-item-id');
+    }
+
+    public function testPaginateItemsSortsItemsByCreationDate(): void
+    {
+        $this->saveItem('new-item-id', BatchObjectStatus::Created);
+        $this->saveItem('old-item-id', BatchObjectStatus::Pending);
+        self::getConnection()->update(
+            'easy_batch_items',
+            ['created_at' => '2025-01-02 03:04:05'],
+            ['id' => 'old-item-id']
+        );
+
+        $items = $this->sut->paginateItems(new Pagination(1, 15), 'some-batch-id')
+            ->getItems();
+
+        self::assertSame(
+            ['old-item-id', 'new-item-id'],
+            \array_map(static fn(BatchItem $item): int|string|null => $item->getId(), $items)
+        );
     }
 
     public function testUpdateStatusToPendingChangesOnlyCreatedItems(): void

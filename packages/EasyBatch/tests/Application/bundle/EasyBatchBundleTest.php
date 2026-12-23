@@ -62,8 +62,8 @@ final class EasyBatchBundleTest extends AbstractApplicationTestCase
             'environment' => 'custom_config',
             'batchesTable' => 'some_batches',
             'batchItemsTable' => 'some_batch_items',
-            'itemsCount' => 3,
-            'expectedPageSizes' => [2, 1],
+            'itemsCount' => 5,
+            'expectedPageSizes' => [2, 2, 1],
         ];
     }
 
@@ -143,8 +143,11 @@ final class EasyBatchBundleTest extends AbstractApplicationTestCase
         $bus = self::getService('some_bus_without_middleware');
 
         $bus->dispatch(new Batch());
+        $batchesCount = self::getConnection()->fetchOne('SELECT COUNT(*) FROM easy_batches');
+        $batch = self::dispatchBatch([]);
 
-        self::assertSame(0, self::getConnection()->fetchOne('SELECT COUNT(*) FROM easy_batches'));
+        self::assertSame(0, $batchesCount);
+        self::assertBatchData(['status' => 'succeeded'], (string) $batch->getId());
     }
 
     /**
@@ -157,6 +160,20 @@ final class EasyBatchBundleTest extends AbstractApplicationTestCase
         $batchItem = self::getService(BatchItemFactoryInterface::class)->create('some-batch-id');
 
         self::assertSame('some-custom-name', $batchItem->getName());
+    }
+
+    /**
+     * @see packages/EasyBatch/tests/Fixture/app/config/services_custom_id_strategies.php
+     */
+    public function testCustomIdStrategiesAreUsed(): void
+    {
+        self::bootKernel(['environment' => 'custom_id_strategies']);
+        self::initDatabase();
+
+        $batch = self::dispatchBatch([new SomeMessage('some-message')]);
+
+        self::assertSame('some-batch-id', $batch->getId());
+        self::assertSame('some-batch-item-id', self::getItemsData($batch)[0]['id']);
     }
 
     /**
@@ -201,7 +218,7 @@ final class EasyBatchBundleTest extends AbstractApplicationTestCase
 
         self::getService(BatchItemIteratorInterface::class)->iterateThroughItems($config);
 
-        self::assertSame($expectedPageSizes, \array_slice($pageSizes, 0, 2));
+        self::assertSame($expectedPageSizes, \array_slice($pageSizes, 0, \count($expectedPageSizes)));
     }
 
     /**

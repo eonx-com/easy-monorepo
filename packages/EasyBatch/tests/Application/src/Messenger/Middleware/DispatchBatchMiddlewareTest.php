@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace EonX\EasyBatch\Tests\Application\Messenger\Middleware;
 
+use Carbon\Carbon;
 use EonX\EasyBatch\Common\Event\BatchCompletedEvent;
 use EonX\EasyBatch\Common\ValueObject\Batch;
 use EonX\EasyBatch\Common\ValueObject\MessageWrapper;
@@ -32,9 +33,19 @@ final class DispatchBatchMiddlewareTest extends AbstractApplicationTestCase
 
     public function testBatchWithoutItemsSucceedsImmediately(): void
     {
+        Carbon::setTestNow('2025-01-02 03:04:05.678901 UTC');
+
         $batch = self::dispatchBatch([]);
 
-        self::assertBatchData(['status' => 'succeeded', 'total' => 0], (string) $batch->getId());
+        self::assertBatchData(
+            [
+                'finished_at' => '2025-01-02 03:04:05.678901',
+                'started_at' => '2025-01-02 03:04:05.678901',
+                'status' => 'succeeded',
+                'total' => 0,
+            ],
+            (string) $batch->getId()
+        );
         self::assertCountOfMessagesSentToAsyncTransport(0);
         self::assertSame(
             [

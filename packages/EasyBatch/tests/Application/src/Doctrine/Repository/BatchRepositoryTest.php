@@ -120,6 +120,29 @@ final class BatchRepositoryTest extends AbstractApplicationTestCase
         $this->sut->save($batch);
     }
 
+    public function testUpdateAtomicCommitsOwnTransactionAfterCallInsideTransaction(): void
+    {
+        $connection = self::getConnection();
+        $batch = $this->sut->save(new Batch()->setId('some-batch-id'));
+        $connection->beginTransaction();
+        $this->sut->updateAtomic($batch, static fn(Batch $freshBatch): Batch => $freshBatch->setTotal(5));
+        $connection->commit();
+
+        $isTransactionActiveInCallback = false;
+        $this->sut->updateAtomic(
+            $batch,
+            static function (Batch $freshBatch) use ($connection, &$isTransactionActiveInCallback): Batch {
+                $isTransactionActiveInCallback = $connection->isTransactionActive();
+
+                return $freshBatch->setTotal(10);
+            }
+        );
+
+        self::assertTrue($isTransactionActiveInCallback);
+        self::assertFalse($connection->isTransactionActive());
+        self::assertBatchData(['total' => 10], 'some-batch-id');
+    }
+
     public function testUpdateAtomicRollsBackOnlyItsChangesInsideTransaction(): void
     {
         $connection = self::getConnection();

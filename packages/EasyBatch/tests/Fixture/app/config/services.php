@@ -21,6 +21,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
             '../src/Kernel',
             '../src/Listener',
             '../src/Message',
+            '../src/Strategy',
             '../src/Transformer',
             '../src/ValueObject',
         ]);

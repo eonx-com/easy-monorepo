@@ -10,10 +10,9 @@ use EonX\EasyBatch\Common\Event\BatchItemCancelledEvent;
 use EonX\EasyBatch\Common\Event\BatchItemCompletedEvent;
 use EonX\EasyBatch\Common\Exception\BatchObjectInvalidException;
 use EonX\EasyBatch\Common\Exception\BatchObjectNotSupportedException;
+use EonX\EasyBatch\Common\Factory\BatchFactoryInterface;
 use EonX\EasyBatch\Common\Manager\BatchObjectManagerInterface;
-use EonX\EasyBatch\Common\Processor\BatchProcessor;
 use EonX\EasyBatch\Common\Repository\BatchItemRepositoryInterface;
-use EonX\EasyBatch\Common\Repository\BatchRepositoryInterface;
 use EonX\EasyBatch\Common\ValueObject\Batch;
 use EonX\EasyBatch\Common\ValueObject\BatchItem;
 use EonX\EasyBatch\Common\ValueObject\MessageWrapper;
@@ -42,11 +41,14 @@ final class BatchObjectManagerTest extends AbstractApplicationTestCase
                 ->setApprovalRequired()
         );
         self::consumeAsyncMessages();
-        self::assertBatchData(['status' => 'succeeded_pending_approval'], (string) $batch->getId());
+        $storedBatch = self::findBatch($batch);
+        self::assertSame(BatchObjectStatus::SucceededPendingApproval, $storedBatch->getStatus());
+        $finishedAt = $storedBatch->getFinishedAt()?->format('Y-m-d H:i:s.u');
+        self::assertNotNull($finishedAt);
 
-        $this->sut->approve(self::findBatch($batch));
+        $this->sut->approve($storedBatch);
 
-        self::assertBatchData(['status' => 'succeeded'], (string) $batch->getId());
+        self::assertBatchData(['finished_at' => $finishedAt, 'status' => 'succeeded'], (string) $batch->getId());
         self::assertSame(
             [
                 ['class' => BatchItemCompletedEvent::class, 'id' => self::getItemsData($batch)[0]['id']],
@@ -165,6 +167,7 @@ final class BatchObjectManagerTest extends AbstractApplicationTestCase
         $item = self::getItemsData($batch)[0];
         self::assertSame('cancelled', $item['status']);
         self::assertNotNull($item['cancelled_at']);
+        self::assertSame(1, $item['attempts']);
         self::assertBatchData(
             ['cancelled' => 1, 'processed' => 1, 'status' => 'cancelled'],
             (string) $batch->getId()
@@ -201,11 +204,9 @@ final class BatchObjectManagerTest extends AbstractApplicationTestCase
     {
         $batch = self::dispatchBatch([
             new SomeMessage('some-message'),
-            new MessageWrapper(new SomeMessage('message-to-approve'))
-                ->setApprovalRequired(true),
+            new SomeMessage('another-message'),
         ]);
-        self::consumeAsyncMessages();
-        self::getService(BatchProcessor::class)->reset();
+        self::consumeOneAsyncMessage();
 
         $this->sut->cancel(self::findBatch($batch));
 
@@ -237,6 +238,7 @@ final class BatchObjectManagerTest extends AbstractApplicationTestCase
         $this->sut->cancel(self::findItem($nestedBatch));
 
         self::assertBatchData(['cancelled' => 1, 'status' => 'cancelled'], (string) $nestedBatch->getId());
+        self::assertNotNull(self::findBatch($nestedBatch)->getCancelledAt());
         self::assertSame('cancelled', self::getItemsData($batch)[0]['status']);
         self::assertBatchData(['cancelled' => 1, 'status' => 'cancelled'], (string) $batch->getId());
     }
@@ -305,9 +307,12 @@ final class BatchObjectManagerTest extends AbstractApplicationTestCase
 
     private static function findBatch(Batch $batch): Batch
     {
-        return self::getService(BatchRepositoryInterface::class)
-            ->reset()
-            ->findOrFail($batch->getIdOrFail());
+        $data = self::getConnection()->fetchAssociative('SELECT * FROM easy_batches WHERE id = ?', [$batch->getId()]);
+        self::assertIsArray($data);
+        /** @var \EonX\EasyBatch\Common\ValueObject\Batch $storedBatch */
+        $storedBatch = self::getService(BatchFactoryInterface::class)->createFromArray($data);
+
+        return $storedBatch;
     }
 
     private static function findItem(Batch $batch): BatchItem

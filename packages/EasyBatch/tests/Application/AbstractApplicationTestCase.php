@@ -11,7 +11,9 @@ use EonX\EasyBatch\Tests\Fixture\App\Kernel\ApplicationKernel;
 use EonX\EasyBatch\Tests\Fixture\App\Recorder\MessageRecorder;
 use EonX\EasyTest\Common\Trait\ContainerServiceTrait;
 use EonX\EasyTest\Common\Trait\MessengerAssertionsTrait;
+use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -53,6 +55,16 @@ abstract class AbstractApplicationTestCase extends KernelTestCase
     protected static function assertHandledMessages(array $expectedValues): void
     {
         self::assertSame($expectedValues, self::getService(MessageRecorder::class)->getValues());
+    }
+
+    protected static function consumeOneAsyncMessage(): void
+    {
+        self::assertNotNull(self::$kernel);
+
+        $tester = new CommandTester(new Application(self::$kernel)->find('messenger:consume'));
+        $tester->execute(['--limit' => 1, '--time-limit' => 5, 'receivers' => ['async']]);
+
+        $tester->assertCommandIsSuccessful();
     }
 
     /**

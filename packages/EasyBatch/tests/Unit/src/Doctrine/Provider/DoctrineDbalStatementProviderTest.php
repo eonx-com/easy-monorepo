@@ -346,7 +346,10 @@ final class DoctrineDbalStatementProviderTest extends AbstractUnitTestCase
     /**
      * @todo Remove when Doctrine DBAL < 4.6 support is dropped
      */
-    #[IgnoreDeprecations]
+    #[IgnoreDeprecations(
+        '^(Doctrine\\\\DBAL\\\\(Types\\\\Type::hasType|Schema\\\\(Table::addColumn|AbstractAsset::getName'
+        . '|Index::hasFlag|Column::setNotnull)) is deprecated|Declaring an index as primary is deprecated)'
+    )]
     #[RunInSeparateProcess]
     public function testMigrateStatementsSucceedsWithoutTableEditorAndTypeProvider(): void
     {
