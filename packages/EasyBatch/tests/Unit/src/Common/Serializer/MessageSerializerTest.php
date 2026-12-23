@@ -9,6 +9,7 @@ use EonX\EasyBatch\Common\Signer\HmacMessageSigner;
 use EonX\EasyBatch\Tests\Stub\Message\UnserializeTrackingMessageStub;
 use EonX\EasyBatch\Tests\Unit\AbstractUnitTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use UnexpectedValueException;
 
 final class MessageSerializerTest extends AbstractUnitTestCase
 {
@@ -90,6 +91,18 @@ final class MessageSerializerTest extends AbstractUnitTestCase
         }
 
         self::assertFalse(UnserializeTrackingMessageStub::isUnserialized());
+    }
+
+    public function testItThrowsExceptionForMessageThatIsNotObject(): void
+    {
+        $signer = new HmacMessageSigner('secret');
+        $sut = new MessageSerializer($signer);
+        $body = \serialize(['some-value']);
+
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage('Failed to unserialize message.');
+
+        $sut->unserialize('v1:' . $signer->sign(\addslashes($body)) . ':' . \addslashes($body));
     }
 
     public function testItThrowsExceptionForUnsignedMessageByDefault(): void

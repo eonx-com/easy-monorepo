@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace EonX\EasyBatch\Tests\Unit\Doctrine\Provider;
 
+use Composer\Autoload\ClassLoader;
 use Doctrine\DBAL\Configuration;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Schema\Column;
@@ -18,6 +19,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use PHPUnit\Framework\Attributes\RequiresMethod;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
+use Symfony\Component\Filesystem\Filesystem;
 
 final class DoctrineDbalStatementProviderTest extends AbstractUnitTestCase
 {
@@ -341,6 +343,52 @@ final class DoctrineDbalStatementProviderTest extends AbstractUnitTestCase
         self::assertStringContainsString('created_at DATETIME(6) NOT NULL', $statements[0]);
     }
 
+    /**
+     * @todo Remove when Doctrine DBAL < 4.6 support is dropped
+     */
+    #[IgnoreDeprecations]
+    #[RunInSeparateProcess]
+    public function testMigrateStatementsSucceedsWithoutTableEditorAndTypeProvider(): void
+    {
+        self::loadClassWithReplacedCode(
+            Table::class,
+            ['public static function editor(' => 'public static function removedEditor(']
+        );
+        self::loadClassWithReplacedCode(Configuration::class, [
+            'public function getTypeProvider(' => 'public function __call(string $name, array $arguments): mixed
+            {
+                return $this->removedGetTypeProvider();
+            }
+
+            private function removedGetTypeProvider(',
+        ]);
+        $connection = DriverManager::getConnection([
+            'driver' => 'pdo_sqlite',
+            'memory' => true,
+        ]);
+        $provider = new DoctrineDbalStatementProvider($connection);
+
+        foreach ($provider->migrateStatements() as $statement) {
+            $connection->executeStatement($statement);
+        }
+
+        $columns = $connection->fetchAllAssociativeIndexed(
+            'SELECT name, type, "notnull" AS required, pk FROM pragma_table_info(\'easy_batch_items\')'
+        );
+        self::assertCount(19, $columns);
+        self::assertSame(['type' => 'CHAR(36)', 'required' => 1, 'pk' => 1], $columns['id']);
+        self::assertSame(['type' => 'VARCHAR(191)', 'required' => 0, 'pk' => 0], $columns['depends_on_name']);
+        self::assertSame(['type' => 'DATETIME', 'required' => 1, 'pk' => 0], $columns['created_at']);
+        self::assertSame(
+            ['batch_id', 'depends_on_name', 'status', 'created_at'],
+            $connection->fetchFirstColumn("SELECT name FROM pragma_index_info('srch_depends_on')")
+        );
+        self::assertSame(
+            19,
+            $connection->fetchOne("SELECT COUNT(*) FROM pragma_table_info('easy_batches')")
+        );
+    }
+
     #[RequiresMethod(Table::class, 'editor')]
     public function testMigrateStatementsThrowsExceptionOnEmptyTableName(): void
     {
@@ -354,5 +402,26 @@ final class DoctrineDbalStatementProviderTest extends AbstractUnitTestCase
         $this->expectExceptionMessage('Table name must not be empty.');
 
         $provider->migrateStatements();
+    }
+
+    /**
+     * @param class-string $class
+     * @param array<string, string> $replacements
+     */
+    private static function loadClassWithReplacedCode(string $class, array $replacements): void
+    {
+        $filesystem = new Filesystem();
+        $sourceFile = null;
+        foreach (\spl_autoload_functions() as $autoloader) {
+            if (\is_array($autoloader) && $autoloader[0] instanceof ClassLoader) {
+                $sourceFile = $autoloader[0]->findFile($class);
+            }
+        }
+        $file = $filesystem->tempnam(\sys_get_temp_dir(), 'easy_batch_');
+        $filesystem->dumpFile($file, \strtr($filesystem->readFile((string) $sourceFile), $replacements));
+
+        require $file;
+
+        $filesystem->remove($file);
     }
 }

@@ -18,9 +18,14 @@
         "symfony/messenger": "^7.4 || ^8.0"
     },
     "require-dev": {
+        "doctrine/doctrine-bundle": "^2.12 || ^3.2",
         "eonx-com/easy-encryption": "^7.2",
         "eonx-com/easy-test": "^7.2",
-        "phpunit/phpunit": "^12.5|^13.0"
+        "phpunit/phpunit": "^12.5|^13.0",
+        "symfony/clock": "^7.4 || ^8.0",
+        "symfony/doctrine-bridge": "^7.4 || ^8.0",
+        "symfony/framework-bundle": "^7.4 || ^8.0",
+        "symfony/polyfill-php83": "^1.30"
     },
     "autoload": {
         "psr-4": {
@@ -31,6 +36,9 @@
     "autoload-dev": {
         "psr-4": {
             "EonX\\EasyBatch\\Tests\\": "tests",
+            "EonX\\EasyBatch\\Tests\\Application\\": "tests/Application/src",
+            "EonX\\EasyBatch\\Tests\\Application\\Bundle\\": "tests/Application/bundle",
+            "EonX\\EasyBatch\\Tests\\Fixture\\App\\": "tests/Fixture/app/src",
             "EonX\\EasyBatch\\Tests\\Unit\\": "tests/Unit/src",
             "EonX\\EasyBatch\\Tests\\Unit\\Bundle\\": "tests/Unit/bundle"
         }

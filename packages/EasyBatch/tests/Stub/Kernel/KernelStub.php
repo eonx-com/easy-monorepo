@@ -22,6 +22,7 @@ use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\EventDispatcher\EventDispatcher as SymfonyEventDispatcher;
 use Symfony\Component\HttpKernel\Kernel;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Transport\Serialization\PhpSerializer;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface as SymfonyEventDispatcherInterface;
 
 final class KernelStub extends Kernel implements CompilerPassInterface
@@ -52,6 +53,10 @@ final class KernelStub extends Kernel implements CompilerPassInterface
         );
         $container->setDefinition(LockerInterface::class, new Definition(stdClass::class));
         $container->setDefinition(MessageBusInterface::class, new Definition(MessageBusStub::class));
+        $container->setDefinition(
+            'messenger.transport.native_php_serializer',
+            new Definition(PhpSerializer::class)
+        );
 
         $container->setDefinition(
             Connection::class,
