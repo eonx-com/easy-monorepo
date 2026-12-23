@@ -9,6 +9,15 @@ use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 
 final class UrlStringSanitizerTest extends AbstractUnitTestCase
 {
+    public function testSanitizeStringIgnoresEmptyKey(): void
+    {
+        $sanitizer = new UrlStringSanitizer();
+
+        $result = $sanitizer->sanitizeString('api_key=secret&keep=1', '*REDACTED*', ['', 'api_key']);
+
+        self::assertSame('api_key=*REDACTED*&keep=1', $result);
+    }
+
     /**
      * Patterns compiled earlier in the process keep their JIT code and can still match under these limits,
      * so the test runs in its own process where no pattern of the sanitizer is compiled yet
@@ -42,5 +51,14 @@ final class UrlStringSanitizerTest extends AbstractUnitTestCase
         $result = $sanitizer->sanitizeString($key . '=secret&keep=1', '*REDACTED*', ['api_key']);
 
         self::assertSame($key . '=*REDACTED*&keep=1', $result);
+    }
+
+    public function testSanitizeStringMasksOnlySeparatorOnlyKey(): void
+    {
+        $sanitizer = new UrlStringSanitizer();
+
+        $result = $sanitizer->sanitizeString('name=Nathan&_=secret', '*REDACTED*', ['_']);
+
+        self::assertSame('name=Nathan&_=*REDACTED*', $result);
     }
 }

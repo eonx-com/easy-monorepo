@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace EonX\EasyUtils\Tests\Unit\Csv\Parser;
 
+use EonX\EasyUtils\Csv\Exception\MissingRequiredHeadersException;
 use EonX\EasyUtils\Csv\Exception\MissingValueForRequiredHeadersException;
 use EonX\EasyUtils\Csv\Parser\CsvWithHeadersParser;
 use EonX\EasyUtils\Csv\Provider\FromFileCsvContentsProvider;
@@ -112,6 +113,60 @@ final class CsvWithHeadersParserTest extends AbstractUnitTestCase
             [],
         ];
 
+        yield 'Record after ignored empty record' => [
+            __DIR__ . '/../../../../Fixture/Csv/empty_record_between_records.csv',
+            CsvParserConfig::create(ignoreEmptyRecords: true),
+            [
+                [
+                    'header1' => 'value1',
+                    'header2' => 'value2',
+                ],
+                [
+                    'header1' => 'value3',
+                    'header2' => 'value4',
+                ],
+            ],
+        ];
+
+        yield 'Record after ignored empty record with required headers' => [
+            __DIR__ . '/../../../../Fixture/Csv/empty_record_between_records.csv',
+            CsvParserConfig::create(['header1'], ignoreEmptyRecordsWithRequiredHeaders: true),
+            [
+                [
+                    'header1' => 'value1',
+                    'header2' => 'value2',
+                ],
+                [
+                    'header1' => 'value3',
+                    'header2' => 'value4',
+                ],
+            ],
+        ];
+
+        yield 'Accented characters in header are kept' => [
+            __DIR__ . '/../../../../Fixture/Csv/accented_header.csv',
+            CsvParserConfig::create(),
+            [
+                [
+                    'header2' => 'value2',
+                    'prénom' => 'value1',
+                ],
+            ],
+        ];
+
+        yield 'First matching group prefix is used' => [
+            __DIR__ . '/../../../../Fixture/Csv/nested_group_prefixes.csv',
+            CsvParserConfig::create(groupPrefixes: ['account', 'account.address']),
+            [
+                [
+                    'account' => [
+                        'address.city' => 'city',
+                        'name' => 'name',
+                    ],
+                ],
+            ],
+        ];
+
         yield 'Ignore case for required headers' => [
             __DIR__ . '/../../../../Fixture/Csv/ignore_case.csv',
             CsvParserConfig::create(['requiredHeader'], ignoreHeadersCase: true),
@@ -134,6 +189,15 @@ final class CsvWithHeadersParserTest extends AbstractUnitTestCase
             __DIR__ . '/../../../../Fixture/Csv/missing_value_for_required_header.csv',
             CsvParserConfig::create(['required']),
             MissingValueForRequiredHeadersException::class,
+            'Missing values for required headers ["required"] for record 2',
+        ];
+
+        yield 'Required header missing' => [
+            __DIR__ . '/../../../../Fixture/Csv/ignore_case.csv',
+            CsvParserConfig::create(['requiredHeader', 'secondheader']),
+            MissingRequiredHeadersException::class,
+            'Missing required headers ["requiredHeader"], '
+            . 'given headers: ["requiredheader","secondheader","third_header"]',
         ];
     }
 
@@ -162,8 +226,10 @@ final class CsvWithHeadersParserTest extends AbstractUnitTestCase
         string $filename,
         CsvParserConfig $config,
         string $expectedException,
+        string $expectedMessage,
     ): void {
         $this->expectException($expectedException);
+        $this->expectExceptionMessage($expectedMessage);
 
         $parser = new CsvWithHeadersParser();
         $result = $parser->parse(new FromFileCsvContentsProvider($filename), $config);

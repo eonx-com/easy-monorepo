@@ -6,6 +6,7 @@ namespace EonX\EasyUtils\Tests\Unit\Common\Helper;
 use EonX\EasyUtils\Common\Helper\StringMaskHelper;
 use EonX\EasyUtils\Tests\Unit\AbstractUnitTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use UnexpectedValueException;
 
 final class StringMaskHelperTest extends AbstractUnitTestCase
 {
@@ -115,6 +116,14 @@ final class StringMaskHelperTest extends AbstractUnitTestCase
         $result = StringMaskHelper::maskEmail($email, $maskingSymbol);
 
         self::assertSame($expected, $result);
+    }
+
+    public function testMaskEmailThrowsExceptionWithInvalidEmail(): void
+    {
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage('Invalid email address provided.');
+
+        StringMaskHelper::maskEmail('some-value');
     }
 
     /** @param positive-int $visible */

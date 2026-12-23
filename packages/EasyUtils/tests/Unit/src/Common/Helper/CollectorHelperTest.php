@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace EonX\EasyUtils\Tests\Unit\Common\Helper;
 
+use ArrayIterator;
 use EonX\EasyUtils\Common\Exception\InvalidArgumentException;
 use EonX\EasyUtils\Common\Helper\CollectorHelper;
 use EonX\EasyUtils\Tests\Stub\Helper\HasPriorityHelperStub;
@@ -48,6 +49,8 @@ final class CollectorHelperTest extends AbstractUnitTestCase
 
         yield 'order changed' => [[$priority1, $priority10], [$priority10, $priority1]];
 
+        yield 'order changed in iterator' => [new ArrayIterator([$priority1, $priority10]), [$priority10, $priority1]];
+
         $noPriority1 = new stdClass();
         $noPriority2 = new stdClass();
 
@@ -65,6 +68,8 @@ final class CollectorHelperTest extends AbstractUnitTestCase
         yield 'same order' => [[$priority1, $priority10], [$priority1, $priority10]];
 
         yield 'order changed' => [[$priority10, $priority1], [$priority1, $priority10]];
+
+        yield 'order changed in iterator' => [new ArrayIterator([$priority10, $priority1]), [$priority1, $priority10]];
 
         $noPriority1 = new stdClass();
         $noPriority2 = new stdClass();
@@ -111,7 +116,7 @@ final class CollectorHelperTest extends AbstractUnitTestCase
     #[DataProvider('provideOrderHigherPriorityFirstData')]
     public function testOrderHigherPriorityFirst(iterable $items, array $expected): void
     {
-        self::assertEquals($expected, CollectorHelper::orderHigherPriorityFirstAsArray($items));
+        self::assertSame($expected, CollectorHelper::orderHigherPriorityFirstAsArray($items));
     }
 
     /**
@@ -120,7 +125,7 @@ final class CollectorHelperTest extends AbstractUnitTestCase
     #[DataProvider('provideOrderLowerPriorityFirstData')]
     public function testOrderLowerPriorityFirst(iterable $items, array $expected): void
     {
-        self::assertEquals($expected, CollectorHelper::orderLowerPriorityFirstAsArray($items));
+        self::assertSame($expected, CollectorHelper::orderLowerPriorityFirstAsArray($items));
     }
 
     private static function hasPriorityStub(?int $priority = null): HasPriorityHelperStub

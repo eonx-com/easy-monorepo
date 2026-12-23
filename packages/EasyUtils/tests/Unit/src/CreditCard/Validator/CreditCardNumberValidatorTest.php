@@ -6,6 +6,7 @@ namespace EonX\EasyUtils\Tests\Unit\CreditCard\Validator;
 use EonX\EasyUtils\CreditCard\Validator\CreditCardNumberValidator;
 use EonX\EasyUtils\Tests\Unit\AbstractUnitTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 
 final class CreditCardNumberValidatorTest extends AbstractUnitTestCase
 {
@@ -79,6 +80,11 @@ final class CreditCardNumberValidatorTest extends AbstractUnitTestCase
             'expectedResult' => false,
         ];
 
+        yield 'card number with invalid check digit' => [
+            'number' => '4242 4242 4242 4241',
+            'expectedResult' => false,
+        ];
+
         yield 'alphabetical card number' => [
             'number' => 'abcd efgh igkl mnop',
             'expectedResult' => false,
@@ -93,6 +99,25 @@ final class CreditCardNumberValidatorTest extends AbstractUnitTestCase
             'number' => '6243 0300 0000 0001 3201',
             'expectedResult' => false,
         ];
+    }
+
+    #[RunInSeparateProcess]
+    public function testIsCreditCardNumberValidReturnsFalseWhenPcreFails(): void
+    {
+        $validator = new CreditCardNumberValidator();
+        $backtrackLimit = (string) \ini_get('pcre.backtrack_limit');
+        $jit = (string) \ini_get('pcre.jit');
+        \ini_set('pcre.jit', '0');
+        \ini_set('pcre.backtrack_limit', '0');
+
+        try {
+            $result = $validator->isCreditCardNumberValid('4242 4242 4242 4242');
+        } finally {
+            \ini_set('pcre.backtrack_limit', $backtrackLimit);
+            \ini_set('pcre.jit', $jit);
+        }
+
+        self::assertFalse($result);
     }
 
     #[DataProvider('provideCardNumbers')]
