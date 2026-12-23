@@ -18,16 +18,39 @@
         "symfony/translation-contracts": "^3.5"
     },
     "require-dev": {
+        "doctrine/collections": "^1.7.2 || ^2.6",
+        "doctrine/dbal": "^3.8 || ^4.4",
+        "doctrine/doctrine-bundle": "^2.12 || ^3.2",
+        "doctrine/orm": "^2.20 || ^3.6",
+        "eonx-com/easy-activity": "^7.2",
+        "eonx-com/easy-doctrine": "^7.2",
+        "eonx-com/easy-error-handler": "^7.2",
+        "fakerphp/faker": "^1.19",
         "monolog/monolog": "^3.9",
         "nesbot/carbon": "^3.12",
+        "psr/log": "^3.0",
         "symfony/clock": "^7.4 || ^8.0",
+        "symfony/doctrine-bridge": "^7.4 || ^8.0",
         "symfony/error-handler": "^7.4 || ^8.0",
         "symfony/event-dispatcher": "^7.4 || ^8.0",
+        "symfony/filesystem": "^7.4 || ^8.0",
         "symfony/framework-bundle": "^7.4 || ^8.0",
+        "symfony/http-foundation": "^7.4 || ^8.0",
+        "symfony/intl": "^7.4 || ^8.0",
         "symfony/mailer": "^7.4 || ^8.0",
         "symfony/messenger": "^7.4 || ^8.0",
         "symfony/mime": "^7.4 || ^8.0",
-        "symfony/uid": "^7.4 || ^8.0"
+        "symfony/monolog-bridge": "^7.4 || ^8.0",
+        "symfony/monolog-bundle": "^3.11.1 || ^4.0",
+        "symfony/polyfill-php83": "^1.30",
+        "symfony/process": "^7.4 || ^8.0",
+        "symfony/property-access": "^7.4 || ^8.0",
+        "symfony/serializer": "^7.4 || ^8.0",
+        "symfony/translation": "^7.4 || ^8.0",
+        "symfony/uid": "^7.4 || ^8.0",
+        "symfony/validator": "^7.4 || ^8.0",
+        "symfony/var-dumper": "^7.4 || ^8.0",
+        "symfony/yaml": "^7.4 || ^8.0"
     },
     "conflict": {
         "nesbot/carbon": "<3.12"
@@ -41,6 +64,7 @@
     "autoload-dev": {
         "psr-4": {
             "EonX\\EasyTest\\Tests\\": "tests",
+            "EonX\\EasyTest\\Tests\\Fixture\\App\\": "tests/Fixture/app/src",
             "EonX\\EasyTest\\Tests\\Unit\\": "tests/Unit/src",
             "EonX\\EasyTest\\Tests\\Unit\\Bundle\\": "tests/Unit/bundle"
         }

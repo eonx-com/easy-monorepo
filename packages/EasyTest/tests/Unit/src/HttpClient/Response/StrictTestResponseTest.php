@@ -10,6 +10,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\ExpectationFailedException;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Uid\Uuid;
+use UnexpectedValueException;
 
 final class StrictTestResponseTest extends TestCase
 {
@@ -65,6 +66,93 @@ final class StrictTestResponseTest extends TestCase
                 'normalized_headers' => [],
                 'body' => '',
             ],
+        ];
+    }
+
+    /**
+     * @see testItFailsWhenTheRequestDoesNotMatch
+     */
+    public static function provideNotMatchingRequests(): iterable
+    {
+        yield 'Another method' => [
+            'arrangement' => [
+                'method' => 'POST',
+            ],
+            'options' => [],
+            'expectedMessage' => 'Request method for https://example.com does not match',
+        ];
+
+        yield 'Another URL' => [
+            'arrangement' => [
+                'method' => 'PUT',
+                'query' => [
+                    'foo' => 'bar',
+                ],
+            ],
+            'options' => [],
+            'expectedMessage' => 'URL query for https://example.com does not match',
+        ];
+
+        yield 'Another header' => [
+            'arrangement' => [
+                'method' => 'PUT',
+                'headers' => [
+                    'X-Some-Header' => 'some-value',
+                ],
+            ],
+            'options' => [
+                'normalized_headers' => [
+                    'x-some-header' => ['X-Some-Header: another-value'],
+                ],
+            ],
+            'expectedMessage' => 'Request headers for https://example.com do not match',
+        ];
+
+        yield 'Missing header' => [
+            'arrangement' => [
+                'method' => 'PUT',
+                'headers' => [
+                    'X-Some-Header' => 'some-value',
+                ],
+            ],
+            'options' => [],
+            'expectedMessage' => 'Request headers for https://example.com do not match',
+        ];
+
+        yield 'Another body' => [
+            'arrangement' => [
+                'method' => 'PUT',
+                'body' => [
+                    'foo' => 'bar',
+                ],
+            ],
+            'options' => [
+                'body' => 'foo=baz',
+            ],
+            'expectedMessage' => 'Request body parameters for https://example.com do not match',
+        ];
+
+        yield 'Another json' => [
+            'arrangement' => [
+                'method' => 'PUT',
+                'json' => [
+                    'foo' => 'bar',
+                ],
+            ],
+            'options' => [
+                'body' => '{"foo":"baz"}',
+            ],
+            'expectedMessage' => 'Request body parameters for https://example.com do not match',
+        ];
+
+        yield 'Body that is not arranged' => [
+            'arrangement' => [
+                'method' => 'PUT',
+            ],
+            'options' => [
+                'body' => 'foo=bar',
+            ],
+            'expectedMessage' => 'You should provide request data for https://example.com',
         ];
     }
 
@@ -166,6 +254,31 @@ final class StrictTestResponseTest extends TestCase
         ];
     }
 
+    public function testItFailsWhenJsonIsArrangedForAFormBody(): void
+    {
+        $sut = new StrictTestResponse(
+            method: 'POST',
+            url: 'https://example.com',
+            json: [
+                'foo' => 'bar',
+            ],
+        );
+
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage(
+            'Invalid JSON in request body, probably you should pass `body` instead of `json` for https://example.com'
+        );
+
+        $sut(
+            method: 'POST',
+            url: 'https://example.com',
+            options: [
+                'normalized_headers' => [],
+                'body' => 'foo=bar',
+            ]
+        );
+    }
+
     #[DataProvider('provideExpectedRequestDataWithoutRequestBody')]
     public function testItFailsWhenRequestDataIsExpectedButRequestHasNoBody(
         ?array $arrangedBody,
@@ -190,6 +303,62 @@ final class StrictTestResponseTest extends TestCase
         } finally {
             self::assertInstanceOf(ExpectationFailedException::class, TestResponseFactory::getException());
         }
+    }
+
+    /**
+     * @param non-empty-string $expectedMessage
+     */
+    #[DataProvider('provideNotMatchingRequests')]
+    public function testItFailsWhenTheRequestDoesNotMatch(
+        array $arrangement,
+        array $options,
+        string $expectedMessage,
+    ): void {
+        $sut = new StrictTestResponse(...$arrangement, url: 'https://example.com');
+
+        try {
+            $sut(
+                method: 'PUT',
+                url: 'https://example.com',
+                options: [
+                    'normalized_headers' => [],
+                    ...$options,
+                ]
+            );
+        } catch (ExpectationFailedException $exception) {
+        }
+
+        self::assertStringStartsWith($expectedMessage, isset($exception) ? $exception->getMessage() : '');
+        self::assertSame($exception ?? null, TestResponseFactory::getException());
+    }
+
+    public function testItSucceedsWithFormBodyAndHeaders(): void
+    {
+        $sut = new StrictTestResponse(
+            method: 'POST',
+            url: 'https://example.com',
+            body: [
+                'foo' => 'bar',
+                'tags' => ['some-tag', 'another-tag'],
+            ],
+            headers: [
+                'X-Some-Header' => 'some-value',
+            ],
+        );
+
+        $mockResponse = $sut(
+            method: 'POST',
+            url: 'https://example.com',
+            options: [
+                'normalized_headers' => [
+                    'x-some-header' => ['X-Some-Header: some-value'],
+                    'accept' => ['Accept: */*'],
+                ],
+                'body' => 'tags[0]=another-tag&tags[1]=some-tag&foo=bar',
+            ]
+        );
+
+        self::assertSame(200, $mockResponse->getStatusCode());
     }
 
     public function testItSucceedsWithNotStringData(): void

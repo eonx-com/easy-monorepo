@@ -17,6 +17,16 @@ final class KernelMessengerAssertionsTraitTest extends KernelTestCase
     use ClockSensitiveTrait;
     use MessengerAssertionsTrait;
 
+    public function testItAcceptsABareClassThrownByEveryRetry(): void
+    {
+        self::mockTime('2035-01-01 00:00:00');
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new FailingDummyMessage());
+
+        self::consumeAsyncMessages([RuntimeException::class]);
+
+        self::assertCountOfMessagesSentToAsyncTransport(2, FailingDummyMessage::class);
+    }
+
     public function testItConsumesMessagesWithoutDeprecations(): void
     {
         self::mockTime('2035-01-01 00:00:00');

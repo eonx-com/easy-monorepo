@@ -7,10 +7,14 @@ use ArrayObject;
 use Carbon\Carbon;
 use EonX\EasyTest\Common\Clock\CarbonClock;
 use EonX\EasyTest\Common\Trait\MessengerAssertionsTrait;
+use EonX\EasyTest\Tests\Fixture\Autoloader\ClassHidingAutoloader;
 use EonX\EasyTest\Tests\Fixture\Message\DummyMessage;
 use EonX\EasyTest\Tests\Fixture\Message\FailingDummyMessage;
 use LogicException;
 use PHPUnit\Framework\AssertionFailedError;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
+use ReflectionClass;
 use RuntimeException;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Clock;
@@ -49,6 +53,80 @@ final class MessengerAssertionsTraitTest extends KernelTestCase
         Carbon::setTestNow();
 
         parent::tearDown();
+    }
+
+    /**
+     * @see testAssertMessageSentToAsyncTransportFails
+     */
+    public static function provideNotSentMessages(): iterable
+    {
+        yield 'Another class' => [
+            'messageClass' => FailingDummyMessage::class,
+            'expectedProperties' => [],
+            'messagesCount' => 1,
+            'expectedMessage' => 'Failed asserting that actual size 0 matches expected size 1.',
+        ];
+
+        yield 'Another property value' => [
+            'messageClass' => DummyMessage::class,
+            'expectedProperties' => [
+                'name' => 'another-name',
+            ],
+            'messagesCount' => 1,
+            'expectedMessage' => 'Failed asserting that actual size 0 matches expected size 1.',
+        ];
+
+        yield 'Another count' => [
+            'messageClass' => DummyMessage::class,
+            'expectedProperties' => [
+                'name' => 'some-name',
+            ],
+            'messagesCount' => 2,
+            'expectedMessage' => 'Failed asserting that actual size 1 matches expected size 2.',
+        ];
+    }
+
+    public function testAssertCountOfMessagesSentToTransportFails(): void
+    {
+        [$messageBus] = $this->arrangeTwoTransportMessenger(new MockClock());
+        $messageBus->dispatch(new DummyMessage());
+
+        $this->expectException(AssertionFailedError::class);
+        $this->expectExceptionMessage('Failed asserting that actual size 1 matches expected size 2.');
+
+        self::assertCountOfMessagesSentToAsyncTransport(2, DummyMessage::class);
+    }
+
+    /**
+     * @param class-string $messageClass
+     */
+    #[DataProvider('provideNotSentMessages')]
+    public function testAssertMessageSentToAsyncTransportFails(
+        string $messageClass,
+        array $expectedProperties,
+        int $messagesCount,
+        string $expectedMessage,
+    ): void {
+        [$messageBus] = $this->arrangeTwoTransportMessenger(new MockClock());
+        $messageBus->dispatch(new DummyMessage('some-name'));
+
+        $this->expectException(AssertionFailedError::class);
+        $this->expectExceptionMessage($expectedMessage);
+
+        self::assertMessageSentToAsyncTransport($messageClass, $expectedProperties, $messagesCount);
+    }
+
+    public function testAssertMessageSentToAsyncTransportSucceeds(): void
+    {
+        [$messageBus] = $this->arrangeTwoTransportMessenger(new MockClock());
+        $messageBus->dispatch(new DummyMessage('some-name'));
+        $messageBus->dispatch(new DummyMessage('another-name'));
+        $messageBus->dispatch(new DummyMessage('another-name'));
+
+        self::assertMessageSentToAsyncTransport(DummyMessage::class, ['name' => 'some-name']);
+        self::assertMessageSentToAsyncTransport(DummyMessage::class, ['name' => 'another-name'], 2);
+        self::assertMessageSentToAsyncTransport(DummyMessage::class, messagesCount: 3);
+        self::assertMessageSentToAsyncTransport(FailingDummyMessage::class, messagesCount: 0);
     }
 
     public function testItAcceptsAnyCodeForNullInTheExactList(): void
@@ -93,6 +171,28 @@ final class MessengerAssertionsTraitTest extends KernelTestCase
         );
         self::assertSame('2035-01-01 00:00:07', $clock->now()->format('Y-m-d H:i:s'));
         self::assertSame('2035-01-01 00:00:07', Carbon::now()->format('Y-m-d H:i:s'));
+    }
+
+    #[RunInSeparateProcess]
+    public function testItConsumesMessagesWithoutTheScopedEventDispatcher(): void
+    {
+        ClassHidingAutoloader::hide(
+            new ReflectionClass(EventDispatcher::class)->getNamespaceName() . '\ScopedEventDispatcher'
+        );
+        $clock = self::mockTime('2035-01-01 00:00:00');
+        [$messageBus] = $this->arrangeTwoTransportMessenger($clock);
+        $messageBus->dispatch(new DummyMessage());
+        /** @var \Symfony\Component\EventDispatcher\EventDispatcherInterface $eventDispatcher */
+        $eventDispatcher = self::getContainer()->get(EventDispatcherInterface::class);
+        $listeners = $eventDispatcher->getListeners();
+
+        self::consumeAsyncMessages(
+            [RuntimeException::class => 77],
+            transportNames: ['async', 'email_delivery'],
+        );
+
+        self::assertCount(4, self::getMessagesSentToTransport('email_delivery'));
+        self::assertSame($listeners, \array_filter($eventDispatcher->getListeners()));
     }
 
     public function testItConsumesWithExactFailuresDelaysAndTransportsTogether(): void
@@ -157,6 +257,59 @@ final class MessengerAssertionsTraitTest extends KernelTestCase
         self::assertCount(1, self::getUnhandledEnvelopes($transport));
     }
 
+    public function testItFailsWhenABareClassIsThrownWithACode(): void
+    {
+        $clock = self::mockTime('2035-01-01 00:00:00');
+        [$messageBus] = $this->arrangeTwoTransportMessenger($clock);
+        $messageBus->dispatch(new FailingDummyMessage());
+
+        try {
+            self::consumeAsyncMessages([RuntimeException::class], transportNames: ['email_delivery']);
+        } catch (AssertionFailedError $exception) {
+        }
+
+        self::assertStringStartsWith(
+            'Exception thrown while handling a message carries an unexpected code, 0 expected.',
+            isset($exception) ? $exception->getMessage() : ''
+        );
+    }
+
+    public function testItFailsWhenAHandlerKeepsDispatchingMessages(): void
+    {
+        [$messageBus] = $this->arrangeTwoTransportMessenger(new MockClock());
+        $messageBus->dispatch(new DummyMessage());
+        $handlersLocator = new HandlersLocator([
+            DummyMessage::class => [static fn(): Envelope => $messageBus->dispatch(new DummyMessage())],
+        ]);
+        self::$containerStub?->set(
+            'messenger.routable_message_bus',
+            new RoutableMessageBus(
+                new Container(),
+                new MessageBus([new HandleMessageMiddleware($handlersLocator)])
+            )
+        );
+
+        $this->expectException(AssertionFailedError::class);
+        $this->expectExceptionMessage(
+            'Unable to consume all messages from the "async" transport within 100 worker runs.'
+        );
+
+        self::consumeAsyncMessages();
+    }
+
+    public function testItFailsWhenATransportIsNotInMemory(): void
+    {
+        $this->arrangeTwoTransportMessenger(new MockClock());
+        self::$containerStub?->set('messenger.transport.sync', new ArrayObject());
+
+        $this->expectException(AssertionFailedError::class);
+        $this->expectExceptionMessage(
+            'The "sync" transport must use an in-memory DSN in the test environment, got ArrayObject.'
+        );
+
+        self::consumeAsyncMessages(transportNames: ['sync']);
+    }
+
     public function testItFailsWhenATransportIsResetWhileConsuming(): void
     {
         [$messageBus] = $this->arrangeTwoTransportMessenger(self::mockTime());
@@ -209,6 +362,14 @@ final class MessengerAssertionsTraitTest extends KernelTestCase
         );
 
         self::assertClockAdvances([10, 1, 30, 60], [1.0, 30.0, 60.0]);
+    }
+
+    public function testItFailsWhenExactListEntryIsNotAClassOrAnArray(): void
+    {
+        $this->expectException(AssertionFailedError::class);
+        $this->expectExceptionMessage('int given at index 1.');
+
+        self::assertExpectedFailuresShape([[RuntimeException::class => 0], 42]);
     }
 
     public function testItFailsWhenExactListEntryIsNotASinglePairMap(): void
@@ -564,6 +725,33 @@ final class MessengerAssertionsTraitTest extends KernelTestCase
         $this->expectExceptionMessage('Unexpected exception thrown while handling a message');
 
         self::consumeAsyncMessages();
+    }
+
+    public function testItSucceedsWhenAHandlerRemovesMessagesOfAnotherTransport(): void
+    {
+        [$messageBus] = $this->arrangeTwoTransportMessenger(new MockClock());
+        $messageBus->dispatch(new DummyMessage());
+        $messageBus->dispatch(new FailingDummyMessage());
+        $emailTransport = self::getTransport('email_delivery');
+        $handlersLocator = new HandlersLocator([
+            DummyMessage::class => [static function () use ($emailTransport): void {
+                foreach ($emailTransport->get() as $envelope) {
+                    $emailTransport->reject($envelope);
+                }
+            }],
+        ]);
+        self::$containerStub?->set(
+            'messenger.routable_message_bus',
+            new RoutableMessageBus(
+                new Container(),
+                new MessageBus([new HandleMessageMiddleware($handlersLocator)])
+            )
+        );
+
+        self::consumeAsyncMessages(transportNames: ['async', 'email_delivery']);
+
+        self::assertCount(1, self::getTransport('async')->getAcknowledged());
+        self::assertCount(1, $emailTransport->getRejected());
     }
 
     public function testItSucceedsWhenExactListMatchesEveryAttempt(): void
