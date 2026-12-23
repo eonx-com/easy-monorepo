@@ -114,6 +114,7 @@
         "symfony/browser-kit": "^7.4 || ^8.0",
         "symfony/clock": "^7.4 || ^8.0",
         "symfony/monolog-bundle": "^3.11.1 || ^4.0",
+        "symfony/polyfill-php83": "^1.30",
         "symfony/process": "^7.4 || ^8.0",
         "symfony/routing": "^7.4 || ^8.0",
         "symfony/twig-bundle": "^7.4 || ^8.0",

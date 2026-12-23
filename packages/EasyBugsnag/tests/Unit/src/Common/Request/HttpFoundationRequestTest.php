@@ -88,6 +88,20 @@ final class HttpFoundationRequestTest extends AbstractUnitTestCase
         ];
     }
 
+    public function testGetCookies(): void
+    {
+        $request = Request::create('/', cookies: [
+            'some-cookie' => 'some-value',
+        ]);
+
+        $cookies = new HttpFoundationRequest($request)
+            ->getCookies();
+
+        self::assertSame([
+            'some-cookie' => 'some-value',
+        ], $cookies);
+    }
+
     #[DataProvider('provideContentData')]
     public function testGetMetaDataContent(Request $request, array $expectedContent): void
     {
@@ -101,6 +115,23 @@ final class HttpFoundationRequestTest extends AbstractUnitTestCase
         ]);
         self::assertEquals($expectedContent, $content);
         self::assertArrayNotHasKey('request', $metaData['request']);
+    }
+
+    public function testGetMetaDataKeepsAllValuesOfRepeatedHeader(): void
+    {
+        $request = Request::create('/');
+        $request->headers->replace([
+            'some-header' => 'some-value',
+            'some-repeated-header' => ['first', 'second'],
+        ]);
+
+        $metaData = new HttpFoundationRequest($request)
+            ->getMetaData();
+
+        self::assertSame([
+            'some-header' => 'some-value',
+            'some-repeated-header' => ['first', 'second'],
+        ], $metaData['request']['headers']);
     }
 
     public function testGetMetaDataSendsParsedFormFieldsWithoutRawBody(): void
@@ -122,6 +153,20 @@ final class HttpFoundationRequestTest extends AbstractUnitTestCase
         ], $metaData['request']['request']);
     }
 
+    public function testGetSessionIsEmptyForStatelessRequest(): void
+    {
+        $session = new Session(new MockArraySessionStorage());
+        $session->set('cart_id', 'abc');
+        $request = Request::create('/');
+        $request->setSession($session);
+        $request->attributes->set('_stateless', true);
+
+        $sessionData = new HttpFoundationRequest($request)
+            ->getSession();
+
+        self::assertSame([], $sessionData);
+    }
+
     public function testGetSessionSkipsSecurityTokensCsrfTokensAndPasswordHashes(): void
     {
         $session = new Session(new MockArraySessionStorage());
@@ -140,6 +185,15 @@ final class HttpFoundationRequestTest extends AbstractUnitTestCase
             '_locale' => 'en',
             'cart_id' => 'abc',
         ], $sessionData);
+    }
+
+    public function testIsRequest(): void
+    {
+        $request = new HttpFoundationRequest(Request::create('/'));
+
+        $isRequest = $request->isRequest();
+
+        self::assertTrue($isRequest);
     }
 
     private static function createRequest(string $content, string $contentType): Request

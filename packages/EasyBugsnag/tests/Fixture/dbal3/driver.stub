@@ -1,0 +1,167 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * @todo Remove when Doctrine DBAL 3 support is dropped
+ */
+
+namespace Doctrine\DBAL {
+    final class ParameterType
+    {
+        public const INTEGER = 1;
+
+        public const STRING = 2;
+    }
+}
+
+namespace Doctrine\DBAL\Driver {
+    use Doctrine\DBAL\ParameterType;
+
+    interface Connection
+    {
+        public function beginTransaction();
+
+        public function commit();
+
+        public function exec(string $sql): int;
+
+        public function prepare(string $sql): Statement;
+
+        public function query(string $sql): Result;
+
+        public function rollBack();
+    }
+
+    interface Statement
+    {
+        public function bindValue($param, $value, $type = ParameterType::STRING);
+
+        public function execute($params = null): Result;
+    }
+}
+
+namespace Doctrine\DBAL\Driver\Middleware {
+    use Doctrine\DBAL\Driver\Connection;
+    use Doctrine\DBAL\Driver\Result;
+    use Doctrine\DBAL\Driver\Statement;
+    use Doctrine\DBAL\ParameterType;
+
+    abstract class AbstractConnectionMiddleware implements Connection
+    {
+        public function __construct(private Connection $wrappedConnection)
+        {
+        }
+
+        public function beginTransaction()
+        {
+            return $this->wrappedConnection->beginTransaction();
+        }
+
+        public function commit()
+        {
+            return $this->wrappedConnection->commit();
+        }
+
+        public function exec(string $sql): int
+        {
+            return $this->wrappedConnection->exec($sql);
+        }
+
+        public function prepare(string $sql): Statement
+        {
+            return $this->wrappedConnection->prepare($sql);
+        }
+
+        public function query(string $sql): Result
+        {
+            return $this->wrappedConnection->query($sql);
+        }
+
+        public function rollBack()
+        {
+            return $this->wrappedConnection->rollBack();
+        }
+    }
+
+    abstract class AbstractStatementMiddleware implements Statement
+    {
+        public function __construct(private Statement $wrappedStatement)
+        {
+        }
+
+        public function bindValue($param, $value, $type = ParameterType::STRING)
+        {
+            return $this->wrappedStatement->bindValue($param, $value, $type);
+        }
+
+        public function execute($params = null): Result
+        {
+            return $this->wrappedStatement->execute($params);
+        }
+    }
+}
+
+namespace Doctrine\DBAL\Driver\PDO {
+    use Doctrine\DBAL\Driver\Connection as ConnectionInterface;
+    use Doctrine\DBAL\Driver\Result as ResultInterface;
+    use Doctrine\DBAL\Driver\Statement as StatementInterface;
+    use Doctrine\DBAL\ParameterType;
+    use PDO;
+    use PDOStatement;
+
+    final class Connection implements ConnectionInterface
+    {
+        public function __construct(private PDO $connection)
+        {
+        }
+
+        public function beginTransaction()
+        {
+            return $this->connection->beginTransaction();
+        }
+
+        public function commit()
+        {
+            return $this->connection->commit();
+        }
+
+        public function exec(string $sql): int
+        {
+            return $this->connection->exec($sql);
+        }
+
+        public function prepare(string $sql): StatementInterface
+        {
+            return new Statement($this->connection->prepare($sql));
+        }
+
+        public function query(string $sql): ResultInterface
+        {
+            return new Result($this->connection->query($sql));
+        }
+
+        public function rollBack()
+        {
+            return $this->connection->rollBack();
+        }
+    }
+
+    final class Statement implements StatementInterface
+    {
+        public function __construct(private PDOStatement $statement)
+        {
+        }
+
+        public function bindValue($param, $value, $type = ParameterType::STRING)
+        {
+            return $this->statement->bindValue($param, $value, $type);
+        }
+
+        public function execute($params = null): ResultInterface
+        {
+            $this->statement->execute($params);
+
+            return new Result($this->statement);
+        }
+    }
+}
