@@ -73,11 +73,13 @@ final class LogHttpRequestSentListenerTest extends AbstractApplicationTestCase
             responseCode: 201
         ));
 
-        self::getService(SomeClient::class)->makeRequest([
+        $response = self::getService(SomeClient::class)->makeRequest([
             'headers' => [
                 'X-Request' => 'some-request-value',
             ],
-        ])->getContent();
+        ]);
+        Carbon::setTestNow('2026-01-02 03:04:08.678901 UTC');
+        $response->getContent();
 
         /** @var \EonX\EasyHttpClient\Tests\Stub\Logger\LoggerStub $logger */
         $logger = self::getService('logger');
@@ -100,7 +102,7 @@ final class LogHttpRequestSentListenerTest extends AbstractApplicationTestCase
                         'headers' => [
                             'x-some' => ['some-value'],
                         ],
-                        'received_at' => '02/01/2026 03:04:05.678901',
+                        'received_at' => '02/01/2026 03:04:08.678901',
                     ],
                     'message' => 'Response: "201 https://eonx.com"',
                 ],

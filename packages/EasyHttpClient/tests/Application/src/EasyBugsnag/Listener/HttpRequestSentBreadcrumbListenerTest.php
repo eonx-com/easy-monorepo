@@ -37,8 +37,9 @@ final class HttpRequestSentBreadcrumbListenerTest extends AbstractApplicationTes
             return false;
         });
 
-        self::getService(SomeClient::class)->makeRequest()
-            ->getContent();
+        $response = self::getService(SomeClient::class)->makeRequest();
+        Carbon::setTestNow('2026-01-02 03:04:08.678901 UTC');
+        $response->getContent();
         $client->notifyError('some-name', 'some-message');
 
         self::assertCount(1, $breadcrumbs);
@@ -51,7 +52,7 @@ final class HttpRequestSentBreadcrumbListenerTest extends AbstractApplicationTes
                 'Response Status Code' => 200,
                 'Response Content' => 'some-content',
                 'Response Headers' => '[]',
-                'Timing' => '02/01/2026 03:04:05.678901 - 02/01/2026 03:04:05.678901 | 0s before',
+                'Timing' => '02/01/2026 03:04:05.678901 - 02/01/2026 03:04:08.678901 | 3s after',
             ],
             $breadcrumbs[0]['metaData']
         );

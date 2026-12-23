@@ -3,15 +3,21 @@ declare(strict_types=1);
 
 namespace EonX\EasyHttpClient\Tests\Application\Common\HttpClient;
 
+use EonX\EasyEventDispatcher\Dispatcher\EventDispatcherInterface as EasyEventDispatcherInterface;
 use EonX\EasyHttpClient\Common\Enum\HttpOption;
 use EonX\EasyHttpClient\Common\Event\HttpRequestSentEvent;
+use EonX\EasyHttpClient\Common\HttpClient\WithEventsHttpClient;
 use EonX\EasyHttpClient\Tests\Application\AbstractApplicationTestCase;
 use EonX\EasyHttpClient\Tests\Fixture\App\Client\SomeClient;
 use EonX\EasyHttpClient\Tests\Fixture\App\Modifier\AnotherHeaderModifier;
 use EonX\EasyHttpClient\Tests\Fixture\App\Modifier\SomeHeaderModifier;
+use EonX\EasyHttpClient\Tests\Fixture\App\Modifier\SomeRequestModifier;
 use EonX\EasyTest\HttpClient\Factory\TestResponseFactory;
 use EonX\EasyTest\HttpClient\Response\SimpleTestResponse;
+use EonX\EasyTest\HttpClient\Response\StrictTestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 final class RequestOptionsWithEventsHttpClientTest extends AbstractApplicationTestCase
@@ -56,6 +62,56 @@ final class RequestOptionsWithEventsHttpClientTest extends AbstractApplicationTe
             'options' => [HttpOption::RequestDataModifiers->value => [new SomeHeaderModifier()]],
             'expectedHeaders' => ['X-Some: some-value'],
         ];
+    }
+
+    public function testModifiedMethodUrlAndOptionsAreSent(): void
+    {
+        TestResponseFactory::addResponse(new StrictTestResponse(
+            method: 'DELETE',
+            url: 'https://another.eonx.com/',
+            headers: [
+                'X-Some' => 'some-value',
+            ],
+            responseData: 'some-content'
+        ));
+
+        $response = self::getService(SomeClient::class)->makeRequest([
+            HttpOption::RequestDataModifiers->value => [new SomeRequestModifier()],
+        ]);
+
+        self::assertSame('some-content', $response->getContent());
+    }
+
+    public function testPackageOptionsAreNotSent(): void
+    {
+        $sentOptions = [];
+        $sut = new WithEventsHttpClient(
+            self::getService(EasyEventDispatcherInterface::class),
+            new MockHttpClient(static function (string $method, string $url, array $options) use (
+                &$sentOptions,
+            ): MockResponse {
+                $sentOptions = $options;
+
+                return new MockResponse('some-content');
+            })
+        );
+
+        $sut->request('GET', 'https://eonx.com/', [
+            'timeout' => 5,
+            HttpOption::EventsEnabled->value => true,
+            HttpOption::RequestDataExtra->value => [
+                'some-key' => 'some-value',
+            ],
+            HttpOption::RequestDataModifiers->value => [],
+            HttpOption::RequestDataModifiersEnabled->value => true,
+            HttpOption::RequestDataModifiersWhitelist->value => [],
+        ])->getContent();
+
+        self::assertSame(5.0, (float) $sentOptions['timeout']);
+        self::assertSame([], \array_filter(
+            \array_keys($sentOptions),
+            static fn(string $option): bool => \str_starts_with($option, 'easy_http_client.')
+        ));
     }
 
     #[DataProvider('provideRequestDataModifiersData')]

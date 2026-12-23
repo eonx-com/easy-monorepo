@@ -554,12 +554,14 @@ final class AwsMessagingRequestSanitizerListenerTest extends AbstractUnitTestCas
                     'MessageAttributes' => new ArrayObject([
                         'Text' => 'Your code is 123456',
                     ]),
+                    'PhoneNumber' => '+61400000000',
                 ],
             ],
             'expectedOptions' => [
                 'body' => [
                     'Action' => 'Publish',
                     'MessageAttributes' => '*REDACTED*',
+                    'PhoneNumber' => '*REDACTED*',
                 ],
             ],
         ];
@@ -662,6 +664,12 @@ final class AwsMessagingRequestSanitizerListenerTest extends AbstractUnitTestCas
             'url' => 'https://sns.ap-southeast-2.amazonaws.com/',
             'content' => '{"Code":"InvalidParameter","Message":"Invalid parameter: PhoneNumber Reason: +61400000000"}',
             'expectedContent' => '{"Code":"InvalidParameter","Message":"*REDACTED*"}',
+        ];
+
+        yield 'error with both message keys' => [
+            'url' => self::SES_URL,
+            'content' => '{"Message":"Unknown recipient john@example.com","message":"Unknown john@example.com"}',
+            'expectedContent' => '{"Message":"*REDACTED*","message":"*REDACTED*"}',
         ];
 
         yield 'SNS error with leading whitespace' => [

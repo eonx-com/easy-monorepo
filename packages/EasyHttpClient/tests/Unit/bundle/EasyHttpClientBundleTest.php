@@ -7,6 +7,7 @@ use EonX\EasyHttpClient\Bundle\CompilerPass\DecorateEasyWebhookClientCompilerPas
 use EonX\EasyHttpClient\Bundle\CompilerPass\DecorateMessengerSqsClientCompilerPass;
 use EonX\EasyHttpClient\Bundle\EasyHttpClientBundle;
 use EonX\EasyHttpClient\Bundle\Enum\ConfigParam;
+use EonX\EasyHttpClient\PsrLogger\Listener\LogHttpRequestSentListener;
 use EonX\EasyHttpClient\Tests\Unit\AbstractUnitTestCase;
 use EonX\EasyWebhook\Bundle\Enum\ConfigServiceId as EasyWebhookConfigServiceId;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
@@ -82,5 +83,30 @@ final class EasyHttpClientBundleTest extends AbstractUnitTestCase
             ->process($container);
 
         self::assertFalse($container->has('messenger.transport.sqs.factory'));
+    }
+
+    public function testPsrLoggerListenerLogsToPackageChannel(): void
+    {
+        $container = new ContainerBuilder(new ParameterBag([
+            'kernel.build_dir' => \sys_get_temp_dir(),
+            'kernel.environment' => 'test',
+        ]));
+
+        new EasyHttpClientBundle()
+            ->getContainerExtension()?->load([
+                [
+                    'easy_bugsnag' => false,
+                ],
+            ], $container);
+
+        self::assertSame(
+            [
+                [
+                    'channel' => 'easy_http_client',
+                ],
+            ],
+            $container->getDefinition(LogHttpRequestSentListener::class)
+                ->getTag('monolog.logger')
+        );
     }
 }

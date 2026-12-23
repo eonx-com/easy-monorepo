@@ -38,4 +38,26 @@ final class AmazonSqsTransportFactoryTest extends AbstractApplicationTestCase
         self::assertSame('https://sqs.ap-southeast-2.amazonaws.com/', $events[0]->getRequestData()->getUrl());
         self::assertSame(200, $events[0]->getResponseData()?->getStatusCode());
     }
+
+    public function testSqsRequestIsLogged(): void
+    {
+        self::bootKernel(['environment' => 'messenger_sqs']);
+        TestResponseFactory::addResponse(new SimpleTestResponse(
+            url: 'https://sqs.ap-southeast-2.amazonaws.com/',
+            responseData: [
+                'MessageId' => 'some-message-id',
+            ]
+        ));
+        /** @var \Symfony\Component\Messenger\Transport\TransportInterface $transport */
+        $transport = self::getService('test.messenger.transport.sqs');
+
+        $transport->send(new Envelope(new SomeMessage()));
+
+        /** @var \EonX\EasyHttpClient\Tests\Stub\Logger\LoggerStub $logger */
+        $logger = self::getService('logger');
+        self::assertContains(
+            'AsyncAws HTTP request sent: {method} {endpoint}',
+            \array_column($logger->getRecords(), 'message')
+        );
+    }
 }
