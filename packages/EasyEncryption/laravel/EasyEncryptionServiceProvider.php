@@ -104,7 +104,7 @@ final class EasyEncryptionServiceProvider extends ServiceProvider
             HashCalculatorInterface::class,
             static fn(Container $app): HashCalculatorInterface => new AwsCloudHsmHashCalculator(
                 encryptor: $app->make(AwsCloudHsmEncryptorInterface::class),
-                signKeyName: \config('easy-encryption.default_key_name')
+                signKeyName: \config('easy-encryption.aws_cloud_hsm_encryptor.sign_key_name')
             )
         );
 

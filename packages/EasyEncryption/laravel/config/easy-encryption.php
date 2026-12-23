@@ -40,7 +40,7 @@ return [
 
         'cluster_id' => '',
 
-        'region' => '',
+        'region' => 'ap-southeast-2',
 
         'server_client_cert_file' => '',
 
@@ -48,9 +48,11 @@ return [
 
         'sdk_options' => [],
 
-        'role_arn' => '',
+        'role_arn' => null,
 
-        'use_aws_cloud_hsm_configure_tool' => false,
+        'sign_key_name' => 'app-sign',
+
+        'use_aws_cloud_hsm_configure_tool' => true,
 
         'user_pin' => '',
 
