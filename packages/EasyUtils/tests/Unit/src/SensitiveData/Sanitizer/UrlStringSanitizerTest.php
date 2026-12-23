@@ -52,4 +52,13 @@ final class UrlStringSanitizerTest extends AbstractUnitTestCase
 
         self::assertSame($key . '=*REDACTED*&keep=1', $result);
     }
+
+    public function testSanitizeStringMasksOnlySeparatorOnlyKey(): void
+    {
+        $sanitizer = new UrlStringSanitizer();
+
+        $result = $sanitizer->sanitizeString('name=Nathan&_=secret', '*REDACTED*', ['_']);
+
+        self::assertSame('name=Nathan&_=*REDACTED*', $result);
+    }
 }

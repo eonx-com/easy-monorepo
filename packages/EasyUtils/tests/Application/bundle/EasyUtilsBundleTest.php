@@ -5,10 +5,20 @@ namespace EonX\EasyUtils\Tests\Application\Bundle;
 
 use Closure;
 use EonX\EasyTest\Common\Trait\PrivatePropertyAccessTrait;
+use EonX\EasyUtils\Common\Constraint\Abn;
+use EonX\EasyUtils\Common\Constraint\Alphanumeric;
+use EonX\EasyUtils\Common\Constraint\AlphanumericHyphen;
+use EonX\EasyUtils\Common\Constraint\DateInterval;
+use EonX\EasyUtils\Common\Constraint\Decimal;
+use EonX\EasyUtils\Common\Constraint\Integer;
 use EonX\EasyUtils\CreditCard\Validator\CreditCardNumberValidatorInterface;
 use EonX\EasyUtils\Csv\Parser\CsvWithHeadersParserInterface;
 use EonX\EasyUtils\Csv\Provider\FromFileCsvContentsProvider;
+use EonX\EasyUtils\Math\Constraint\NumberGreaterOrEqual;
+use EonX\EasyUtils\Math\Constraint\NumberLessOrEqual;
+use EonX\EasyUtils\Math\Constraint\NumberPositiveOrZero;
 use EonX\EasyUtils\Math\Helper\MathHelperInterface;
+use EonX\EasyUtils\Math\ValueObject\Number;
 use EonX\EasyUtils\SensitiveData\Sanitizer\SensitiveDataSanitizerInterface;
 use EonX\EasyUtils\Tests\Application\AbstractApplicationTestCase;
 use EonX\EasyUtils\Tests\Fixture\App\Enum\ThemeColor;
@@ -18,10 +28,74 @@ use PHPUnit\Framework\Attributes\WithEnvironmentVariable;
 use RuntimeException;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
+use Symfony\Component\Validator\Constraint;
+use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 final class EasyUtilsBundleTest extends AbstractApplicationTestCase
 {
     use PrivatePropertyAccessTrait;
+
+    /**
+     * @see testDefaultConstraintMessageIsTranslated
+     */
+    public static function provideConstraintsWithInvalidValues(): iterable
+    {
+        yield 'Abn' => [
+            'constraint' => new Abn(),
+            'value' => '53004085615',
+            'expectedMessage' => 'This field must be an 11-digit string '
+                . 'representing a valid Australian Business Number.',
+        ];
+
+        yield 'Alphanumeric' => [
+            'constraint' => new Alphanumeric(),
+            'value' => 'some-value',
+            'expectedMessage' => 'This value may only contain letters and numbers.',
+        ];
+
+        yield 'AlphanumericHyphen' => [
+            'constraint' => new AlphanumericHyphen(),
+            'value' => 'some value',
+            'expectedMessage' => 'This value may only contain letters, numbers, and hyphens.',
+        ];
+
+        yield 'DateInterval' => [
+            'constraint' => new DateInterval(),
+            'value' => '1 day',
+            'expectedMessage' => 'This value is not a valid DateInterval.',
+        ];
+
+        yield 'Decimal' => [
+            'constraint' => new Decimal(minPrecision: 1, maxPrecision: 2),
+            'value' => '1.234',
+            'expectedMessage' => 'This value is not a valid decimal or integer number, '
+                . 'has less than 1 or more than 2 digits in precision.',
+        ];
+
+        yield 'Integer' => [
+            'constraint' => new Integer(),
+            'value' => '1.5',
+            'expectedMessage' => 'This value should be of type integer.',
+        ];
+
+        yield 'NumberGreaterOrEqual' => [
+            'constraint' => new NumberGreaterOrEqual(2000),
+            'value' => new Number(1000),
+            'expectedMessage' => 'This value should be greater than or equal to 20.',
+        ];
+
+        yield 'NumberLessOrEqual' => [
+            'constraint' => new NumberLessOrEqual(1000),
+            'value' => new Number(2000),
+            'expectedMessage' => 'This value should be less than or equal to 10.',
+        ];
+
+        yield 'NumberPositiveOrZero' => [
+            'constraint' => new NumberPositiveOrZero(),
+            'value' => new Number(-1),
+            'expectedMessage' => 'This value should be positive or zero.',
+        ];
+    }
 
     /**
      * @see testMathHelperUsesConfig
@@ -36,6 +110,15 @@ final class EasyUtilsBundleTest extends AbstractApplicationTestCase
         yield 'round_mode' => [
             'calculate' => static fn(MathHelperInterface $math): string => $math->round('2.5', 0),
             'expectedResult' => '3',
+        ];
+
+        yield 'Mode argument is used instead of round_mode' => [
+            'calculate' => static fn(MathHelperInterface $math): string => $math->round(
+                '2.5',
+                0,
+                \PHP_ROUND_HALF_DOWN
+            ),
+            'expectedResult' => '2',
         ];
     }
 
@@ -108,6 +191,20 @@ final class EasyUtilsBundleTest extends AbstractApplicationTestCase
             ],
             [...$result]
         );
+    }
+
+    #[DataProvider('provideConstraintsWithInvalidValues')]
+    public function testDefaultConstraintMessageIsTranslated(
+        Constraint $constraint,
+        mixed $value,
+        string $expectedMessage,
+    ): void {
+        $validator = self::getService(ValidatorInterface::class);
+
+        $result = $validator->validate($value, $constraint);
+
+        self::assertCount(1, $result);
+        self::assertSame($expectedMessage, $result->get(0)->getMessage());
     }
 
     public function testForBuildEnvVarIsEmptyStringWhenItIsNotDefined(): void
@@ -210,6 +307,15 @@ final class EasyUtilsBundleTest extends AbstractApplicationTestCase
         $result = $sut->sanitize($customer);
 
         self::assertSame($customer, $result);
+    }
+
+    public function testSensitiveDataSanitizerMasksJwtBeforeCardNumberInIt(): void
+    {
+        $sut = self::getService(SensitiveDataSanitizerInterface::class);
+
+        $result = $sut->sanitize('Token eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.-4242424242424242- expired');
+
+        self::assertSame('Token *REDACTED* expired', $result);
     }
 
     public function testSensitiveDataSanitizerUsesConfiguredKeysAndMaskPattern(): void

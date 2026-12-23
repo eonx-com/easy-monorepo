@@ -9,5 +9,9 @@ return App::config([
             'enabled' => true,
         ],
         'test' => true,
+        'translator' => [
+            'enabled' => true,
+        ],
+        'validation' => true,
     ],
 ]);

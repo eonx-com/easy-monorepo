@@ -113,6 +113,60 @@ final class CsvWithHeadersParserTest extends AbstractUnitTestCase
             [],
         ];
 
+        yield 'Record after ignored empty record' => [
+            __DIR__ . '/../../../../Fixture/Csv/empty_record_between_records.csv',
+            CsvParserConfig::create(ignoreEmptyRecords: true),
+            [
+                [
+                    'header1' => 'value1',
+                    'header2' => 'value2',
+                ],
+                [
+                    'header1' => 'value3',
+                    'header2' => 'value4',
+                ],
+            ],
+        ];
+
+        yield 'Record after ignored empty record with required headers' => [
+            __DIR__ . '/../../../../Fixture/Csv/empty_record_between_records.csv',
+            CsvParserConfig::create(['header1'], ignoreEmptyRecordsWithRequiredHeaders: true),
+            [
+                [
+                    'header1' => 'value1',
+                    'header2' => 'value2',
+                ],
+                [
+                    'header1' => 'value3',
+                    'header2' => 'value4',
+                ],
+            ],
+        ];
+
+        yield 'Accented characters in header are kept' => [
+            __DIR__ . '/../../../../Fixture/Csv/accented_header.csv',
+            CsvParserConfig::create(),
+            [
+                [
+                    'header2' => 'value2',
+                    'prénom' => 'value1',
+                ],
+            ],
+        ];
+
+        yield 'First matching group prefix is used' => [
+            __DIR__ . '/../../../../Fixture/Csv/nested_group_prefixes.csv',
+            CsvParserConfig::create(groupPrefixes: ['account', 'account.address']),
+            [
+                [
+                    'account' => [
+                        'address.city' => 'city',
+                        'name' => 'name',
+                    ],
+                ],
+            ],
+        ];
+
         yield 'Ignore case for required headers' => [
             __DIR__ . '/../../../../Fixture/Csv/ignore_case.csv',
             CsvParserConfig::create(['requiredHeader'], ignoreHeadersCase: true),

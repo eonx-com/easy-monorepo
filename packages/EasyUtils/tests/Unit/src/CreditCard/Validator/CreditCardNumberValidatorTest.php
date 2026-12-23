@@ -80,6 +80,11 @@ final class CreditCardNumberValidatorTest extends AbstractUnitTestCase
             'expectedResult' => false,
         ];
 
+        yield 'card number with invalid check digit' => [
+            'number' => '4242 4242 4242 4241',
+            'expectedResult' => false,
+        ];
+
         yield 'alphabetical card number' => [
             'number' => 'abcd efgh igkl mnop',
             'expectedResult' => false,

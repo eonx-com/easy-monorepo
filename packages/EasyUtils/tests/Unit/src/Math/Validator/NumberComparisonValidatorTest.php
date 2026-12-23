@@ -118,6 +118,26 @@ final class NumberComparisonValidatorTest extends AbstractUnitTestCase
         self::assertSame($expectedComparedValue, $violation->getParameters()['{{ compared_value }}']);
     }
 
+    public function testValidateSucceedsWhenLimitFromPropertyIsNull(): void
+    {
+        $validator = Validation::createValidatorBuilder()
+            ->enableAttributeMapping()
+            ->getValidator();
+        $object = new class (new Number(1000)) {
+            public function __construct(
+                #[NumberGreaterOrEqual(propertyPath: 'minimum')]
+                #[NumberLessOrEqual(propertyPath: 'maximum')]
+                public Number $amount,
+                public ?Number $maximum = null,
+                public ?Number $minimum = null,
+            ) {}
+        };
+
+        $result = $validator->validate($object);
+
+        self::assertCount(0, $result);
+    }
+
     #[DataProvider('provideValidValues')]
     public function testValidateSucceedsWithValidValue(?Number $value, Constraint $constraint): void
     {

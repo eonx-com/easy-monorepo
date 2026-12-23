@@ -19,7 +19,9 @@
         "laravel/framework": "^13.0",
         "mockery/mockery": "^1.6",
         "phpunit/phpunit": "^12.5|^13.0",
+        "symfony/property-access": "^7.4 || ^8.0",
         "symfony/serializer": "^7.4 || ^8.0",
+        "symfony/translation": "^7.4 || ^8.0",
         "symfony/validator": "^7.4 || ^8.0"
     },
     "autoload": {

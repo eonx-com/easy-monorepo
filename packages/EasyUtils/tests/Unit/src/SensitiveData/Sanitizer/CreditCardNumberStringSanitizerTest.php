@@ -22,6 +22,25 @@ final class CreditCardNumberStringSanitizerTest extends AbstractUnitTestCase
     }
 
     /**
+     * @see testSanitizeStringKeepsNumbersThatAreNotGroupedAsCard
+     */
+    public static function provideNumbersNotGroupedAsCard(): iterable
+    {
+        yield 'Last group after 4-6 is too short' => ['4222 222222 222 1234'];
+        yield 'Last group after 4-4 is too long' => ['4222 2222 22222 1234'];
+    }
+
+    #[DataProvider('provideNumbersNotGroupedAsCard')]
+    public function testSanitizeStringKeepsNumbersThatAreNotGroupedAsCard(string $string): void
+    {
+        $sanitizer = new CreditCardNumberStringSanitizer(new CreditCardNumberValidator());
+
+        $result = $sanitizer->sanitizeString($string, '*REDACTED*', []);
+
+        self::assertSame($string, $result);
+    }
+
+    /**
      * Patterns compiled earlier in the process keep their JIT code and can still match under these limits,
      * so the test runs in its own process where no pattern of the sanitizer is compiled yet
      */

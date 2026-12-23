@@ -18,6 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Facade;
 use Illuminate\Support\ServiceProvider;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\WithEnvironmentVariable;
 
 final class EasyUtilsServiceProviderTest extends AbstractUnitTestCase
 {
@@ -146,6 +147,15 @@ final class EasyUtilsServiceProviderTest extends AbstractUnitTestCase
         );
     }
 
+    #[WithEnvironmentVariable('EASY_UTILS_SENSITIVE_DATA_ENABLED', 'false')]
+    public function testSensitiveDataSanitizerIsDisabledByEnvironmentVariable(): void
+    {
+        $result = $this->getApplication()
+            ->bound(SensitiveDataSanitizerInterface::class);
+
+        self::assertFalse($result);
+    }
+
     public function testSensitiveDataSanitizerIsNotRegisteredWhenItIsDisabled(): void
     {
         $app = $this->getApplication([
@@ -193,6 +203,16 @@ final class EasyUtilsServiceProviderTest extends AbstractUnitTestCase
         self::assertSame($customer, $result);
     }
 
+    public function testSensitiveDataSanitizerMasksJwtBeforeCardNumberInIt(): void
+    {
+        $sut = $this->getApplication()
+            ->make(SensitiveDataSanitizerInterface::class);
+
+        $result = $sut->sanitize('Token eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.-4242424242424242- expired');
+
+        self::assertSame('Token *REDACTED* expired', $result);
+    }
+
     public function testSensitiveDataSanitizerUsesDefaults(): void
     {
         $sut = $this->getApplication()
@@ -213,6 +233,15 @@ final class EasyUtilsServiceProviderTest extends AbstractUnitTestCase
             ],
             $result
         );
+    }
+
+    #[WithEnvironmentVariable('EASY_UTILS_STRING_TRIMMER_ENABLED', 'true')]
+    public function testStringTrimmerIsEnabledByEnvironmentVariable(): void
+    {
+        $result = $this->getApplication()
+            ->bound(StringTrimmerInterface::class);
+
+        self::assertTrue($result);
     }
 
     #[DataProvider('provideStringTrimmerConfigs')]
