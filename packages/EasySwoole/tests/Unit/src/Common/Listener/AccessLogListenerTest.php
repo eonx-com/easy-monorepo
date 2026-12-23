@@ -45,6 +45,24 @@ final class AccessLogListenerTest extends AbstractUnitTestCase
         ];
     }
 
+    public function testItDoesNotLogIgnoredPath(): void
+    {
+        $handler = new TestHandler();
+        $listener = new AccessLogListener(
+            new Logger('test', [$handler]),
+            new HttpFoundationAccessLogFormatter(),
+            ['/ping']
+        );
+
+        $listener($this->createTerminateEvent('/ping'));
+        $listener($this->createTerminateEvent('/ping/other'));
+
+        self::assertSame(
+            ['127.0.0.1 - "GET /ping/other HTTP/1.1" 200 "Symfony"'],
+            \array_column($handler->getRecords(), 'message')
+        );
+    }
+
     #[DataProvider('provideSensitiveDataUris')]
     public function testItSucceedsWithSensitiveDataSanitizer(string $uri, string $expectedUri): void
     {

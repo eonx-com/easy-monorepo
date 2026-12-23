@@ -3,12 +3,58 @@ declare(strict_types=1);
 
 namespace EonX\EasySwoole\Tests\Unit\Bundle;
 
+use EonX\EasySwoole\Common\Listener\AccessLogListener;
 use EonX\EasySwoole\Common\Listener\ApplicationStateCheckListener;
 use EonX\EasySwoole\Common\Listener\ApplicationStateResetListener;
 use EonX\EasySwoole\EasyLogging\Processor\SwooleWorkerIdProcessor;
+use EonX\EasySwoole\Tests\Fixture\Runner\ScriptRunner;
 
 final class EasySwooleBundleTest extends AbstractSymfonyTestCase
 {
+    public function testItSucceedsWhenOptionalPackagesAreNotInstalled(): void
+    {
+        $output = ScriptRunner::run(<<<'PHP'
+            use Doctrine\Persistence\ManagerRegistry;
+            use EasyCorp\Bundle\EasyAdminBundle\Config\Option\EA;
+            use EonX\EasyBatch\Common\Processor\BatchProcessor;
+            use EonX\EasyBugsnag\Common\Configurator\ClientConfiguratorInterface;
+            use EonX\EasyEncryption\Common\Encryptor\EncryptorInterface;
+            use EonX\EasyErrorHandler\Common\ErrorHandler\ErrorHandlerInterface;
+            use EonX\EasyEventDispatcher\Dispatcher\EventDispatcherInterface;
+            use EonX\EasyLogging\Bundle\EasyLoggingBundle;
+            use EonX\EasySwoole\Bundle\EasySwooleBundle;
+            use EonX\EasySwoole\Tests\Fixture\Autoloader\HiddenClassAutoloader;
+            use EonX\EasySwoole\Tests\Stub\Kernel\FrameworkKernelStub;
+            use Monolog\Logger;
+
+            HiddenClassAutoloader::register(
+                BatchProcessor::class,
+                ClientConfiguratorInterface::class,
+                EA::class,
+                EasyLoggingBundle::class,
+                EncryptorInterface::class,
+                ErrorHandlerInterface::class,
+                EventDispatcherInterface::class,
+                Logger::class,
+                ManagerRegistry::class
+            );
+            $kernel = new FrameworkKernelStub(
+                getenv('VAR_DIR'),
+                [getenv('CONFIG_FILENAME')],
+                [new EasySwooleBundle()]
+            );
+
+            $kernel->boot();
+
+            echo $kernel->getContainer()->get('app.access_log_listener')::class;
+            PHP, [
+            'CONFIG_FILENAME' => __DIR__ . '/../../Fixture/config/public_access_log_listener.php',
+            'VAR_DIR' => __DIR__ . '/../../../var',
+        ]);
+
+        self::assertSame(AccessLogListener::class, $output);
+    }
+
     public function testSanity(): void
     {
         $container = $this->getKernel([__DIR__ . '/../../Fixture/config/default.php'])

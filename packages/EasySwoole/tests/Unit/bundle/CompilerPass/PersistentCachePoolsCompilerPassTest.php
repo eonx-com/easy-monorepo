@@ -125,6 +125,13 @@ final class PersistentCachePoolsCompilerPassTest extends AbstractUnitTestCase
                     ->setClass(stdClass::class),
             ],
         ];
+        yield 'service with a class that is not installed' => [
+            'serviceId' => 'app.some_service',
+            'definitions' => [
+                'app.some_service' => new Definition('Some\\Missing\\Service'),
+            ],
+        ];
+
         yield 'child of a service that is not a cache pool' => [
             'serviceId' => 'app.child',
             'definitions' => [

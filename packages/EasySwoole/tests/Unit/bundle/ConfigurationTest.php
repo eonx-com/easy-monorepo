@@ -5,6 +5,7 @@ namespace EonX\EasySwoole\Tests\Unit\Bundle;
 
 use EonX\EasySwoole\Bundle\EasySwooleBundle;
 use EonX\EasyUtils\Common\Helper\ArrayHelper;
+use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Config\Definition\Configuration;
 use Symfony\Component\Config\Definition\Processor;
@@ -226,5 +227,22 @@ final class ConfigurationTest extends AbstractSymfonyTestCase
             );
 
         self::assertEquals($expectedConfig, $config);
+    }
+
+    public function testConfigurationFailsWhenAllowedFilenameIsNotPhpFile(): void
+    {
+        $this->expectExceptionObject(new InvalidArgumentException('Only PHP files allowed, /some-file.txt given'));
+
+        new Processor()
+            ->processConfiguration(
+                new Configuration(subject: new EasySwooleBundle(), container: null, alias: 'easy_swoole'),
+                [
+                    [
+                        'static_php_files' => [
+                            'allowed_filenames' => 'some-file.txt',
+                        ],
+                    ],
+                ]
+            );
     }
 }

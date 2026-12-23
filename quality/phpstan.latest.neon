@@ -11,6 +11,9 @@ parameters:
         - %currentWorkingDirectory%/packages/EasySwoole/src/Doctrine/Driver/Dbal3Driver.php
         - %currentWorkingDirectory%/packages/EasySwoole/src/Doctrine/Factory/CoroutineConnectionDbal3Factory.php
         - %currentWorkingDirectory%/packages/EasySwoole/src/Doctrine/Statement/Dbal3Statement.php
+        - %currentWorkingDirectory%/packages/EasySwoole/tests/Unit/src/Doctrine/Connection/Dbal3ConnectionTest.php
+        - %currentWorkingDirectory%/packages/EasySwoole/tests/Unit/src/Doctrine/Factory/CoroutineConnectionDbal3FactoryTest.php
+        - %currentWorkingDirectory%/packages/EasySwoole/tests/Unit/src/Doctrine/Statement/Dbal3StatementTest.php
     ignoreErrors:
         # @todo Remove when Doctrine DBAL 3 support is dropped.
         - message: '#Call to function method_exists\(\) with ''Doctrine\\\\DBAL\\\\Schema\\\\Table'' and ''editor'' will always evaluate to true#'
