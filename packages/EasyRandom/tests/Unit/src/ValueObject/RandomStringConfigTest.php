@@ -13,16 +13,51 @@ use PHPUnit\Framework\Attributes\DataProvider;
 final class RandomStringConfigTest extends AbstractUnitTestCase
 {
     /**
-     * @see testExcludeSucceeds
-     * @see testIncludeSucceeds
+     * @see testIncludeAndExcludeSucceed
      */
     public static function provideAlphabets(): iterable
     {
-        foreach (Alphabet::cases() as $alphabet) {
-            yield $alphabet->name => [
-                'alphabet' => $alphabet,
-            ];
-        }
+        yield 'Ambiguous' => [
+            'alphabet' => Alphabet::Ambiguous,
+            'expectedIncluded' => '-[]\\;\',./!()_{}:"<>?',
+            'expectedRest' => 'abcdefghijklmnopqrstuvwxyz0123456789ILOQS$=~@#%^&*+|ABCDEFGHJKMNPRTUVWXYZ',
+        ];
+
+        yield 'Lowercase' => [
+            'alphabet' => Alphabet::Lowercase,
+            'expectedIncluded' => 'abcdefghijklmnopqrstuvwxyz',
+            'expectedRest' => '-[]\\;\',./!()_{}:"<>?0123456789ILOQS$=~@#%^&*+|ABCDEFGHJKMNPRTUVWXYZ',
+        ];
+
+        yield 'Numeric' => [
+            'alphabet' => Alphabet::Numeric,
+            'expectedIncluded' => '0123456789',
+            'expectedRest' => '-[]\\;\',./!()_{}:"<>?abcdefghijklmnopqrstuvwxyzILOQS$=~@#%^&*+|ABCDEFGHJKMNPRTUVWXYZ',
+        ];
+
+        yield 'Similar' => [
+            'alphabet' => Alphabet::Similar,
+            'expectedIncluded' => 'iIlLoOqQsS015!$',
+            'expectedRest' => '-[]\\;\',./()_{}:"<>?abcdefghjkmnprtuvwxyz2346789=~@#%^&*+|ABCDEFGHJKMNPRTUVWXYZ',
+        ];
+
+        yield 'Symbol' => [
+            'alphabet' => Alphabet::Symbol,
+            'expectedIncluded' => '-=[]\\;\',./~!@#$%^&*()_+{}|:"<>?',
+            'expectedRest' => 'abcdefghijklmnopqrstuvwxyz0123456789ILOQSABCDEFGHJKMNPRTUVWXYZ',
+        ];
+
+        yield 'Uppercase' => [
+            'alphabet' => Alphabet::Uppercase,
+            'expectedIncluded' => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+            'expectedRest' => '-[]\\;\',./!()_{}:"<>?abcdefghijklmnopqrstuvwxyz0123456789$=~@#%^&*+|',
+        ];
+
+        yield 'Vowel' => [
+            'alphabet' => Alphabet::Vowel,
+            'expectedIncluded' => 'aAeEiIoOuU',
+            'expectedRest' => '-[]\\;\',./!()_{}:"<>?bcdfghjklmnpqrstvwxyz0123456789LQS$=~@#%^&*+|BCDFGHJKMNPRTVWXYZ',
+        ];
     }
 
     /**
@@ -100,33 +135,25 @@ final class RandomStringConfigTest extends AbstractUnitTestCase
     }
 
     #[DataProvider('provideAlphabets')]
-    public function testExcludeSucceeds(Alphabet $alphabet): void
-    {
-        $method = 'exclude' . $alphabet->name;
-        $allCharacters = \str_split(new RandomStringConfig(8)->resolveAlphabet());
-        $sut = new RandomStringConfig(8);
-
-        $result = $sut->{$method}();
-
-        self::assertSame($sut, $result);
-        self::assertSame(
-            \implode('', \array_diff($allCharacters, \str_split($alphabet->value))),
-            $sut->resolveAlphabet()
-        );
-    }
-
-    #[DataProvider('provideAlphabets')]
-    public function testIncludeSucceeds(Alphabet $alphabet): void
-    {
-        $method = 'include' . $alphabet->name;
-        $sut = new RandomStringConfig(8)
+    public function testIncludeAndExcludeSucceed(
+        Alphabet $alphabet,
+        string $expectedIncluded,
+        string $expectedRest,
+    ): void {
+        $includeMethod = 'include' . $alphabet->name;
+        $excludeMethod = 'exclude' . $alphabet->name;
+        $includeSut = new RandomStringConfig(8)
             ->clear()
             ->exclude($alphabet);
+        $excludeSut = new RandomStringConfig(8);
 
-        $result = $sut->{$method}();
+        $includeResult = $includeSut->{$includeMethod}();
+        $excludeResult = $excludeSut->{$excludeMethod}();
 
-        self::assertSame($sut, $result);
-        self::assertSame($alphabet->value, $sut->resolveAlphabet());
+        self::assertSame($includeSut, $includeResult);
+        self::assertSame($expectedIncluded, $includeSut->resolveAlphabet());
+        self::assertSame($excludeSut, $excludeResult);
+        self::assertSame($expectedRest, $excludeSut->resolveAlphabet());
     }
 
     public function testInvalidAlphabetExceptionThrown(): void
@@ -178,6 +205,17 @@ final class RandomStringConfigTest extends AbstractUnitTestCase
 
         self::assertSame($constraints, $sut->getConstraints());
         self::assertSame(10, $sut->getMaxAttempts());
+    }
+
+    public function testUserFriendlyIncludesAlphabetsAfterClear(): void
+    {
+        $sut = new RandomStringConfig(8)
+            ->clear()
+            ->userFriendly();
+
+        $result = $sut->resolveAlphabet();
+
+        self::assertSame('2346789BCDFGHJKMNPRTVWXYZ', $result);
     }
 
     public function testUserFriendlySucceeds(): void

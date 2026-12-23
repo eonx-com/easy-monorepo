@@ -10,6 +10,30 @@ use PHPUnit\Framework\Attributes\DataProvider;
 final class RandomIntegerGeneratorTest extends AbstractUnitTestCase
 {
     /**
+     * @see testGenerateRespectsBorders
+     */
+    public static function provideBorders(): iterable
+    {
+        yield 'Negative min and max' => [
+            'min' => -5,
+            'max' => -5,
+            'expectedResult' => -5,
+        ];
+
+        yield 'Default min' => [
+            'min' => null,
+            'max' => 0,
+            'expectedResult' => 0,
+        ];
+
+        yield 'Default max' => [
+            'min' => \PHP_INT_MAX,
+            'max' => null,
+            'expectedResult' => \PHP_INT_MAX,
+        ];
+    }
+
+    /**
      * @see testGenerateSucceeds
      */
     public static function provideMinAndMaxValues(): iterable
@@ -28,6 +52,16 @@ final class RandomIntegerGeneratorTest extends AbstractUnitTestCase
             'min' => 1,
             'max' => 1,
         ];
+    }
+
+    #[DataProvider('provideBorders')]
+    public function testGenerateRespectsBorders(?int $min, ?int $max, int $expectedResult): void
+    {
+        $sut = new RandomIntegerGenerator();
+
+        $result = $sut->generate($min, $max);
+
+        self::assertSame($expectedResult, $result);
     }
 
     #[DataProvider('provideMinAndMaxValues')]

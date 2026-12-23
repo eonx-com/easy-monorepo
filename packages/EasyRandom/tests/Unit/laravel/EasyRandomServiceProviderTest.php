@@ -16,8 +16,10 @@ use Illuminate\Support\ServiceProvider;
 use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Uid\Uuid;
+use Symfony\Component\Uid\UuidV1;
 use Symfony\Component\Uid\UuidV4;
 use Symfony\Component\Uid\UuidV6;
+use Symfony\Component\Uid\UuidV7;
 
 final class EasyRandomServiceProviderTest extends AbstractLaravelTestCase
 {
@@ -26,10 +28,28 @@ final class EasyRandomServiceProviderTest extends AbstractLaravelTestCase
      */
     public static function provideConfigsForUuidGenerator(): iterable
     {
+        yield 'UUID v1' => [
+            'config' => [
+                'easy-random' => [
+                    'uuid_version' => 1,
+                ],
+            ],
+            'expectedUuidClass' => UuidV1::class,
+        ];
+
         yield 'UUID v4' => [
             'config' => [
                 'easy-random' => [
                     'uuid_version' => 4,
+                ],
+            ],
+            'expectedUuidClass' => UuidV4::class,
+        ];
+
+        yield 'UUID v4 as a string' => [
+            'config' => [
+                'easy-random' => [
+                    'uuid_version' => '4',
                 ],
             ],
             'expectedUuidClass' => UuidV4::class,
@@ -42,6 +62,15 @@ final class EasyRandomServiceProviderTest extends AbstractLaravelTestCase
                 ],
             ],
             'expectedUuidClass' => UuidV6::class,
+        ];
+
+        yield 'UUID v7' => [
+            'config' => [
+                'easy-random' => [
+                    'uuid_version' => 7,
+                ],
+            ],
+            'expectedUuidClass' => UuidV7::class,
         ];
     }
 
@@ -87,6 +116,27 @@ final class EasyRandomServiceProviderTest extends AbstractLaravelTestCase
             self::getPrivatePropertyValue($result, 'randomIntegerGenerator')
         );
         self::assertInstanceOf(UuidGenerator::class, self::getPrivatePropertyValue($result, 'uuidGenerator'));
+    }
+
+    public function testRandomGeneratorUsesSharedGenerators(): void
+    {
+        $sut = $this->getApp();
+
+        $result = $sut->get(RandomGeneratorInterface::class);
+
+        self::assertSame($result, $sut->get(RandomGeneratorInterface::class));
+        self::assertSame(
+            $sut->get(RandomStringGeneratorInterface::class),
+            self::getPrivatePropertyValue($result, 'randomStringGenerator')
+        );
+        self::assertSame(
+            $sut->get(RandomIntegerGeneratorInterface::class),
+            self::getPrivatePropertyValue($result, 'randomIntegerGenerator')
+        );
+        self::assertSame(
+            $sut->get(UuidGeneratorInterface::class),
+            self::getPrivatePropertyValue($result, 'uuidGenerator')
+        );
     }
 
     public function testRandomIntegerGeneratorInstance(): void

@@ -19,7 +19,7 @@ final class RandomGeneratorTest extends AbstractUnitTestCase
         $randomIntegerGenerator = new class implements RandomIntegerGeneratorInterface {
             public function generate(?int $min = null, ?int $max = null): int
             {
-                return ($min ?? 0) + ($max ?? 0);
+                return ($max ?? 0) - ($min ?? 0);
             }
         };
         $sut = new RandomGenerator(
@@ -27,9 +27,9 @@ final class RandomGeneratorTest extends AbstractUnitTestCase
             randomIntegerGenerator: $randomIntegerGenerator
         );
 
-        $result = $sut->integer(100, 23);
+        $result = $sut->integer(100, 123);
 
-        self::assertSame(123, $result);
+        self::assertSame(23, $result);
     }
 
     public function testStringSucceeds(): void
@@ -37,7 +37,7 @@ final class RandomGeneratorTest extends AbstractUnitTestCase
         $randomStringGenerator = new class implements RandomStringGeneratorInterface {
             public function generate(RandomStringConfig $randomStringConfig): string
             {
-                return 'some-random-string';
+                return $randomStringConfig->resolveAlphabet();
             }
         };
         $sut = new RandomGenerator(
@@ -45,9 +45,9 @@ final class RandomGeneratorTest extends AbstractUnitTestCase
             randomStringGenerator: $randomStringGenerator
         );
 
-        $result = $sut->string(new RandomStringConfig(100));
+        $result = $sut->string(new RandomStringConfig(100)->alphabet('EONX'));
 
-        self::assertSame('some-random-string', $result);
+        self::assertSame('EONX', $result);
     }
 
     public function testUuidSucceeds(): void
