@@ -58,6 +58,7 @@ final class MessengerKernelStub extends Kernel
             ],
             'secret' => 'secret',
             'test' => true,
+            'validation' => true,
         ]);
 
         $services = $container->services();

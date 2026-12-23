@@ -121,6 +121,16 @@ final class MessengerAssertionsTraitTest extends KernelTestCase
             'expectedMessage' => 'Failed asserting that actual size 0 matches expected size 1.',
         ];
 
+        yield 'Another value of the second property' => [
+            'messageClass' => DummyMessage::class,
+            'expectedProperties' => [
+                'name' => 'some-name',
+                'group' => 'another-group',
+            ],
+            'messagesCount' => 1,
+            'expectedMessage' => 'Failed asserting that actual size 0 matches expected size 1.',
+        ];
+
         yield 'Another count' => [
             'messageClass' => DummyMessage::class,
             'expectedProperties' => [
@@ -467,6 +477,21 @@ final class MessengerAssertionsTraitTest extends KernelTestCase
         self::assertMessageFailuresExactly($expectedFailures, $actualFailures);
     }
 
+    public function testItFailsWhenExactListHasNoneOfTheThrownFailures(): void
+    {
+        $actualFailures = [
+            new ErrorDetailsStamp(RuntimeException::class, 42, 'First message'),
+            new ErrorDetailsStamp(LogicException::class, 43, 'Second message'),
+        ];
+
+        $this->expectException(AssertionFailedError::class);
+        $this->expectExceptionMessageMatches(
+            '/RuntimeException \(code: 42\): First message.+LogicException \(code: 43\): Second message/s'
+        );
+
+        self::assertMessageFailuresExactly([], $actualFailures);
+    }
+
     public function testItFailsWhenExpectedCodeHasAnInvalidTypeInTheExactList(): void
     {
         $this->expectException(AssertionFailedError::class);
@@ -536,6 +561,17 @@ final class MessengerAssertionsTraitTest extends KernelTestCase
         $this->expectExceptionMessage("The following exceptions were expected but never thrown:\n - RuntimeException");
 
         self::assertMessageFailures($expectedFailures, []);
+    }
+
+    public function testItFailsWhenExpectedExceptionsWereNeverThrown(): void
+    {
+        $this->expectException(AssertionFailedError::class);
+        $this->expectExceptionMessage(
+            "The following exceptions were expected but never thrown:\n"
+            . " - RuntimeException (code: 42)\n - LogicException (any code)\n"
+        );
+
+        self::assertMessageFailures([RuntimeException::class => 42, LogicException::class => null], []);
     }
 
     public function testItFailsWhenMapAndListShapesAreMixed(): void
@@ -973,8 +1009,12 @@ final class MessengerAssertionsTraitTest extends KernelTestCase
         self::$containerStub->set('messenger.listener.reset_services', new class implements EventSubscriberInterface {
             public static function getSubscribedEvents(): array
             {
-                return [];
+                return [
+                    WorkerRunningEvent::class => 'onWorkerRunning',
+                ];
             }
+
+            public function onWorkerRunning(): void {}
         });
 
         return [$messageBus, $handledLog, $failingHandledAtLog];

@@ -113,6 +113,15 @@ final class MonologTraitTest extends AbstractSymfonyTestCase
         self::assertCount(4, LogCollectorProcessor::getRecords());
     }
 
+    public function testItCollectsRecordsAfterTheOtherProcessors(): void
+    {
+        self::getService(LoggerInterface::class)->info('some-message');
+
+        $records = LogCollectorProcessor::getRecords();
+        self::assertCount(1, $records);
+        self::assertSame(['some-key' => 'some-value'], $records[0]->extra);
+    }
+
     public function testSetUpMonologRemovesRecordsOfThePreviousTest(): void
     {
         self::getService(LoggerInterface::class)->info('some-message');

@@ -67,7 +67,7 @@ final class FormatUnawareErrorHandler implements TraceableErrorHandlerInterface
 
     public function render(Request $request, Throwable $throwable): Response
     {
-        $response = new Response($throwable->getMessage());
+        $response = new Response(\sprintf('%s: %s', $request->getPathInfo(), $throwable->getMessage()));
         $this->renderedErrorResponses[] = $response;
 
         return $response;

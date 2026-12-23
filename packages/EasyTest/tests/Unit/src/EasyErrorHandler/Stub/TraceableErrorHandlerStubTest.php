@@ -50,9 +50,9 @@ final class TraceableErrorHandlerStubTest extends AbstractSymfonyTestCase
         $sut = new TraceableErrorHandlerStub($decorated);
 
         $sut->report($exception);
-        $response = $sut->render(new Request(), $exception);
+        $response = $sut->render(Request::create('/some-path'), $exception);
 
-        self::assertSame('some-message', $response->getContent());
+        self::assertSame('/some-path: some-message', $response->getContent());
         self::assertSame([$response], $sut->getRenderedErrorResponses());
         self::assertSame([$exception], $sut->getReportedErrors());
         self::assertSame($decorated->getBuilders(), $sut->getBuilders());

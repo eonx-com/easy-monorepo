@@ -18,5 +18,6 @@ return App::config([
         'translator' => [
             'enabled' => true,
         ],
+        'validation' => true,
     ],
 ]);

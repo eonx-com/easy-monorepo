@@ -89,6 +89,19 @@ final class KernelMessengerAssertionsTraitTest extends KernelTestCase
         self::assertCountOfMessagesSentToFailedTransport(1, FailingDummyMessage::class);
     }
 
+    public function testItConsumesMoreMessagesThanTheLimitOfWorkerRuns(): void
+    {
+        $messageBus = self::getContainer()->get(MessageBusInterface::class);
+
+        for ($i = 0; $i < 101; $i++) {
+            $messageBus->dispatch(new DummyMessage());
+        }
+
+        self::consumeAsyncMessages();
+
+        self::assertCount(101, self::getTransport('async')->getAcknowledged());
+    }
+
     protected static function getKernelClass(): string
     {
         return MessengerKernelStub::class;

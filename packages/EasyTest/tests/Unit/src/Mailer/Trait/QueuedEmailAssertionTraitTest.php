@@ -55,6 +55,22 @@ final class QueuedEmailAssertionTraitTest extends TestCase
             'attachmentCount' => 2,
         ];
 
+        yield 'Body does not contain the first text' => [
+            'recipient' => 'recipient@example.com',
+            'subject' => 'Some subject',
+            'from' => null,
+            'attachmentCount' => 1,
+            'bodyContains' => ['Goodbye', 'world'],
+        ];
+
+        yield 'Body does not contain the last text' => [
+            'recipient' => 'recipient@example.com',
+            'subject' => 'Some subject',
+            'from' => null,
+            'attachmentCount' => 1,
+            'bodyContains' => ['Hello', 'Goodbye'],
+        ];
+
         yield 'Body does not contain text' => [
             'recipient' => 'recipient@example.com',
             'subject' => 'Some subject',
@@ -126,6 +142,19 @@ final class QueuedEmailAssertionTraitTest extends TestCase
             attachmentCount: 1,
             bodyContains: ['Hello', 'world']
         );
+    }
+
+    public function testItFailsWithTheDefaultExpectationsInTheMessage(): void
+    {
+        self::$mailerEvents = [];
+
+        $this->expectException(ExpectationFailedException::class);
+        $this->expectExceptionMessage(
+            'Expected one queued email to "recipient@example.com" with subject "Some subject",'
+            . ' from "*", 0 attachment(s) and a body containing []'
+        );
+
+        self::assertQueuedEmail('recipient@example.com', 'Some subject');
     }
 
     public function testItReturnsMatchingEmail(): void
