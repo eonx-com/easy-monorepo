@@ -9,6 +9,34 @@ use EonX\EasyWebhook\Tests\Unit\AbstractUnitTestCase;
 
 final class WebhookTest extends AbstractUnitTestCase
 {
+    public function testGetHttpClientOptionsMergesHeadersAndQueries(): void
+    {
+        $webhook = Webhook::create('https://eonx.com')
+            ->header('X-Other-Header', 'other-value')
+            ->httpClientOptions([
+                'headers' => [
+                    'X-Some-Header' => 'some-value',
+                ],
+                'query' => [
+                    'some-query' => 'some-value',
+                ],
+            ])
+            ->query('other-query', 'other-value');
+
+        $result = $webhook->getHttpClientOptions();
+
+        self::assertSame([
+            'headers' => [
+                'X-Some-Header' => 'some-value',
+                'X-Other-Header' => 'other-value',
+            ],
+            'query' => [
+                'some-query' => 'some-value',
+                'other-query' => 'other-value',
+            ],
+        ], $result);
+    }
+
     public function testSettersGetters(): void
     {
         $body = [

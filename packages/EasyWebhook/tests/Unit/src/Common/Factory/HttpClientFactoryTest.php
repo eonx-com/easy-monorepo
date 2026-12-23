@@ -273,6 +273,22 @@ final class HttpClientFactoryTest extends AbstractUnitTestCase
         new HttpClientFactory(allowedHosts: [$allowedHost]);
     }
 
+    public function testRejectsSecondInvalidAllowedHost(): void
+    {
+        $this->expectException(InvalidSsrfProtectionConfigException::class);
+        $this->expectExceptionMessage('"some-host.example:0" has an invalid port');
+
+        new HttpClientFactory(allowedHosts: ['other-host.example', 'some-host.example:0']);
+    }
+
+    public function testRejectsSecondInvalidAllowedRange(): void
+    {
+        $this->expectException(InvalidSsrfProtectionConfigException::class);
+        $this->expectExceptionMessage('"8.8.8.8/32" does not match any blocked range');
+
+        new HttpClientFactory(allowedRanges: ['10.0.0.0/8', '8.8.8.8/32']);
+    }
+
     /**
      * A request whose resolved IP falls in a blocked range is rejected up-front, before any
      * connection is attempted, so this is deterministic and needs no network. The link-local

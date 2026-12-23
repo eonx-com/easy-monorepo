@@ -15,6 +15,19 @@ use EonX\EasyWebhook\Tests\Unit\AbstractUnitTestCase;
 
 final class SendWebhookJobTest extends AbstractUnitTestCase
 {
+    public function testItDoesNotReleaseTheJobAfterLastAttempt(): void
+    {
+        $store = new ArrayStore(self::getRandomGenerator(), $this->getDataCleaner());
+        $webhook = $store->store(Webhook::create('https://eonx.com')->currentAttempt(3)->maxAttempt(3));
+        $client = new WebhookClientStub(new WebhookRequestFailedException('failed'));
+        $job = new SendWebhookJob((string) $webhook->getId(), 3)
+            ->withFakeQueueInteractions();
+
+        $job->handle($client, new MultiplierWebhookRetryStrategy(), $store);
+
+        $job->assertNotReleased();
+    }
+
     public function testItDoesNotReleaseTheJobWhenHttpClientOptionIsNotAllowed(): void
     {
         $store = new ArrayStore(self::getRandomGenerator(), $this->getDataCleaner());
@@ -45,6 +58,18 @@ final class SendWebhookJobTest extends AbstractUnitTestCase
         $job->assertNotReleased();
     }
 
+    public function testItDoesNotReleaseTheJobWhenWebhookIsNotFound(): void
+    {
+        $store = new ArrayStore(self::getRandomGenerator(), $this->getDataCleaner());
+        $client = new WebhookClientStub(new WebhookRequestFailedException('failed'));
+        $job = new SendWebhookJob('some-unknown-webhook', 3)
+            ->withFakeQueueInteractions();
+
+        $job->handle($client, new MultiplierWebhookRetryStrategy(), $store);
+
+        $job->assertNotReleased();
+    }
+
     public function testItReleasesTheJobWhenRequestFailed(): void
     {
         $store = new ArrayStore(self::getRandomGenerator(), $this->getDataCleaner());
@@ -53,8 +78,15 @@ final class SendWebhookJobTest extends AbstractUnitTestCase
         $job = new SendWebhookJob((string) $webhook->getId(), 3)
             ->withFakeQueueInteractions();
 
-        $job->handle($client, new MultiplierWebhookRetryStrategy(), $store);
+        $job->handle($client, new MultiplierWebhookRetryStrategy(5000), $store);
 
-        $job->assertReleased();
+        $job->assertReleased(5);
+    }
+
+    public function testJobHasOneTryByDefault(): void
+    {
+        $job = new SendWebhookJob('some-webhook');
+
+        self::assertSame(1, $job->tries);
     }
 }

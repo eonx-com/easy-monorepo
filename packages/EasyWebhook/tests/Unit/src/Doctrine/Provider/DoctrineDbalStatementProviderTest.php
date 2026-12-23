@@ -12,6 +12,7 @@ use Doctrine\DBAL\Types\Types;
 use EonX\EasyWebhook\Doctrine\Provider\DoctrineDbalStatementProvider;
 use EonX\EasyWebhook\Tests\Unit\AbstractUnitTestCase;
 use PHPUnit\Framework\Attributes\IgnoreDeprecations;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 
 final class DoctrineDbalStatementProviderTest extends AbstractUnitTestCase
 {
@@ -57,7 +58,10 @@ final class DoctrineDbalStatementProviderTest extends AbstractUnitTestCase
         $provider->migrateStatements();
     }
 
-    #[IgnoreDeprecations]
+    /**
+     * @todo Remove this test when Doctrine DBAL 4 support is dropped
+     */
+    #[IgnoreDeprecations('Doctrine\\\\DBAL\\\\Schema\\\\Table::addColumn is deprecated')]
     public function testMigrateStatementsWithExtendCallablesChangingTableInPlace(): void
     {
         $provider = new DoctrineDbalStatementProvider(self::createConnection(), 'webhooks', 'webhook_results')
@@ -97,7 +101,12 @@ final class DoctrineDbalStatementProviderTest extends AbstractUnitTestCase
         self::assertStringContainsString(', source VARCHAR(20) NOT NULL, PRIMARY KEY', $result[2]);
     }
 
-    #[IgnoreDeprecations]
+    /**
+     * @todo Remove this test when Doctrine DBAL 4 support is dropped
+     */
+    #[IgnoreDeprecations(
+        'Using unqualified names to create or reference objects in a schema that uses qualified names'
+    )]
     public function testMigrateStatementsWithQualifiedAndUnqualifiedTableNames(): void
     {
         $provider = new DoctrineDbalStatementProvider(
@@ -112,6 +121,34 @@ final class DoctrineDbalStatementProviderTest extends AbstractUnitTestCase
 
         self::assertStringContainsString('CREATE TABLE tenant.webhooks (', \implode("\n", $result));
         self::assertStringContainsString('CREATE TABLE easy_webhook_results (', \implode("\n", $result));
+    }
+
+    /**
+     * @todo Remove this test when Doctrine DBAL < 4.5 support is dropped
+     */
+    #[IgnoreDeprecations(
+        'Doctrine\\\\DBAL\\\\(Schema\\\\Table::(addColumn|setPrimaryKey\(\))|Types\\\\DateTimeType" type) is deprecated'
+    )]
+    #[RunInSeparateProcess]
+    public function testMigrateStatementsWithoutSchemaEditor(): void
+    {
+        self::hideClass('Doctrine\\DBAL\\Schema\\SchemaEditor');
+        $provider = new DoctrineDbalStatementProvider(self::createConnection());
+
+        $result = $provider->migrateStatements();
+
+        self::assertCount(3, $result);
+        self::assertStringStartsWith('CREATE TABLE easy_webhooks (id CHAR(36) NOT NULL', $result[0]);
+        self::assertStringContainsString(
+            ', class VARCHAR(191) NOT NULL, method VARCHAR(10) NOT NULL, url VARCHAR(191) NOT NULL, '
+            . 'status VARCHAR(50) NOT NULL, event VARCHAR(191) DEFAULT NULL, http_options CLOB DEFAULT NULL, '
+            . 'current_attempt INTEGER DEFAULT 0 NOT NULL, max_attempt INTEGER DEFAULT 1 NOT NULL, '
+            . 'send_after DATETIME DEFAULT NULL, created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL, '
+            . 'PRIMARY KEY',
+            $result[0]
+        );
+        self::assertSame('CREATE INDEX send_after_idx ON easy_webhooks (status, send_after)', $result[1]);
+        self::assertStringStartsWith('CREATE TABLE easy_webhook_results (id CHAR(36) NOT NULL', $result[2]);
     }
 
     public function testRollbackStatements(): void

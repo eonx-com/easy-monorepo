@@ -574,6 +574,7 @@ final class SendWebhookMiddlewareTest extends AbstractMiddlewareTestCase
                 'trace_content' => false,
                 'some_future_option' => true,
             ],
+            'bindto' => '127.0.0.1',
         ]);
 
         $result = $this->process($middleware, $webhook);
@@ -581,7 +582,7 @@ final class SendWebhookMiddlewareTest extends AbstractMiddlewareTestCase
         self::assertInstanceOf(WebhookHttpClientOptionNotAllowedException::class, $result->getThrowable());
         self::assertSame(
             'HTTP client options not allowed for a webhook: '
-            . '"verify_peer", "cafile", "extra.curl", "extra.some_future_option".',
+            . '"verify_peer", "cafile", "extra.curl", "extra.some_future_option", "bindto".',
             $result->getThrowable()
                 ->getMessage()
         );

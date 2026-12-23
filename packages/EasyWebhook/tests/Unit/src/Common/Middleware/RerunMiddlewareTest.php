@@ -29,6 +29,7 @@ final class RerunMiddlewareTest extends AbstractMiddlewareTestCase
 
         yield 'Can rerun, reset status and current attempt' => [
             Webhook::fromArray([
+                WebhookOption::CurrentAttempt->value => 2,
                 WebhookOption::Status->value => WebhookStatus::Success->value,
             ])->allowRerun(),
             WebhookStatus::Pending,
