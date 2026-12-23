@@ -29,6 +29,7 @@ final class EasyEncryptionServiceProviderTest extends AbstractLaravelTestCase
             'expectedSignKeyName' => 'app-sign',
             'expectedRegion' => 'ap-southeast-2',
             'expectedRoleArn' => null,
+            'expectedUseConfigureTool' => true,
         ];
 
         yield 'Custom config' => [
@@ -36,10 +37,12 @@ final class EasyEncryptionServiceProviderTest extends AbstractLaravelTestCase
                 'region' => 'us-east-1',
                 'role_arn' => 'arn:aws:iam::123456789012:role/hsm',
                 'sign_key_name' => 'custom-sign',
+                'use_aws_cloud_hsm_configure_tool' => false,
             ],
             'expectedSignKeyName' => 'custom-sign',
             'expectedRegion' => 'us-east-1',
             'expectedRoleArn' => 'arn:aws:iam::123456789012:role/hsm',
+            'expectedUseConfigureTool' => false,
         ];
     }
 
@@ -49,6 +52,7 @@ final class EasyEncryptionServiceProviderTest extends AbstractLaravelTestCase
         string $expectedSignKeyName,
         string $expectedRegion,
         ?string $expectedRoleArn,
+        bool $expectedUseConfigureTool,
     ): void {
         $packageConfig = require __DIR__ . '/../../../laravel/config/easy-encryption.php';
         $app = $this->getApplication([
@@ -74,6 +78,10 @@ final class EasyEncryptionServiceProviderTest extends AbstractLaravelTestCase
         self::assertSame(\hash('sha256', $expectedSignKeyName . ':value'), $hash);
         self::assertSame($expectedRegion, $sdkOptions['--region']);
         self::assertSame($expectedRoleArn, self::getPrivatePropertyValue($sdkConfigurator, 'roleArn'));
+        self::assertSame(
+            $expectedUseConfigureTool,
+            self::getPrivatePropertyValue($sdkConfigurator, 'useConfigureTool')
+        );
     }
 
     public function testItSucceedsWithDefaultHashNormalization(): void

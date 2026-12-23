@@ -52,7 +52,7 @@ return [
 
         'sign_key_name' => 'app-sign',
 
-        'use_aws_cloud_hsm_configure_tool' => false,
+        'use_aws_cloud_hsm_configure_tool' => true,
 
         'user_pin' => '',
 
