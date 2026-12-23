@@ -32,10 +32,10 @@ final class EasySwooleRunnerTest extends AbstractApplicationTestCase
 
         $runtime = new EasySwooleRuntime([
             'callbacks' => [
+                'unknownEvent' => static function (): void {},
                 'shutdown' => static function (): void {
                     echo 'Shutdown callback' . PHP_EOL;
                 },
-                'unknownEvent' => static function (): void {},
             ],
             'disable_dotenv' => true,
             'error_handler' => false,
@@ -49,24 +49,30 @@ final class EasySwooleRunnerTest extends AbstractApplicationTestCase
         echo 'Exit code: ' . $runtime->getRunner($kernel)->run() . PHP_EOL;
         PHP;
 
+    private const int START_TIMEOUT_SECONDS = 30;
+
     private string $fswatchTriggerFilename;
 
     private int $port;
 
     private ?ScriptRunner $server = null;
 
+    private string $socketFilename;
+
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->fswatchTriggerFilename = \sys_get_temp_dir() . '/easy-swoole-fswatch-' . \bin2hex(\random_bytes(4));
+        $filenamePrefix = \sys_get_temp_dir() . '/easy-swoole-' . \bin2hex(\random_bytes(4));
+        $this->fswatchTriggerFilename = $filenamePrefix . '.fswatch';
+        $this->socketFilename = $filenamePrefix . '.sock';
     }
 
     protected function tearDown(): void
     {
         $this->server?->stop();
         new Filesystem()
-            ->remove($this->fswatchTriggerFilename);
+            ->remove([$this->fswatchTriggerFilename, $this->socketFilename]);
 
         parent::tearDown();
     }
@@ -206,7 +212,7 @@ final class EasySwooleRunnerTest extends AbstractApplicationTestCase
     public function testItReloadsWorkersWhenWatchedFileChanges(): void
     {
         $this->startServer([
-            'hot_reload_dirs' => [self::FIXTURE_DIR . '/bin', '/some-missing-dir'],
+            'hot_reload_dirs' => [self::FIXTURE_DIR . '/app', '/some-missing-dir', self::FIXTURE_DIR . '/bin'],
             'hot_reload_enabled' => true,
             'hot_reload_extensions' => ['.php'],
         ], env: [
@@ -220,14 +226,14 @@ final class EasySwooleRunnerTest extends AbstractApplicationTestCase
         $this->server->waitForOutput('Starting worker 0', 2);
         $this->server->waitForOutput('Process is finished');
 
-        $watchedDir = (string) \realpath(self::FIXTURE_DIR . '/bin');
+        $fixtureDir = (string) \realpath(self::FIXTURE_DIR);
         $output = $this->stopServer();
         self::assertStringContainsString('HotReload enabled', $output);
         self::assertStringContainsString(
-            \sprintf('Monitoring changes in following dirs: %s' . \PHP_EOL, $watchedDir),
+            \sprintf('Monitoring changes in following dirs: %1$s/app, %1$s/bin' . \PHP_EOL, $fixtureDir),
             $output
         );
-        self::assertStringContainsString(\sprintf('File %s/some.php updated', $watchedDir), $output);
+        self::assertStringContainsString(\sprintf('File %s/bin/some.php updated', $fixtureDir), $output);
         self::assertStringNotContainsString('ignored.txt', $output);
         self::assertSame(1, \substr_count($output, 'Reloading server...'));
     }
@@ -320,8 +326,19 @@ final class EasySwooleRunnerTest extends AbstractApplicationTestCase
         $response = $this->request('/exception-listener-failure');
 
         self::assertSame(500, $response->getStatusCode());
+        self::assertSame(['application/json'], $response->getHeaders(false)['content-type']);
         self::assertSame(['error' => 'Internal Server Error'], $response->toArray(false));
         self::assertStringContainsString('Some exception listener error', $this->stopServer());
+    }
+
+    public function testItRespondsWithHeaders(): void
+    {
+        $this->startServer();
+
+        $response = $this->request('/headers');
+
+        self::assertSame(['text/csv; charset=UTF-8'], $response->getHeaders()['content-type']);
+        self::assertSame(['first', 'second'], $response->getHeaders()['x-some-header']);
     }
 
     public function testItServesNextRequestAfterErrorInTerminateListener(): void
@@ -354,6 +371,20 @@ final class EasySwooleRunnerTest extends AbstractApplicationTestCase
         self::assertStringContainsString('Shutdown callback', $output);
         self::assertStringContainsString('Exit code: 0', $output);
         self::assertStringNotContainsString('unknown event types', $output);
+    }
+
+    #[RequiresPhpExtension('curl')]
+    public function testItServesUnixSocket(): void
+    {
+        $this->startServer([
+            'host' => $this->socketFilename,
+            'port' => 0,
+            'sock_type' => \SWOOLE_SOCK_UNIX_STREAM,
+        ]);
+
+        $response = $this->request('/some-text', socketFilename: $this->socketFilename);
+
+        self::assertSame('Some long text.', $response->getContent());
     }
 
     public function testItServesWithoutDefaultCallbacks(): void
@@ -401,9 +432,11 @@ final class EasySwooleRunnerTest extends AbstractApplicationTestCase
         string $method = 'GET',
         string $body = '',
         array $headers = [],
+        ?string $socketFilename = null,
     ): ResponseInterface {
         $response = HttpClient::create()
             ->request($method, \sprintf('http://127.0.0.1:%d%s', $this->port, $path), [
+                'bindto' => $socketFilename ?? '0',
                 'body' => $body,
                 'headers' => [
                     'Connection' => 'close',
@@ -437,9 +470,11 @@ final class EasySwooleRunnerTest extends AbstractApplicationTestCase
                 'mode' => \SWOOLE_BASE,
                 'port' => $this->port,
                 'settings' => [
+                    'group' => \posix_getgrgid(\posix_getegid())['name'] ?? '',
                     'max_request' => 0,
                     // The timer of this setting delays the shutdown
                     'max_request_execution_time' => 0,
+                    'user' => \posix_getpwuid(\posix_geteuid())['name'] ?? '',
                     'worker_num' => 1,
                 ],
                 ...$options,
@@ -447,6 +482,9 @@ final class EasySwooleRunnerTest extends AbstractApplicationTestCase
             ...$env,
         ]);
         $this->server->waitForOutput($expectedOutput);
+        $this->waitForAddress(
+            isset($options['host']) ? 'unix://' . $options['host'] : 'tcp://127.0.0.1:' . $this->port
+        );
     }
 
     private function stopServer(): string
@@ -455,5 +493,24 @@ final class EasySwooleRunnerTest extends AbstractApplicationTestCase
         $this->server = null;
 
         return $output;
+    }
+
+    private function waitForAddress(string $address): void
+    {
+        $deadline = \microtime(true) + self::START_TIMEOUT_SECONDS;
+
+        while (\microtime(true) < $deadline) {
+            $socket = @\stream_socket_client($address);
+
+            if ($socket !== false) {
+                \fclose($socket);
+
+                return;
+            }
+
+            \usleep(10_000);
+        }
+
+        self::fail(\sprintf('The server does not listen on %s. Output: %s', $address, $this->server?->stop()));
     }
 }

@@ -65,6 +65,15 @@ final class ResponseController
         return new BinaryFileResponse(__DIR__ . '/../../page/file.txt');
     }
 
+    #[Route('/headers')]
+    public function headers(): Response
+    {
+        return new Response(headers: [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'X-Some-Header' => ['first', 'second'],
+        ]);
+    }
+
     #[Route('/request')]
     public function request(Request $request): Response
     {

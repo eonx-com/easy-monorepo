@@ -175,12 +175,16 @@ final class EasySwooleRuntimeTest extends AbstractUnitTestCase
 
     public function testGetRunnerSetsHttpRuntimeModeBeforeEnvVarsLoadedCallback(): void
     {
+        $applicationInCallback = null;
         $runtimeModeInCallback = null;
+        $kernel = new KernelStub();
         $runtime = new EasySwooleRuntime([
             'callbacks' => [
-                SwooleRunnerEvent::EnvVarsLoaded->value => static function (array $server) use (
+                SwooleRunnerEvent::EnvVarsLoaded->value => static function (array $server, object $application) use (
+                    &$applicationInCallback,
                     &$runtimeModeInCallback,
                 ): void {
+                    $applicationInCallback = $application;
                     $runtimeModeInCallback = $server[self::APP_RUNTIME_MODE] ?? null;
                 },
             ],
@@ -188,8 +192,9 @@ final class EasySwooleRuntimeTest extends AbstractUnitTestCase
             'error_handler' => false,
         ]);
 
-        $runtime->getRunner(new KernelStub());
+        $runtime->getRunner($kernel);
 
+        self::assertSame($kernel, $applicationInCallback);
         self::assertSame('web=1&worker=1', $runtimeModeInCallback);
         self::assertSame('web=1&worker=1', \getenv(self::APP_RUNTIME_MODE));
         self::assertSame('web=1&worker=1', $_ENV[self::APP_RUNTIME_MODE]);
@@ -243,6 +248,27 @@ final class EasySwooleRuntimeTest extends AbstractUnitTestCase
         ], \json_decode($output, true));
     }
 
+    public function testItDoesNotOutputEnvVarsWhenOutputIsDisabled(): void
+    {
+        $output = ScriptRunner::run(<<<'PHP'
+            use EonX\EasySwoole\Common\Runtime\EasySwooleRuntime;
+            use Symfony\Component\Console\Application;
+
+            $_SERVER['SECRET_TEST'] = '{"TEST":"test"}';
+            $runtime = new EasySwooleRuntime([
+                'disable_dotenv' => true,
+                'env_var_output_enabled' => false,
+                'error_handler' => false,
+            ]);
+
+            $runtime->getRunner(new Application());
+
+            echo $_SERVER['TEST'];
+            PHP);
+
+        self::assertSame('test', $output);
+    }
+
     public function testItIgnoresMissingDotenvFileOfDefaultEnvironment(): void
     {
         unset($_ENV['APP_ENV'], $_SERVER['APP_ENV']);
@@ -261,7 +287,7 @@ final class EasySwooleRuntimeTest extends AbstractUnitTestCase
     public function testItLoadsDotenvFileOfEnvironment(): void
     {
         new Filesystem()
-            ->dumpFile($this->varDir . '/envs/some.env', 'SOME_DOTENV_VAR=some-value');
+            ->dumpFile($this->varDir . '/envs/some.env', "SOME_DOTENV_VAR=some-value\nOTHER_DOTENV_VAR=other-value\n");
 
         $output = ScriptRunner::run(<<<'PHP'
             use EonX\EasySwoole\Common\Runtime\EasySwooleRuntime;
@@ -281,6 +307,10 @@ final class EasySwooleRuntimeTest extends AbstractUnitTestCase
 
         self::assertStringContainsString(
             '[php.swoole] Loading env var SOME_DOTENV_VAR from envs/some.env' . \PHP_EOL,
+            $output
+        );
+        self::assertStringContainsString(
+            '[php.swoole] Loading env var OTHER_DOTENV_VAR from envs/some.env' . \PHP_EOL,
             $output
         );
         self::assertStringEndsWith('some-value', $output);

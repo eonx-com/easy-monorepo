@@ -17,7 +17,7 @@ final class AccessLogListenerTest extends AbstractApplicationTestCase
         $kernel = new ApplicationKernel(getenv('KERNEL_ENVIRONMENT'), false);
         $kernel->boot();
 
-        foreach (['/some-text?foo=bar', '/buffered-output'] as $uri) {
+        foreach (['/some-text?foo=bar&token=abc', '/buffered-output'] as $uri) {
             $request = Request::create($uri);
             $request->attributes->set('easy_swoole_enabled', true);
             $kernel->terminate($request, new Response());
@@ -32,7 +32,8 @@ final class AccessLogListenerTest extends AbstractApplicationTestCase
         yield 'configured access log' => [
             'environment' => 'access_log',
             'expectedLines' => [
-                '+04:00] swoole.DEBUG: 127.0.0.1 - "GET /some-text?foo=bar HTTP/1.1" 200 "Symfony" [] []',
+                '+04:00] swoole.DEBUG: 127.0.0.1 - "GET /some-text?foo=bar&token=*REDACTED* HTTP/1.1" 200 '
+                . '"Symfony" [] []',
             ],
         ];
 

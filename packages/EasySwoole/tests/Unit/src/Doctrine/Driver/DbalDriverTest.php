@@ -101,20 +101,18 @@ final class DbalDriverTest extends AbstractDatabaseServerTestCase
 
     public function testConnectUsesDecoratedDriverWithResolvedParams(): void
     {
-        $handler = new TestHandler();
         $sut = new DbalDriver(
-            new SqliteDriver(),
+            new MySqlDriver(),
             10,
             false,
             60,
             new RequestStack(),
-            new AwsRdsConnectionParamsResolver(new AwsRdsAuthTokenProviderStub($handler))
+            new AwsRdsConnectionParamsResolver(new AwsRdsAuthTokenProviderStub())
         );
 
-        $result = $sut->connect(['memory' => true, 'password' => 'some-password', 'user' => 'some-user']);
+        $result = $sut->connect([...self::getConnectionParams(), 'user' => 'aws-user']);
 
         self::assertSame(1, $result->query('SELECT 1')->fetchOne());
-        self::assertTrue($handler->hasDebug('Token is provided for some-user'));
     }
 
     #[DataProvider('provideRequestsWithoutEasySwoole')]

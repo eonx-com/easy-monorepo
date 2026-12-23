@@ -3,12 +3,28 @@ declare(strict_types=1);
 
 namespace EonX\EasySwoole\Tests\Application\Doctrine\Initializer;
 
+use Doctrine\Persistence\ManagerRegistry;
 use EonX\EasySwoole\Doctrine\Initializer\ManagerConnectionsInitializer;
 use EonX\EasySwoole\Tests\Application\AbstractDatabaseServerTestCase;
 use PDOException;
 
 final class ManagerConnectionsInitializerTest extends AbstractDatabaseServerTestCase
 {
+    public function testItChecksConnectionAfterNotConnectedOne(): void
+    {
+        self::bootKernel(['environment' => 'several_managers']);
+        /** @var \Doctrine\ORM\EntityManagerInterface $secondManager */
+        $secondManager = self::getService(ManagerRegistry::class)->getManager('second');
+        /** @var \Doctrine\DBAL\Connections\PrimaryReadReplicaConnection $secondConnection */
+        $secondConnection = $secondManager->getConnection();
+        $secondConnection->ensureConnectedToPrimary();
+
+        self::getService(ManagerConnectionsInitializer::class)->initState();
+
+        self::assertFalse(self::getEntityManager()->getConnection()->isConnected());
+        self::assertFalse($secondConnection->isConnectedToPrimary());
+    }
+
     public function testItClosesCompromisedConnection(): void
     {
         self::bootKernel(['environment' => 'mysql']);
@@ -52,6 +68,13 @@ final class ManagerConnectionsInitializerTest extends AbstractDatabaseServerTest
         self::getService(ManagerConnectionsInitializer::class)->initState();
 
         self::assertFalse(self::getEntityManager()->getConnection()->isConnected());
+    }
+
+    public function testItHasPriority(): void
+    {
+        $sut = new ManagerConnectionsInitializer(self::getService(ManagerRegistry::class), priority: 5);
+
+        self::assertSame(5, $sut->getPriority());
     }
 
     public function testItKeepsHealthyConnection(): void

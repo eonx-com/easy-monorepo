@@ -50,6 +50,7 @@ final class HttpFoundationHelperTest extends AbstractUnitTestCase
             ],
             self::sortByKey($result->headers->all())
         );
+        self::assertSame([], $result->attributes->all());
         self::assertSame('{}', $result->getContent());
         self::assertSame('bar', $result->query->get('foo'));
         self::assertSame('abc', $result->cookies->get('session'));

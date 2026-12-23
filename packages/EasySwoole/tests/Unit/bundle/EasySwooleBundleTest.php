@@ -6,11 +6,27 @@ namespace EonX\EasySwoole\Tests\Unit\Bundle;
 use EonX\EasySwoole\Common\Listener\AccessLogListener;
 use EonX\EasySwoole\Common\Listener\ApplicationStateCheckListener;
 use EonX\EasySwoole\Common\Listener\ApplicationStateResetListener;
+use EonX\EasySwoole\Doctrine\Factory\CoroutineConnectionFactory;
 use EonX\EasySwoole\EasyLogging\Processor\SwooleWorkerIdProcessor;
 use EonX\EasySwoole\Tests\Fixture\Runner\ScriptRunner;
+use Symfony\Component\Config\FileLocator;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
 
 final class EasySwooleBundleTest extends AbstractSymfonyTestCase
 {
+    public function testCoroutineConnectionFactoryIsLastDecorator(): void
+    {
+        $container = new ContainerBuilder();
+        $loader = new PhpFileLoader($container, new FileLocator(__DIR__ . '/../../../bundle/config'));
+
+        $loader->load('doctrine_coroutine_pdo.php');
+
+        $decoratedService = $container->getDefinition(CoroutineConnectionFactory::class)->getDecoratedService();
+        self::assertSame('doctrine.dbal.connection_factory', $decoratedService[0] ?? null);
+        self::assertSame(-1000, $decoratedService[2] ?? null);
+    }
+
     public function testItSucceedsWhenOptionalPackagesAreNotInstalled(): void
     {
         $output = ScriptRunner::run(<<<'PHP'

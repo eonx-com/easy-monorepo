@@ -202,16 +202,19 @@ namespace Doctrine\DBAL\Driver\PDO\MySQL {
     use Doctrine\DBAL\Driver as DriverInterface;
     use Doctrine\DBAL\Driver\API\ExceptionConverter;
     use Doctrine\DBAL\Driver\API\MySQL\ExceptionConverter as MySQLExceptionConverter;
+    use Doctrine\DBAL\Driver\PDO\Connection as PdoConnection;
     use Doctrine\DBAL\Platforms\AbstractPlatform;
     use Doctrine\DBAL\Platforms\MySQL80Platform;
     use Doctrine\DBAL\Schema\MySQLSchemaManager;
-    use LogicException;
+    use PDO;
 
     final class Driver implements DriverInterface
     {
         public function connect(array $params)
         {
-            throw new LogicException('Not used.');
+            return new PdoConnection(
+                new PDO($this->constructPdoDsn($params), $params['user'], $params['password'])
+            );
         }
 
         public function getDatabasePlatform()
@@ -232,39 +235,6 @@ namespace Doctrine\DBAL\Driver\PDO\MySQL {
         private function constructPdoDsn(array $params): string
         {
             return sprintf('mysql:host=%s;port=%d;dbname=%s', $params['host'], $params['port'], $params['dbname']);
-        }
-    }
-}
-
-namespace Doctrine\DBAL\Driver\PDO\SQLite {
-    use Doctrine\DBAL\Connection;
-    use Doctrine\DBAL\Driver as DriverInterface;
-    use Doctrine\DBAL\Driver\API\ExceptionConverter;
-    use Doctrine\DBAL\Driver\PDO\Connection as PdoConnection;
-    use Doctrine\DBAL\Platforms\AbstractPlatform;
-    use LogicException;
-    use PDO;
-
-    final class Driver implements DriverInterface
-    {
-        public function connect(array $params)
-        {
-            return new PdoConnection(new PDO('sqlite::memory:'));
-        }
-
-        public function getDatabasePlatform()
-        {
-            throw new LogicException('Not used.');
-        }
-
-        public function getExceptionConverter(): ExceptionConverter
-        {
-            throw new LogicException('Not used.');
-        }
-
-        public function getSchemaManager(Connection $conn, AbstractPlatform $platform)
-        {
-            throw new LogicException('Not used.');
         }
     }
 }

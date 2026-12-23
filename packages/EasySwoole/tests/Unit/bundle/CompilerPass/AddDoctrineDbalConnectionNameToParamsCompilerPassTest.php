@@ -27,6 +27,7 @@ final class AddDoctrineDbalConnectionNameToParamsCompilerPassTest extends Abstra
             ],
             'replica' => [
                 'first' => '%some_replica_params%',
+                'second' => [],
             ],
         ];
         $container->setDefinition(
@@ -37,6 +38,9 @@ final class AddDoctrineDbalConnectionNameToParamsCompilerPassTest extends Abstra
         new AddDoctrineDbalConnectionNameToParamsCompilerPass()
             ->process($container);
 
+        $params['replica']['second']['driverOptions'] = [
+            'easy_swoole.doctrine.coroutine_pdo.pool_name' => 'default_replica_second',
+        ];
         self::assertSame($params, $container->getDefinition('doctrine.dbal.default_connection')->getArgument(0));
     }
 }

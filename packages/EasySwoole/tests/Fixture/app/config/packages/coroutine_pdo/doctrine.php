@@ -12,6 +12,7 @@ return App::config([
                     'host' => '127.0.0.1',
                     'mapping_types' => [
                         'some_type' => 'string',
+                        'other_type' => 'integer',
                     ],
                     'memory' => false,
                     'port' => '%env(int:EASY_SWOOLE_TEST_DATABASE_PORT)%',

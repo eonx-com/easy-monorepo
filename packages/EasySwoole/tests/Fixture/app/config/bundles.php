@@ -9,6 +9,7 @@ use EonX\EasyEventDispatcher\Bundle\EasyEventDispatcherBundle;
 use EonX\EasyLock\Bundle\EasyLockBundle;
 use EonX\EasyRandom\Bundle\EasyRandomBundle;
 use EonX\EasySwoole\Bundle\EasySwooleBundle;
+use EonX\EasyUtils\Bundle\EasyUtilsBundle;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Bundle\MonologBundle\MonologBundle;
 use Symfony\Bundle\TwigBundle\TwigBundle;
@@ -45,6 +46,9 @@ return [
     ],
     EasySwooleBundle::class => [
         'all' => true,
+    ],
+    EasyUtilsBundle::class => [
+        'access_log' => true,
     ],
     FrameworkBundle::class => [
         'all' => true,

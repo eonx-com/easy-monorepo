@@ -22,6 +22,14 @@ final readonly class MySqlServer
 
     private const int COMMAND_QUIT = 1;
 
+    private const array PASSWORDS = [
+        'aws-user' => 'some-token',
+        'root' => '',
+        'some-user' => 'some-password',
+    ];
+
+    private const string SALT = '12345678901234567890';
+
     private const string SCRIPT = <<<'PHP'
         <?php
         error_reporting(E_ALL & ~E_DEPRECATED);
@@ -69,8 +77,7 @@ final readonly class MySqlServer
                 if ($socket === $server) {
                     $client = \stream_socket_accept($server);
 
-                    if ($client !== false) {
-                        self::authenticate($client);
+                    if ($client !== false && self::authenticate($client)) {
                         $clients[(int) $client] = [
                             'isShutdown' => false,
                             'pdo' => new PDO('sqlite:' . $databaseFilename),
@@ -116,23 +123,38 @@ final readonly class MySqlServer
     /**
      * @param resource $socket
      */
-    private static function authenticate($socket): void
+    private static function authenticate($socket): bool
     {
         self::sendPacket($socket, 0, \implode('', [
             "\x0a8.4.5\0",
             \pack('V', 1),
-            "12345678\0",
+            \substr(self::SALT, 0, 8) . "\0",
             \pack('v', self::CAPABILITIES & 0xFFFF),
             \pack('C', 45),
             \pack('v', self::STATUS_AUTOCOMMIT),
             \pack('v', self::CAPABILITIES >> 16),
             \pack('C', 21),
             \str_repeat("\0", 10),
-            "123456789012\0",
+            \substr(self::SALT, 8) . "\0",
             "mysql_native_password\0",
         ]));
-        self::readPacket($socket);
+        // The user name comes after the 32 bytes with the capabilities, the packet size and the charset
+        [$user, $response] = [...\explode("\0", \substr((string) self::readPacket($socket), 32), 2), ''];
+        $password = self::PASSWORDS[$user] ?? null;
+
+        if (
+            $password === null
+            || \str_starts_with($response, self::encodeString(self::scrambleNativePassword($password))) === false
+        ) {
+            self::sendError($socket, 1045, '28000', 'Access denied', 2);
+            \fclose($socket);
+
+            return false;
+        }
+
         self::sendPacket($socket, 2, self::createOkPacket(self::STATUS_AUTOCOMMIT));
+
+        return true;
     }
 
     private static function createColumnPacket(string $name, int $type): string
@@ -206,12 +228,28 @@ final readonly class MySqlServer
         return (string) \stream_get_contents($socket, $length[1]);
     }
 
+    private static function scrambleNativePassword(string $password): string
+    {
+        if ($password === '') {
+            return '';
+        }
+
+        $hash = \sha1($password, true);
+
+        return $hash ^ \sha1(self::SALT . \sha1($hash, true), true);
+    }
+
     /**
      * @param resource $socket
      */
-    private static function sendError($socket, int $code, string $sqlState, string $message): void
-    {
-        self::sendPacket($socket, 1, "\xff" . \pack('v', $code) . '#' . $sqlState . $message);
+    private static function sendError(
+        $socket,
+        int $code,
+        string $sqlState,
+        string $message,
+        int $sequence = 1,
+    ): void {
+        self::sendPacket($socket, $sequence, "\xff" . \pack('v', $code) . '#' . $sqlState . $message);
     }
 
     /**

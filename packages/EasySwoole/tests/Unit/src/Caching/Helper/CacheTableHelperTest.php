@@ -132,15 +132,20 @@ final class CacheTableHelperTest extends AbstractUnitTestCase
 
     public function testTickRemovesExpiredRecordsAtMaximumTickCount(): void
     {
-        CacheTableHelper::createCacheTables(['missing_table', 'some_table'], 1);
+        CacheTableHelper::createCacheTables(['other_table', 'missing_table', 'some_table'], 1);
         unset($_SERVER['easy_swoole_cache_table_missing_table']);
         $table = CacheTableHelper::get('some_table');
         $table?->set('expired_key', ['expiry' => \time() - 1]);
+        $otherTable = CacheTableHelper::get('other_table');
+        $otherTable?->set('expired_key', ['expiry' => \time() - 1]);
+        $table?->set('other_expired_key', ['expiry' => \time() - 1]);
         $table?->set('valid_key', ['expiry' => \time() + 60]);
 
         CacheTableHelper::tick();
 
         self::assertFalse($table?->exists('expired_key'));
+        self::assertFalse($table->exists('other_expired_key'));
+        self::assertFalse($otherTable?->exists('expired_key'));
         self::assertTrue($table->exists('valid_key'));
     }
 }

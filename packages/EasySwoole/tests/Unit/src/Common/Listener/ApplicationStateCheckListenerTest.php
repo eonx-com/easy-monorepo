@@ -26,6 +26,19 @@ final class ApplicationStateCheckListenerTest extends AbstractUnitTestCase
         self::assertFalse($request->attributes->has('easy_swoole_app_state_compromised'));
     }
 
+    public function testItMarksRequestWhenOnlyLastCheckerFindsCompromisedState(): void
+    {
+        $request = self::createEasySwooleRequest();
+        $sut = new ApplicationStateCheckListener([
+            new RequestLimitsChecker(2, 2, 10),
+            new RequestLimitsChecker(1, 1, 20),
+        ]);
+
+        $sut(self::createEvent($request));
+
+        self::assertTrue($request->attributes->get('easy_swoole_app_state_compromised'));
+    }
+
     public function testItMarksRequestWhenStateIsCompromised(): void
     {
         $handler = new TestHandler();

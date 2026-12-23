@@ -39,6 +39,7 @@ final class PdoClientPoolTest extends AbstractDatabaseServerTestCase
         PHP;
 
     private const string HEARTBEAT_SCRIPT = <<<'PHP'
+        use EonX\EasySwoole\Doctrine\Client\PdoClient;
         use EonX\EasySwoole\Doctrine\ClientConfig\PdoClientConfig;
         use EonX\EasySwoole\Doctrine\Factory\PdoClientFactory;
         use EonX\EasySwoole\Doctrine\Pool\PdoClientPool;
@@ -54,36 +55,43 @@ final class PdoClientPoolTest extends AbstractDatabaseServerTestCase
                 true,
                 $maxIdleTime
             );
+            $use = static fn (PdoClient $client) => $client->exec('SET NAMES utf8mb4');
+            $kill = static function (PdoClient $client): void {
+                try {
+                    $client->exec('KILL CONNECTION_ID()');
+                } catch (PDOException) {
+                }
+            };
             $pools = [
-                'broken' => $createPool(60),
-                'idle' => $createPool(1),
-                'unused' => $createPool(60),
-                'used' => $createPool(60),
+                'broken' => [$createPool(60), $kill],
+                'empty in round 1' => [$createPool(1), $use],
+                'idle' => [$createPool(1), $use],
+                'unused' => [$createPool(1), static function (): void {}],
+                'used' => [$createPool(60), $use],
             ];
-            $emptyPool = $createPool(60);
-            $clients = array_map(static fn (PdoClientPool $pool) => $pool->get(), $pools);
-            $clients['idle']->exec('SET NAMES utf8mb4');
-            $clients['used']->exec('SET NAMES utf8mb4');
 
-            try {
-                $clients['broken']->exec('KILL CONNECTION_ID()');
-            } catch (PDOException) {
+            foreach ([1 => 3_500_000, 2 => 3_000_000] as $round => $delay) {
+                $clients = [];
+
+                foreach ($pools as $name => [$pool, $prepareClient]) {
+                    if ($round === 1 && $name === 'empty in round 1') {
+                        continue;
+                    }
+
+                    $clients[$name] = $pool->get();
+                    $prepareClient($clients[$name]);
+                    $pool->put($clients[$name]);
+                }
+
+                Coroutine::usleep($delay);
+
+                foreach ($clients as $name => $client) {
+                    $currentClient = $pools[$name][0]->get();
+                    $pools[$name][0]->put($currentClient);
+                    echo $round . ' ' . $name . ': ' . ($currentClient === $client ? 'same' : 'new') . PHP_EOL;
+                }
             }
 
-            foreach ($pools as $name => $pool) {
-                $pool->put($clients[$name]);
-            }
-
-            $lastUsedTime = $clients['unused']->getLastUsedTime();
-            Coroutine::usleep(3_500_000);
-
-            foreach ($pools as $name => $pool) {
-                echo $name . ': ' . ($pool->get() === $clients[$name] ? 'same client' : 'new client') . PHP_EOL;
-            }
-
-            echo 'empty: ' . $emptyPool->get()->query('SELECT 1')->fetchColumn() . PHP_EOL;
-            $isTriggered = $clients['unused']->getLastUsedTime() > $lastUsedTime;
-            echo 'unused: ' . ($isTriggered ? 'triggered' : 'not triggered') . PHP_EOL;
             Event::exit();
         });
         Event::wait();
@@ -121,12 +129,17 @@ final class PdoClientPoolTest extends AbstractDatabaseServerTestCase
             'CONNECTION_PARAMS' => \json_encode(self::getConnectionParams(), \JSON_THROW_ON_ERROR),
         ]);
 
-        self::assertStringContainsString("broken: new client\n", $output);
-        self::assertStringContainsString("idle: new client\n", $output);
-        self::assertStringContainsString("unused: same client\n", $output);
-        self::assertStringContainsString("used: same client\n", $output);
-        self::assertStringContainsString("empty: 1\n", $output);
-        self::assertStringContainsString("unused: triggered\n", $output);
+        self::assertSame([
+            '1 broken: new',
+            '1 idle: new',
+            '1 unused: same',
+            '1 used: same',
+            '2 broken: new',
+            '2 empty in round 1: new',
+            '2 idle: new',
+            '2 unused: new',
+            '2 used: same',
+        ], \explode(\PHP_EOL, \trim($output)));
     }
 
     public function testPutDiscardsClientWhenRollbackFails(): void

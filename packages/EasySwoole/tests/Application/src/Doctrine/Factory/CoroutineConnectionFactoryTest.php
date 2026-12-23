@@ -8,10 +8,12 @@ use Doctrine\DBAL\ParameterType;
 use Doctrine\Persistence\ManagerRegistry;
 use EonX\EasyDoctrine\AwsRds\Middleware\AwsRdsMiddleware;
 use EonX\EasyDoctrine\AwsRds\Resolver\AwsRdsConnectionParamsResolver;
+use EonX\EasySwoole\Doctrine\Driver\DbalDriver;
 use EonX\EasySwoole\Doctrine\Factory\CoroutineConnectionFactory;
 use EonX\EasySwoole\Tests\Application\AbstractDatabaseServerTestCase;
 use EonX\EasySwoole\Tests\Fixture\Runner\CoroutineRunner;
 use EonX\EasySwoole\Tests\Fixture\Runner\ScriptRunner;
+use EonX\EasySwoole\Tests\Stub\Middleware\MiddlewareStub;
 use EonX\EasySwoole\Tests\Stub\Provider\AwsRdsAuthTokenProviderStub;
 use EonX\EasyTest\Common\Trait\PrivatePropertyAccessTrait;
 use Monolog\Handler\TestHandler;
@@ -110,7 +112,25 @@ final class CoroutineConnectionFactoryTest extends AbstractDatabaseServerTestCas
 
         self::assertSame(5, $result->fetchOne('SELECT 5'));
         self::assertSame('string', $result->getDatabasePlatform()->getDoctrineTypeMapping('some_type'));
+        self::assertSame('integer', $result->getDatabasePlatform()->getDoctrineTypeMapping('other_type'));
         self::assertArrayNotHasKey('coroutine_pdo_pool_default', $_SERVER);
+    }
+
+    public function testConnectionUsesConnectionParamsResolver(): void
+    {
+        self::bootKernel(['environment' => 'coroutine_pdo_aws_rds']);
+        self::getService(RequestStack::class)->push(self::createEasySwooleRequest('/some-text'));
+        /** @var \Doctrine\DBAL\Connection $connection */
+        $connection = self::getService(ManagerRegistry::class)->getConnection();
+
+        $result = CoroutineRunner::run(static function () use ($connection): mixed {
+            $result = $connection->fetchOne('SELECT 5');
+            $connection->close();
+
+            return $result;
+        });
+
+        self::assertSame(5, $result);
     }
 
     #[DataProvider('provideHeartbeats')]
@@ -122,6 +142,23 @@ final class CoroutineConnectionFactoryTest extends AbstractDatabaseServerTestCas
         ]);
 
         self::assertSame(\sprintf('Coroutine count: %d', $expectedCoroutineCount), $output);
+    }
+
+    #[RequiresMethod(ParameterType::class, 'cases')]
+    public function testItAppliesMiddlewareAfterSkippedOne(): void
+    {
+        self::bootKernel(['environment' => 'mysql']);
+        /** @var \Doctrine\Bundle\DoctrineBundle\ConnectionFactory $connectionFactory */
+        $connectionFactory = self::getService('doctrine.dbal.connection_factory');
+        $resolver = new AwsRdsConnectionParamsResolver();
+        $middleware = new MiddlewareStub();
+        $configuration = new Configuration()
+            ->setMiddlewares([new AwsRdsMiddleware($resolver), $middleware]);
+        $sut = new CoroutineConnectionFactory(new RequestStack(), $connectionFactory, 1, false, 60, $resolver);
+
+        $sut->createConnection(['driver' => 'pdo_mysql', 'serverVersion' => '8.4.5'], $configuration);
+
+        self::assertInstanceOf(DbalDriver::class, $middleware->getWrappedDriver());
     }
 
     #[DataProvider('provideResolvers')]
@@ -150,7 +187,7 @@ final class CoroutineConnectionFactoryTest extends AbstractDatabaseServerTestCas
             'password' => 'some-password',
             'port' => $this->databaseServer?->getPort(),
             'serverVersion' => '8.4.5',
-            'user' => 'some-user',
+            'user' => 'aws-user',
         ], $configuration);
 
         $result = CoroutineRunner::run(static function () use ($connection): mixed {

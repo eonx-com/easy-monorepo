@@ -19,7 +19,7 @@ final class SslCertificateHelperTest extends AbstractUnitTestCase
 
     protected function tearDown(): void
     {
-        unset($_SERVER[self::KEY_ENV_VAR]);
+        unset($_SERVER[self::CERT_ENV_VAR], $_SERVER[self::KEY_ENV_VAR]);
 
         parent::tearDown();
     }
@@ -85,7 +85,9 @@ final class SslCertificateHelperTest extends AbstractUnitTestCase
 
     public function testItSucceeds(): void
     {
+        $certFilename = __DIR__ . '/../../../../../var/ssl/cert.pem';
         $keyFilename = __DIR__ . '/../../../../../var/ssl/key.pem';
+        $_SERVER[self::CERT_ENV_VAR] = 'certificate';
         $_SERVER[self::KEY_ENV_VAR] = 'private-key';
         // The usual umask, which makes Filesystem::dumpFile() create 0644 files
         $umask = \umask(0o022);
@@ -93,10 +95,11 @@ final class SslCertificateHelperTest extends AbstractUnitTestCase
         try {
             SslCertificateHelper::loadSslCertificates([
                 'settings' => [
-                    'ssl_cert_file' => __DIR__ . '/../../../../../var/ssl/cert.pem',
+                    'ssl_cert_file' => $certFilename,
                     'ssl_key_file' => $keyFilename,
                 ],
                 'sock_type' => 1,
+                'ssl_cert_env_var_name' => self::CERT_ENV_VAR,
                 'ssl_key_env_var_name' => self::KEY_ENV_VAR,
             ]);
 
@@ -105,6 +108,7 @@ final class SslCertificateHelperTest extends AbstractUnitTestCase
             \umask($umask);
         }
 
+        self::assertSame('certificate', \file_get_contents($certFilename));
         self::assertSame('private-key', \file_get_contents($keyFilename));
         self::assertSame(0o600, \fileperms($keyFilename) & 0o777);
     }

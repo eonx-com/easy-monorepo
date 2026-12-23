@@ -12,6 +12,13 @@ use Symfony\Contracts\Service\ShutdownInterface;
 
 final class SymfonyServicesAppStateResetterTest extends AbstractUnitTestCase
 {
+    public function testItHasPriority(): void
+    {
+        $sut = new SymfonyServicesAppStateResetter(priority: 5);
+
+        self::assertSame(5, $sut->getPriority());
+    }
+
     public function testResetDoesNothingWithoutServicesResetter(): void
     {
         $sut = new SymfonyServicesAppStateResetter();

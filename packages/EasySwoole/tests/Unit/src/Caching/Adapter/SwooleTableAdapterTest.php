@@ -43,15 +43,31 @@ final class SwooleTableAdapterTest extends AbstractUnitTestCase
         self::assertCount(0, CacheTableHelper::get('some_table') ?? []);
     }
 
+    public function testCommitSavesAllDeferredItems(): void
+    {
+        $sut = new SwooleTableAdapter('some_table', 60);
+        $sut->saveDeferred($sut->getItem('some_key')->set('some-value'));
+        $sut->saveDeferred($sut->getItem('other_key')->set('other-value'));
+
+        $result = $sut->commit();
+
+        self::assertTrue($result);
+        $table = CacheTableHelper::get('some_table');
+        self::assertTrue($table?->exists('some_key'));
+        self::assertTrue($table->exists('other_key'));
+    }
+
     public function testDeleteItemsRemovesOnlyGivenItems(): void
     {
         $sut = new SwooleTableAdapter('some_table', 60);
+        $sut->save($sut->getItem('first_key')->set('first-value'));
         $sut->save($sut->getItem('some_key')->set('some-value'));
         $sut->save($sut->getItem('other_key')->set('other-value'));
 
-        $result = $sut->deleteItems(['some_key', 'missing_key']);
+        $result = $sut->deleteItems(['missing_key', 'first_key', 'some_key']);
 
         self::assertTrue($result);
+        self::assertFalse($sut->hasItem('first_key'));
         self::assertFalse($sut->hasItem('some_key'));
         self::assertTrue($sut->hasItem('other_key'));
     }
@@ -71,8 +87,8 @@ final class SwooleTableAdapterTest extends AbstractUnitTestCase
 
     public function testGetItemReturnsSavedValue(): void
     {
-        $sut = new SwooleTableAdapter('some_table', 60);
-        $expectedExpiry = \time() + 60;
+        $sut = new SwooleTableAdapter('some_table', 30);
+        $expectedExpiry = \time() + 30;
 
         $sut->save($sut->getItem('some_key')->set(['some' => 'value']));
 
@@ -84,6 +100,25 @@ final class SwooleTableAdapterTest extends AbstractUnitTestCase
             CacheTableHelper::get('some_table')?->get('some_key', 'expiry'),
             1
         );
+    }
+
+    public function testGetItemsReturnsValidItemsAfterMissingAndExpiredItems(): void
+    {
+        $sut = new SwooleTableAdapter('some_table', 60);
+        $sut->save($sut->getItem('expired_key')->set('expired-value'));
+        $sut->save($sut->getItem('valid_key')->set('valid-value'));
+        $sut->save($sut->getItem('other_valid_key')->set('other-value'));
+        CacheTableHelper::get('some_table')?->set('expired_key', ['expiry' => \time() - 1]);
+
+        $values = [];
+
+        foreach ($sut->getItems(['missing_key', 'expired_key', 'valid_key', 'other_valid_key']) as $key => $item) {
+            if ($item->isHit()) {
+                $values[$key] = $item->get();
+            }
+        }
+
+        self::assertSame(['valid_key' => 'valid-value', 'other_valid_key' => 'other-value'], $values);
     }
 
     public function testItFailsWhenTableDoesNotExist(): void
