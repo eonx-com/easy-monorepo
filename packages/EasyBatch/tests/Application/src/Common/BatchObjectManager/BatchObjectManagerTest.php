@@ -203,14 +203,15 @@ final class BatchObjectManagerTest extends AbstractApplicationTestCase
     public function testCancelBatchKeepsCompletedItems(): void
     {
         $batch = self::dispatchBatch([
+            new MessageWrapper(new SomeMessage('message-to-approve'))
+                ->setApprovalRequired(true),
             new SomeMessage('some-message'),
-            new SomeMessage('another-message'),
         ]);
-        self::consumeOneAsyncMessage();
+        self::consumeAsyncMessages();
 
         $this->sut->cancel(self::findBatch($batch));
 
-        self::assertSame(['succeeded', 'cancelled'], \array_column(self::getItemsData($batch), 'status'));
+        self::assertSame(['cancelled', 'succeeded'], \array_column(self::getItemsData($batch), 'status'));
         self::assertBatchData(
             ['cancelled' => 1, 'processed' => 2, 'status' => 'cancelled', 'succeeded' => 1],
             (string) $batch->getId()

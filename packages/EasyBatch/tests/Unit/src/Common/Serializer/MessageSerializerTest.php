@@ -74,18 +74,9 @@ final class MessageSerializerTest extends AbstractUnitTestCase
         $result = $sut->unserialize($serialized);
 
         self::assertMatchesRegularExpression('/^v1:[a-f0-9]{64}:/', $serialized);
+        self::assertTrue(\mb_check_encoding($serialized, 'UTF-8'));
         self::assertInstanceOf(UnserializeTrackingMessageStub::class, $result);
         self::assertSame($value, $result->getValue());
-    }
-
-    public function testItSerializesBinaryMessageToValidUtf8(): void
-    {
-        $sut = new MessageSerializer(new HmacMessageSigner('secret'));
-
-        $serialized = $sut->serialize(new UnserializeTrackingMessageStub("\xff\xfe"));
-
-        self::assertTrue(\mb_check_encoding($serialized, 'UTF-8'));
-        self::assertEquals(new UnserializeTrackingMessageStub("\xff\xfe"), $sut->unserialize($serialized));
     }
 
     #[DataProvider('provideInvalidSignatureMessages')]

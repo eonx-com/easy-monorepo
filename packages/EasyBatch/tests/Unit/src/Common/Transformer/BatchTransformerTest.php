@@ -5,6 +5,7 @@ namespace EonX\EasyBatch\Tests\Unit\Common\Transformer;
 
 use Carbon\Carbon;
 use EonX\EasyBatch\Common\Enum\BatchObjectStatus;
+use EonX\EasyBatch\Common\ValueObject\Batch;
 use EonX\EasyBatch\Tests\Unit\AbstractUnitTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use UnexpectedValueException;
@@ -60,6 +61,7 @@ final class BatchTransformerTest extends AbstractUnitTestCase
             ->transformToObject([
                 'cancelled' => 1,
                 'cancelled_at' => '2025-01-01 00:00:00.000001',
+                'class' => Batch::class,
                 'created_at' => '2025-01-02 00:00:00.000002',
                 'failed' => 2,
                 'finished_at' => '2025-01-03 00:00:00.000003',
@@ -72,6 +74,7 @@ final class BatchTransformerTest extends AbstractUnitTestCase
                 'started_at' => '2025-01-04 00:00:00.000004',
                 'status' => 'processing',
                 'succeeded' => 3,
+                'throwable' => '{"message":"some-error"}',
                 'total' => 7,
                 'type' => 'some-type',
                 'updated_at' => '2025-01-05 00:00:00.000005',
@@ -92,6 +95,7 @@ final class BatchTransformerTest extends AbstractUnitTestCase
         self::assertSame('some-name', $result->getName());
         self::assertSame('some-parent-item-id', $result->getParentBatchItemId());
         self::assertSame(BatchObjectStatus::Processing, $result->getStatus());
+        self::assertSame(['message' => 'some-error'], $result->getThrowableDetails());
         self::assertSame('some-type', $result->getType());
         self::assertTrue($result->isApprovalRequired());
     }

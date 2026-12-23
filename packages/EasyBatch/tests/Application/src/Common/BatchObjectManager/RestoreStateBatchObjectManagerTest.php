@@ -32,17 +32,29 @@ final class RestoreStateBatchObjectManagerTest extends AbstractApplicationTestCa
      */
     public static function provideWrongStateData(): iterable
     {
-        yield 'cancelled' => [['cancelled' => 5]];
+        yield 'cancelled' => [
+            'wrongState' => ['cancelled' => 5],
+        ];
 
-        yield 'failed' => [['failed' => 5]];
+        yield 'failed' => [
+            'wrongState' => ['failed' => 5],
+        ];
 
-        yield 'processed' => [['processed' => 5]];
+        yield 'processed' => [
+            'wrongState' => ['processed' => 5],
+        ];
 
-        yield 'succeeded' => [['succeeded' => 5]];
+        yield 'succeeded' => [
+            'wrongState' => ['succeeded' => 5],
+        ];
 
-        yield 'total' => [['total' => 5]];
+        yield 'total' => [
+            'wrongState' => ['total' => 5],
+        ];
 
-        yield 'status' => [['status' => 'succeeded']];
+        yield 'status' => [
+            'wrongState' => ['status' => 'succeeded'],
+        ];
     }
 
     public function testRestoreBatchStateChangesStatusToProcessingWhenItemsAreLeft(): void
