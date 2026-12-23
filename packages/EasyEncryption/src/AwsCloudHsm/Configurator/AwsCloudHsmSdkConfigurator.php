@@ -46,7 +46,23 @@ final readonly class AwsCloudHsmSdkConfigurator
         private bool $useConfigureTool = true,
         private string $clusterType = self::SUPPORTED_CLUSTER_TYPES[0],
         private int $serverPort = self::SUPPORTED_SERVER_PORTS[0],
-    ) {}
+    ) {
+        if (\in_array($clusterType, self::SUPPORTED_CLUSTER_TYPES, true) === false) {
+            throw new AwsCloudHsmInvalidConfigurationException(\sprintf(
+                'The CloudHSM cluster type "%s" is not supported. Supported types: %s.',
+                $clusterType,
+                \implode(', ', self::SUPPORTED_CLUSTER_TYPES)
+            ));
+        }
+
+        if (\in_array($serverPort, self::SUPPORTED_SERVER_PORTS, true) === false) {
+            throw new AwsCloudHsmInvalidConfigurationException(\sprintf(
+                'The CloudHSM server port "%d" is not supported. Supported ports: %s.',
+                $serverPort,
+                \implode(', ', self::SUPPORTED_SERVER_PORTS)
+            ));
+        }
+    }
 
     public function configure(): void
     {

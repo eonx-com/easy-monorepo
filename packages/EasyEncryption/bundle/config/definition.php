@@ -52,7 +52,7 @@ return static function (DefinitionConfigurator $definition) {
                     ->stringNode('ip_address')->defaultNull()->end()
                     ->stringNode('server_client_cert_file')->defaultNull()->end()
                     ->stringNode('server_client_key_file')->defaultNull()->end()
-                    ->stringNode('server_port')
+                    ->scalarNode('server_port')
                         ->defaultValue(AwsCloudHsmSdkConfigurator::SUPPORTED_SERVER_PORTS[0])
                         ->info(\sprintf(
                             'Supported ports: %s',
