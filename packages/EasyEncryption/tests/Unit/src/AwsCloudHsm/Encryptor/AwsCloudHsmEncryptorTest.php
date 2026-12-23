@@ -105,7 +105,8 @@ final class AwsCloudHsmEncryptorTest extends AbstractUnitTestCase
         $session = Pkcs11ModuleStub::getLastSession();
         $session->failNextOperation(new RuntimeException('some-failure-1'));
         $session->failNextOperation(new RuntimeException('some-failure-2'));
-        $session->failNextOperation(new RuntimeException('some-failure-3'));
+        $lastFailure = new RuntimeException('some-failure-3', 3);
+        $session->failNextOperation($lastFailure);
         $exception = null;
 
         try {
@@ -114,6 +115,8 @@ final class AwsCloudHsmEncryptorTest extends AbstractUnitTestCase
         }
 
         self::assertSame('some-failure-3', $exception?->getMessage());
+        self::assertSame(3, $exception->getCode());
+        self::assertSame($lastFailure, $exception->getPrevious());
         self::assertSame(
             [
                 [

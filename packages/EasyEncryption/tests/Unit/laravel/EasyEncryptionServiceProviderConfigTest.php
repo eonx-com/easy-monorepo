@@ -11,19 +11,26 @@ use EonX\EasyEncryption\Encryptable\HashCalculator\HashCalculatorInterface;
 use EonX\EasyEncryption\Encryptable\Hasher\EncryptableFieldHasherInterface;
 use EonX\EasyEncryption\Laravel\EasyEncryptionServiceProvider;
 use EonX\EasyEncryption\Tests\Fixture\Sandbox\CloudHsmSandbox;
+use EonX\EasyEncryption\Tests\Fixture\Server\AwsServer;
 use EonX\EasyEncryption\Tests\Stub\Entity\EncryptableEntityStub;
 use EonX\EasyEncryption\Tests\Stub\Module\Pkcs11ModuleStub;
 use Illuminate\Support\ServiceProvider;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
+use PHPUnit\Framework\Attributes\WithEnvironmentVariable;
 use Psr\Log\NullLogger;
+use RuntimeException;
+use Symfony\Component\ErrorHandler\BufferingLogger;
 
 final class EasyEncryptionServiceProviderConfigTest extends AbstractLaravelTestCase
 {
+    private ?AwsServer $awsServer = null;
+
     private ?CloudHsmSandbox $sandbox = null;
 
     protected function tearDown(): void
     {
+        $this->awsServer?->stop();
         $this->sandbox?->remove();
 
         parent::tearDown();
@@ -31,12 +38,47 @@ final class EasyEncryptionServiceProviderConfigTest extends AbstractLaravelTestC
 
     #[RequiresPhpExtension('pkcs11')]
     #[RunInSeparateProcess]
+    public function testAwsCloudHsmClusterConfigSucceeds(): void
+    {
+        $sandbox = $this->createCloudHsmSandbox();
+        $this->awsServer = new AwsServer($sandbox->getDirectory());
+        $this->awsServer->start();
+        $this->awsServer->respondWithAssumedRole();
+        $this->awsServer->respond('cloudhsm', 200, '{"Clusters": [{"Hsms": [{"EniIp": "10.0.0.1"}]}]}');
+        Pkcs11ModuleStub::setKeys([
+            'app' => 'some-key-of-exactly-32-bytes-len',
+        ]);
+        $config = require __DIR__ . '/../../../laravel/config/easy-encryption.php';
+        $app = $this->getApplication([
+            'easy-encryption.aws_cloud_hsm_encryptor' => [
+                ...$config['aws_cloud_hsm_encryptor'],
+                'ca_cert_file' => $sandbox->getCaCertFile(),
+                'cluster_id' => 'cluster-abcdefghijk',
+                'enabled' => true,
+                'region' => 'us-east-1',
+                'role_arn' => 'arn:aws:iam::123456789012:role/some-role',
+                'use_aws_cloud_hsm_configure_tool' => false,
+                'user_pin' => 'some-user:some-pin',
+            ],
+        ]);
+        $app->instance('log', new NullLogger());
+
+        $app->make(AwsCloudHsmEncryptorInterface::class)->encrypt('some-text');
+
+        \parse_str($this->awsServer->getRequest('sts')['body'], $stsParameters);
+        self::assertSame('arn:aws:iam::123456789012:role/some-role', $stsParameters['RoleArn']);
+        self::assertStringContainsString(
+            '/us-east-1/cloudhsm/',
+            $this->awsServer->getRequest('cloudhsm')['authorization']
+        );
+        self::assertSame('cluster-abcdefghijk', $sandbox->getSdkConfig()['clusters'][0]['cluster']['cluster_id']);
+    }
+
+    #[RequiresPhpExtension('pkcs11')]
+    #[RunInSeparateProcess]
     public function testAwsCloudHsmConfigSucceeds(): void
     {
-        $sandbox = new CloudHsmSandbox();
-        $this->sandbox = $sandbox;
-        $sandbox->loadConfigurator();
-        $sandbox->loadEncryptorWithPkcs11Stubs();
+        $sandbox = $this->createCloudHsmSandbox();
         Pkcs11ModuleStub::setKeys([
             'some-key' => 'some-key-of-exactly-32-bytes-len',
         ]);
@@ -114,6 +156,37 @@ final class EasyEncryptionServiceProviderConfigTest extends AbstractLaravelTestC
         );
     }
 
+    #[RequiresPhpExtension('pkcs11')]
+    #[RunInSeparateProcess]
+    public function testAwsCloudHsmEncryptorUsesLogger(): void
+    {
+        $sandbox = $this->createCloudHsmSandbox();
+        Pkcs11ModuleStub::setKeys([
+            'app' => 'some-key-of-exactly-32-bytes-len',
+        ]);
+        $config = require __DIR__ . '/../../../laravel/config/easy-encryption.php';
+        $app = $this->getApplication([
+            'easy-encryption.aws_cloud_hsm_encryptor' => [
+                ...$config['aws_cloud_hsm_encryptor'],
+                'ca_cert_file' => $sandbox->getCaCertFile(),
+                'enabled' => true,
+                'ip_address' => '10.0.0.1',
+                'use_aws_cloud_hsm_configure_tool' => false,
+                'user_pin' => 'some-user:some-pin',
+            ],
+        ]);
+        $logger = new BufferingLogger();
+        $app->instance('log', $logger);
+        $encryptor = $app->make(AwsCloudHsmEncryptorInterface::class);
+        $encryptor->init();
+        Pkcs11ModuleStub::getLastSession()
+            ->failNextOperation(new RuntimeException('some-failure'));
+
+        $encryptor->encrypt('some-text');
+
+        self::assertSame(['AWS CloudHSM operation failed'], \array_column($logger->cleanLogs(), 1));
+    }
+
     public function testConfigIsPublished(): void
     {
         $app = $this->getApplication();
@@ -182,6 +255,18 @@ final class EasyEncryptionServiceProviderConfigTest extends AbstractLaravelTestC
         );
     }
 
+    #[WithEnvironmentVariable('APP_KEY', 'some-key-that-needs-a-salt')]
+    #[WithEnvironmentVariable('APP_SALT', 'some-16-byte-slt')]
+    public function testDefaultConfigSucceedsWithSalt(): void
+    {
+        $encryptor = $this->getApplication()
+            ->make(EncryptorInterface::class);
+
+        $decrypted = $encryptor->decrypt($encryptor->encrypt('some-text'));
+
+        self::assertSame('some-text', $decrypted->getRawDecryptedString());
+    }
+
     public function testEncryptThrowsWithoutDefaultKeyResolvers(): void
     {
         $app = $this->getApplication([
@@ -193,5 +278,14 @@ final class EasyEncryptionServiceProviderConfigTest extends AbstractLaravelTestC
         $this->expectExceptionMessage('Key must be created from its name');
 
         $encryptor->encrypt('some-text');
+    }
+
+    private function createCloudHsmSandbox(): CloudHsmSandbox
+    {
+        $this->sandbox = new CloudHsmSandbox();
+        $this->sandbox->loadConfigurator();
+        $this->sandbox->loadEncryptorWithPkcs11Stubs();
+
+        return $this->sandbox;
     }
 }

@@ -48,6 +48,40 @@ final class EncryptableTraitEncryptableTest extends AbstractUnitTestCase
         $entity->decrypt(static fn(): string => 'not-json');
     }
 
+    public function testEncryptPassesEntityClassAndPropertyNameToHashCalculator(): void
+    {
+        $calls = [];
+        $encryptor = static fn(string $value): EncryptedString => new EncryptedString('some-key', $value);
+        $hashCalculator = static function (string ...$arguments) use (&$calls): string {
+            $calls[] = $arguments;
+
+            return 'some-hash';
+        };
+        $childEntity = new EncryptableChildEntityStub(email: 'jane@example.com', secretCode: 'Code-123');
+        $proxyEntity = new EncryptableProxyEntityStub(email: 'john@example.com');
+
+        $childEntity->encrypt($encryptor, $hashCalculator);
+        $proxyEntity->encrypt($encryptor, $hashCalculator);
+
+        self::assertSame(
+            [
+                [EncryptableChildEntityStub::class, 'email', 'jane@example.com'],
+                [EncryptableChildEntityStub::class, 'secretCode', 'Code-123'],
+                [EncryptableProxyEntityStub::class, 'email', 'john@example.com'],
+            ],
+            $calls
+        );
+    }
+
+    public function testEncryptSetsEncryptionKeyName(): void
+    {
+        $entity = new EncryptableProxyEntityStub(email: 'john@example.com');
+
+        $entity->encrypt(...$this->closures($this->createFieldHasher()));
+
+        self::assertSame('test-key', $entity->getEncryptionKeyName());
+    }
+
     public function testEncryptSucceedsWithComposedFieldOverride(): void
     {
         $calculator = new HmacSha512HashCalculator('secret');

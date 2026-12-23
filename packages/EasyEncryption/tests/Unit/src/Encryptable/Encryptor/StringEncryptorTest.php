@@ -3,8 +3,12 @@ declare(strict_types=1);
 
 namespace EonX\EasyEncryption\Tests\Unit\Encryptable\Encryptor;
 
+use EonX\EasyEncryption\Common\Encryptor\Encryptor;
 use EonX\EasyEncryption\Common\Encryptor\EncryptorInterface;
+use EonX\EasyEncryption\Common\Factory\DefaultEncryptionKeyFactory;
+use EonX\EasyEncryption\Common\Provider\DefaultEncryptionKeyProvider;
 use EonX\EasyEncryption\Encryptable\Encryptor\StringEncryptor;
+use EonX\EasyEncryption\Tests\Stub\Resolver\EncryptionKeyResolverStub;
 use EonX\EasyEncryption\Tests\Unit\AbstractSymfonyTestCase;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -72,6 +76,26 @@ final class StringEncryptorTest extends AbstractSymfonyTestCase
             'text' => 'text-to-encrypt',
             'maxChunkSize' => 15,
         ];
+    }
+
+    public function testItSucceedsWithKeyThatIsNotDefault(): void
+    {
+        $keyFactory = new DefaultEncryptionKeyFactory();
+        $keyResolver = new EncryptionKeyResolverStub([
+            'some-default-key' => 'key-must-be-exactly-32-byte-long',
+            'some-key' => 'another-key-of-exactly-32-bytes-',
+        ]);
+        $encryptor = new Encryptor(
+            $keyFactory,
+            new DefaultEncryptionKeyProvider($keyFactory, [$keyResolver]),
+            'some-default-key'
+        );
+        $sut = new StringEncryptor($encryptor, 'some-key', 100);
+
+        $encryptedText = $sut->encrypt('some-text');
+
+        self::assertSame('some-key', $encryptedText->encryptionKeyName);
+        self::assertSame('some-key', $encryptor->decrypt($encryptedText->value)->getKeyName());
     }
 
     #[DataProvider('provideLongText')]

@@ -9,5 +9,6 @@ return App::config([
             'enabled' => true,
         ],
         'test' => true,
+        'validation' => true,
     ],
 ]);

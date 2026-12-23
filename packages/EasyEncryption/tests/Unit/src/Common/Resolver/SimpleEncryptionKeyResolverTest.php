@@ -20,6 +20,15 @@ final class SimpleEncryptionKeyResolverTest extends AbstractSymfonyTestCase
         self::assertSame($encryptionKey, $result);
     }
 
+    public function testItSucceedsWithKeyAsSalt(): void
+    {
+        $sut = new SimpleEncryptionKeyResolver('some-key', 'must-be-16-bytes');
+
+        $result = $sut->resolveKey('some-key');
+
+        self::assertSame(['key' => 'must-be-16-bytes', 'salt' => 'must-be-16-bytes'], $result);
+    }
+
     public function testItSucceedsWithSalt(): void
     {
         $keyName = 'some-key';

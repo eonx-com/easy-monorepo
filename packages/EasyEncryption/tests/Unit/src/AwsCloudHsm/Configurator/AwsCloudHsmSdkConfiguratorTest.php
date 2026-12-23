@@ -153,6 +153,7 @@ final class AwsCloudHsmSdkConfiguratorTest extends AbstractUnitTestCase
                 $this->sandbox->getCaCertFile(),
                 ipAddress: '10.0.0.1',
                 sdkOptions: [
+                    '--some-flag' => false,
                     '--log-level' => 'warn',
                 ]
             )

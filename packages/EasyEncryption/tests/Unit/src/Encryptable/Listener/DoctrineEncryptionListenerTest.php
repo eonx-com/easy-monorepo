@@ -6,6 +6,7 @@ namespace EonX\EasyEncryption\Tests\Unit\Encryptable\Listener;
 use EonX\EasyEncryption\Encryptable\Encryptor\StringEncryptorInterface;
 use EonX\EasyEncryption\Tests\Fixture\App\Entity\Customer;
 use EonX\EasyEncryption\Tests\Fixture\App\Entity\Tag;
+use EonX\EasyEncryption\Tests\Fixture\App\Listener\CustomerEmailListener;
 use EonX\EasyEncryption\Tests\Unit\AbstractSymfonyTestCase;
 
 final class DoctrineEncryptionListenerTest extends AbstractSymfonyTestCase
@@ -39,6 +40,20 @@ final class DoctrineEncryptionListenerTest extends AbstractSymfonyTestCase
         self::assertSame(self::FIRST_EMAIL_HASH, $row['email']);
         self::assertSame('app', $row['encryptionKeyName']);
         self::assertSame('{"email":"First@Example.com"}', $this->decrypt($row['encryptedData']));
+    }
+
+    public function testInsertSucceedsAfterNotEncryptableEntity(): void
+    {
+        $this->createTagAndCustomer();
+
+        self::assertSame(self::FIRST_EMAIL_HASH, $this->fetchCustomer()['email']);
+    }
+
+    public function testInsertSucceedsWithListenerThatReadsEntityInPostFlush(): void
+    {
+        $this->createCustomer();
+
+        self::assertSame(['First@Example.com'], self::getService(CustomerEmailListener::class)->getEmails());
     }
 
     public function testInsertSucceedsWithNotEncryptableEntity(): void
@@ -106,6 +121,17 @@ final class DoctrineEncryptionListenerTest extends AbstractSymfonyTestCase
         self::assertSame('{"email":"Second@Example.com"}', $this->decrypt($row['encryptedData']));
     }
 
+    public function testUpdateSucceedsAfterNotEncryptableEntity(): void
+    {
+        [$tag, $customer] = $this->createTagAndCustomer();
+
+        $tag->setName('another-name');
+        $customer->setEmail('Second@Example.com');
+        self::getEntityManager()->flush();
+
+        self::assertSame(self::SECOND_EMAIL_HASH, $this->fetchCustomer()['email']);
+    }
+
     public function testUpdateSucceedsSeveralTimes(): void
     {
         $customer = new Customer()
@@ -157,6 +183,25 @@ final class DoctrineEncryptionListenerTest extends AbstractSymfonyTestCase
         $entityManager->persist($customer);
         $entityManager->flush();
         $entityManager->clear();
+    }
+
+    /**
+     * @return array{0: \EonX\EasyEncryption\Tests\Fixture\App\Entity\Tag, 1: \EonX\EasyEncryption\Tests\Fixture\App\Entity\Customer}
+     */
+    private function createTagAndCustomer(): array
+    {
+        $tag = new Tag()
+            ->setId('some-id')
+            ->setName('some-name');
+        $customer = new Customer()
+            ->setId('some-id')
+            ->setEmail('First@Example.com');
+        $entityManager = self::getEntityManager();
+        $entityManager->persist($tag);
+        $entityManager->persist($customer);
+        $entityManager->flush();
+
+        return [$tag, $customer];
     }
 
     private function decrypt(string $encryptedData): string

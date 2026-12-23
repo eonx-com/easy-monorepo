@@ -18,7 +18,7 @@ final class Pkcs11ModuleStub
 {
     public const string LIBRARY_PATH = '/opt/cloudhsm/lib/libcloudhsm_pkcs11.so';
 
-    private const int SLOT = 7;
+    private const int TOKEN_SLOT = 7;
 
     private static bool $isAvailable = true;
 
@@ -35,7 +35,7 @@ final class Pkcs11ModuleStub
     /**
      * @var int[]
      */
-    private static array $slots = [self::SLOT];
+    private static array $slots = [self::TOKEN_SLOT, 8];
 
     private static string $userPin = 'some-user:some-pin';
 
@@ -98,7 +98,7 @@ final class Pkcs11ModuleStub
 
     public function openSession(int $slot, int $flags): Pkcs11SessionStub
     {
-        if (\in_array($slot, self::$slots, true) === false || $flags !== CKF_RW_SESSION) {
+        if ($slot !== self::TOKEN_SLOT || $flags !== CKF_RW_SESSION) {
             throw new Exception('CKR_ARGUMENTS_BAD');
         }
 

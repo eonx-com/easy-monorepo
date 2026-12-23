@@ -32,4 +32,9 @@ abstract class AbstractEncryptableParentEntityStub implements EncryptableInterfa
     {
         return $this->encryptedData;
     }
+
+    public function getEncryptionKeyName(): string
+    {
+        return $this->encryptionKeyName;
+    }
 }

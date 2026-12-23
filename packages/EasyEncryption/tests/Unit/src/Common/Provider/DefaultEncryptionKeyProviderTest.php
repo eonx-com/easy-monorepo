@@ -7,6 +7,7 @@ use EonX\EasyEncryption\Common\Exception\CircularReferenceDetectedException;
 use EonX\EasyEncryption\Common\Exception\CouldNotProvideEncryptionKeyException;
 use EonX\EasyEncryption\Common\Factory\DefaultEncryptionKeyFactory;
 use EonX\EasyEncryption\Common\Provider\DefaultEncryptionKeyProvider;
+use EonX\EasyEncryption\Tests\Stub\Resolver\CircularEncryptionKeyResolverStub;
 use EonX\EasyEncryption\Tests\Stub\Resolver\EncryptionKeyResolverStub;
 use EonX\EasyEncryption\Tests\Unit\AbstractUnitTestCase;
 use EonX\EasyTest\Common\Trait\PrivatePropertyAccessTrait;
@@ -31,6 +32,19 @@ final class DefaultEncryptionKeyProviderTest extends AbstractUnitTestCase
         self::assertSame($value, $result->getRawKeyMaterial());
     }
 
+    public function testGetKeySucceedsAfterResolverThatDoesNotSupportKey(): void
+    {
+        $sut = new DefaultEncryptionKeyProvider(new DefaultEncryptionKeyFactory(), [
+            new EncryptionKeyResolverStub(['another-key' => 'another-key-of-exactly-32-bytes-']),
+            new EncryptionKeyResolverStub(['some-key' => 'key-must-be-exactly-32-byte-long']),
+        ]);
+
+        $result = $sut->getKey('some-key');
+
+        self::assertInstanceOf(EncryptionKey::class, $result);
+        self::assertSame('key-must-be-exactly-32-byte-long', $result->getRawKeyMaterial());
+    }
+
     public function testGetKeySucceedsForAlreadyResolvedValue(): void
     {
         $keyFactory = new DefaultEncryptionKeyFactory();
@@ -43,6 +57,19 @@ final class DefaultEncryptionKeyProviderTest extends AbstractUnitTestCase
 
         self::assertInstanceOf(EncryptionKey::class, $result);
         self::assertSame($value, $result->getRawKeyMaterial());
+    }
+
+    public function testGetKeySucceedsWithLowestPriorityResolverLast(): void
+    {
+        $sut = new DefaultEncryptionKeyProvider(new DefaultEncryptionKeyFactory(), [
+            new EncryptionKeyResolverStub(['some-key' => 'another-key-of-exactly-32-bytes-'], 10),
+            new EncryptionKeyResolverStub(['some-key' => 'key-must-be-exactly-32-byte-long'], -10),
+        ]);
+
+        $result = $sut->getKey('some-key');
+
+        self::assertInstanceOf(EncryptionKey::class, $result);
+        self::assertSame('key-must-be-exactly-32-byte-long', $result->getRawKeyMaterial());
     }
 
     public function testGetKeyThrowsExceptionIfKeyResolverIsNotFound(): void
@@ -58,16 +85,21 @@ final class DefaultEncryptionKeyProviderTest extends AbstractUnitTestCase
 
     public function testGetKeyThrowsExceptionInCaseOfCircularReference(): void
     {
-        $keyFactory = new DefaultEncryptionKeyFactory();
-        $value = 'key-must-be-exactly-32-byte-long';
-        $encryptionKey = new EncryptionKey(new HiddenString($value));
-        $sut = new DefaultEncryptionKeyProvider($keyFactory, []);
-        self::setPrivatePropertyValue($sut, 'resolving', ['some-key' => $encryptionKey]);
+        $keyResolver = new CircularEncryptionKeyResolverStub();
+        $sut = new DefaultEncryptionKeyProvider(new DefaultEncryptionKeyFactory(), [$keyResolver]);
+        $keyResolver->setKeyProvider($sut);
+        $exception = null;
 
-        $this->expectException(CircularReferenceDetectedException::class);
-        $this->expectExceptionMessage('Circular reference detected for key "some-key"');
+        try {
+            $sut->getKey('some-key');
+        } catch (CouldNotProvideEncryptionKeyException $exception) {
+        }
 
-        $sut->getKey('some-key');
+        self::assertSame(
+            'Could not provide encryption key: Circular reference detected for key "some-key"',
+            $exception?->getMessage()
+        );
+        self::assertInstanceOf(CircularReferenceDetectedException::class, $exception->getPrevious());
     }
 
     public function testHasKeyReturnsFalse(): void
@@ -85,6 +117,18 @@ final class DefaultEncryptionKeyProviderTest extends AbstractUnitTestCase
         $keyFactory = new DefaultEncryptionKeyFactory();
         $resolver = new EncryptionKeyResolverStub(['some-key' => 'some-value']);
         $sut = new DefaultEncryptionKeyProvider($keyFactory, [$resolver]);
+
+        $result = $sut->hasKey('some-key');
+
+        self::assertTrue($result);
+    }
+
+    public function testHasKeyReturnsTrueAfterResolverThatDoesNotSupportKey(): void
+    {
+        $sut = new DefaultEncryptionKeyProvider(new DefaultEncryptionKeyFactory(), [
+            new EncryptionKeyResolverStub(['another-key' => 'another-value']),
+            new EncryptionKeyResolverStub(['some-key' => 'some-value']),
+        ]);
 
         $result = $sut->hasKey('some-key');
 

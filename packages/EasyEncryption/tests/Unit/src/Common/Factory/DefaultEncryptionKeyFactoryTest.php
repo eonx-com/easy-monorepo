@@ -26,6 +26,10 @@ final class DefaultEncryptionKeyFactoryTest extends AbstractUnitTestCase
         ]);
 
         self::assertInstanceOf(EncryptionKey::class, $result);
+        self::assertSame(
+            '7dd68bd52e54dffbe0f6d1235e7041f111213bebf2f598bc36784200ae978ad3',
+            \bin2hex($result->getRawKeyMaterial())
+        );
     }
 
     public function testItSucceedsFromArrayWithSecretAndPublicKey(): void

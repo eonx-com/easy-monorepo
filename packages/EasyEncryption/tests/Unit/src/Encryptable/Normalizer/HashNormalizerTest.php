@@ -17,6 +17,8 @@ final class HashNormalizerTest extends AbstractUnitTestCase
     {
         yield 'lowercase' => [HashNormalization::Lowercase, 'John.Doe@Example.com', 'john.doe@example.com'];
 
+        yield 'lowercase of multibyte characters' => [HashNormalization::Lowercase, 'JOSÉ ÅBERG', 'josé åberg'];
+
         yield 'trim' => [HashNormalization::Trim, "  padded value \t", 'padded value'];
     }
 

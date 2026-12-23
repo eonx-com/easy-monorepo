@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace EonX\EasyEncryption\Tests\Unit\Bundle;
 
+use EonX\EasyEncryption\AwsCloudHsm\Encryptor\AwsCloudHsmEncryptorInterface;
 use EonX\EasyEncryption\Bundle\EasyEncryptionBundle;
 use EonX\EasyEncryption\Common\Encryptor\EncryptorInterface;
 use EonX\EasyEncryption\Common\Exception\InvalidEncryptionKeyException;
@@ -58,6 +59,10 @@ final class EasyEncryptionBundleTest extends AbstractSymfonyTestCase
 
         \parse_str($this->awsServer->getRequest('sts')['body'], $stsParameters);
         self::assertSame('arn:aws:iam::123456789012:role/some-role', $stsParameters['RoleArn']);
+        self::assertStringContainsString(
+            '/us-east-1/cloudhsm/',
+            $this->awsServer->getRequest('cloudhsm')['authorization']
+        );
         self::assertSame(
             [
                 'cluster' => [
@@ -171,6 +176,24 @@ final class EasyEncryptionBundleTest extends AbstractSymfonyTestCase
         self::assertSame(
             ['-a', '10.0.0.1', '--hsm-ca-cert', $sandbox->getCaCertFile(), '--region', 'ap-southeast-2'],
             \file($argumentsFile, \FILE_IGNORE_NEW_LINES)
+        );
+    }
+
+    public function testAwsCloudHsmEncryptorUsesLogChannel(): void
+    {
+        $container = $this->loadExtension([
+            'aws_cloud_hsm_encryptor' => [
+                'enabled' => true,
+            ],
+        ]);
+
+        self::assertSame(
+            [
+                [
+                    'channel' => 'easy_encryption',
+                ],
+            ],
+            $container->getDefinition(AwsCloudHsmEncryptorInterface::class)->getTag('monolog.logger')
         );
     }
 
