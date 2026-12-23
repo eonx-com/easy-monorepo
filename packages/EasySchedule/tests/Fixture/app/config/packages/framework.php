@@ -7,5 +7,6 @@ return App::config([
     'framework' => [
         'profiler' => true,
         'test' => true,
+        'validation' => true,
     ],
 ]);

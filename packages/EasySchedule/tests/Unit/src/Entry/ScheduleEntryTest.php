@@ -51,6 +51,14 @@ final class ScheduleEntryTest extends AbstractUnitTestCase
 
         yield 'False because at least one reject true' => [[true], [true], false];
 
+        yield 'False because first of two filters false' => [[false, true], [], false];
+
+        yield 'False because second filter false' => [[true, false], [], false];
+
+        yield 'False because first of two rejects true' => [[], [true, false], false];
+
+        yield 'False because second reject true' => [[], [false, true], false];
+
         yield 'true because no filter false and no reject true' => [
             [true],
             [

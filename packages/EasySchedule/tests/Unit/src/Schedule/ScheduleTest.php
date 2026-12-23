@@ -30,9 +30,10 @@ final class ScheduleTest extends AbstractUnitTestCase
         $schedule = new Schedule();
         $entry = $schedule->command('command:foo', [
             '--foo' => 'bar',
+            '--baz' => 'qux',
         ]);
 
-        self::assertSame("'command:foo' --foo=bar", $entry->getDescription());
+        self::assertSame("'command:foo' --foo=bar --baz=qux", $entry->getDescription());
     }
 
     public function testCommandResolvesClassNameFromAsCommandAttribute(): void

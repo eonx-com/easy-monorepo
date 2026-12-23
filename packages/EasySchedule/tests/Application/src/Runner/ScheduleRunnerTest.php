@@ -56,6 +56,29 @@ final class ScheduleRunnerTest extends AbstractApplicationTestCase
         ], $executedNames);
     }
 
+    public function testRunSucceedsAndExecutesEveryCallbackInOrder(): void
+    {
+        $executedCallbacks = [];
+        self::getSchedule()
+            ->command(SomeCommand::class)
+            ->before(static function () use (&$executedCallbacks): void {
+                $executedCallbacks[] = 'before-1';
+            })
+            ->before(static function () use (&$executedCallbacks): void {
+                $executedCallbacks[] = 'before-2';
+            })
+            ->then(static function () use (&$executedCallbacks): void {
+                $executedCallbacks[] = 'then-1';
+            })
+            ->then(static function () use (&$executedCallbacks): void {
+                $executedCallbacks[] = 'then-2';
+            });
+
+        self::runSchedule();
+
+        self::assertSame(['before-1', 'before-2', 'then-1', 'then-2'], $executedCallbacks);
+    }
+
     public function testRunSucceedsAndExecutesNextCommandWhenCommandFails(): void
     {
         self::getSchedule()->command(FailingCommand::class);
@@ -67,6 +90,25 @@ final class ScheduleRunnerTest extends AbstractApplicationTestCase
         self::runSchedule($application);
 
         self::assertSame(['Command failed.'], $application->getThrowableMessages());
+        self::assertSame(['next'], self::getService(SomeCommand::class)->getExecutedNames());
+    }
+
+    public function testRunSucceedsAndExecutesNextCommandWhenCommandIsSkipped(): void
+    {
+        self::getSchedule()
+            ->command(FailingCommand::class)
+            ->when(false);
+        $lockedEntry = self::getSchedule()
+            ->command(FailingCommand::class);
+        $lock = self::getService(LockerInterface::class)->createLock($lockedEntry->getLockResource());
+        $lock->acquire();
+        self::getSchedule()
+            ->command(SomeCommand::class, [
+                '--name' => 'next',
+            ]);
+
+        self::runSchedule();
+
         self::assertSame(['next'], self::getService(SomeCommand::class)->getExecutedNames());
     }
 
