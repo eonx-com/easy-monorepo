@@ -88,6 +88,13 @@ final readonly class CloudHsmSandbox
         ]);
     }
 
+    public function loadEncryptor(): void
+    {
+        PatchedSourceStreamWrapper::loadClass(AwsCloudHsmEncryptor::class, [
+            '/opt/cloudhsm' => $this->directory,
+        ]);
+    }
+
     public function loadEncryptorWithPkcs11Stubs(): void
     {
         PatchedSourceStreamWrapper::loadClass(AwsCloudHsmEncryptor::class, [

@@ -236,10 +236,14 @@ final class AwsCloudHsmEncryptorTest extends AbstractUnitTestCase
 
     public function testEncryptThrowsWhenPkcs11LibraryIsNotInstalled(): void
     {
+        $this->sandbox->loadEncryptor();
         $sut = $this->createEncryptor();
 
         $this->expectException(CouldNotEncryptException::class);
-        $this->expectExceptionMessage('Unable to initialise PKCS11 module');
+        $this->expectExceptionMessageMatches(\sprintf(
+            '#^Unable to initialise PKCS11 module: .*%s/lib/libcloudhsm_pkcs11\.so#',
+            \preg_quote($this->sandbox->getDirectory(), '#')
+        ));
 
         $sut->encrypt('some-text');
     }
