@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace EonX\EasyLogging\Tests\Unit\Processor;
 
+use DateTimeImmutable;
 use EonX\EasyLogging\Processor\SensitiveDataSanitizerProcessor;
 use EonX\EasyLogging\Tests\Unit\AbstractUnitTestCase;
 use EonX\EasyUtils\SensitiveData\Sanitizer\SensitiveDataSanitizer;
@@ -13,6 +14,21 @@ use Monolog\LogRecord;
 
 final class SensitiveDataSanitizerProcessorTest extends AbstractUnitTestCase
 {
+    public function testItMasksSensitiveDataOfFormattedRecord(): void
+    {
+        $sut = new SensitiveDataSanitizerProcessor(new SensitiveDataSanitizer(['password'], '*REDACTED*'));
+
+        $result = $sut(new LogRecord(
+            datetime: new DateTimeImmutable(),
+            channel: 'some-channel',
+            level: Level::Warning,
+            message: 'some-message',
+            formatted: '{"password":"some-secret","some-key":"some-value"}',
+        ));
+
+        self::assertSame('{"password":"*REDACTED*","some-key":"some-value"}', $result->formatted);
+    }
+
     public function testItMasksSensitiveDataOfRecord(): void
     {
         $handler = new TestHandler();

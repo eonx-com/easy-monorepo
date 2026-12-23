@@ -107,6 +107,27 @@ final class JsonFormatterTest extends AbstractUnitTestCase
         );
     }
 
+    public function testItLimitsDepthOfContext(): void
+    {
+        $context = ['some-too-deep-value'];
+
+        for ($level = 0; $level < 10; $level++) {
+            $context = [$context];
+        }
+
+        $result = new JsonFormatter()
+            ->format(new LogRecord(
+                datetime: self::createDateTime('2026-10-21', '+10:00'),
+                channel: 'some-channel',
+                level: Level::Warning,
+                message: 'some-message',
+                context: $context,
+            ));
+
+        self::assertStringContainsString('Over 9 levels deep, aborting normalization', $result);
+        self::assertStringNotContainsString('some-too-deep-value', $result);
+    }
+
     private static function createDateTime(string $date, string $timezone): JsonSerializableDateTimeImmutable
     {
         return new JsonSerializableDateTimeImmutable(true, new DateTimeZone($timezone))

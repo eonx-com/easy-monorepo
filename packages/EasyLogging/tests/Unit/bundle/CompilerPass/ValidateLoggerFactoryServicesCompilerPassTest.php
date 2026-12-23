@@ -26,6 +26,11 @@ final class ValidateLoggerFactoryServicesCompilerPassTest extends AbstractUnitTe
                 . LoggerConfiguratorInterface::class . '", which is used by the Laravel '
                 . 'integration only and is ignored in Symfony: configure the logger through symfony/monolog-bundle.',
         ];
+        yield 'After ignored services' => [
+            'fixture' => 'legacy_handler_config_provider_after_ignored_services.php',
+            'expectedMessage' => 'Service "some-handler-config-provider" implements "'
+                . HandlerConfigProviderInterface::class . '"',
+        ];
         yield 'Class from a parameter' => [
             'fixture' => 'legacy_handler_config_provider_parameter_class.php',
             'expectedMessage' => 'Service "some-handler-config-provider" implements "'

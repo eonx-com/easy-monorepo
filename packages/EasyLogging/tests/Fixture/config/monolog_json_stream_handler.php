@@ -9,7 +9,7 @@ use EonX\EasyLogging\Tests\Stub\Processor\SensitiveExtraProcessorStub;
 return static function (ContainerConfigurator $containerConfigurator): void {
     $containerConfigurator->services()
         ->set(SensitiveExtraProcessorStub::class)
-        ->tag('monolog.processor');
+        ->tag('monolog.processor', ['priority' => -10]);
 
     $containerConfigurator->extension('monolog', [
         'handlers' => [

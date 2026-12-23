@@ -48,6 +48,34 @@ final class EasyLoggingBundleConfigTest extends AbstractUnitTestCase
         self::assertCount(1, self::getReports($client));
     }
 
+    public function testItLogsToBugsnagHandlerOfApplicationDeclaredAfterOtherHandler(): void
+    {
+        $kernel = new KernelStub(
+            configs: [
+                self::FIXTURE_DIR . 'bugsnag_client.php',
+                self::FIXTURE_DIR . 'bugsnag_client_alias.php',
+                self::FIXTURE_DIR . 'bugsnag_handler.php',
+                self::FIXTURE_DIR . 'bugsnag_handler_declared_by_app_after_other_handler.php',
+            ],
+            environment: 'test_bugsnag_handler_after_other_handler'
+        );
+        $kernel->boot();
+        $container = $kernel->getContainer();
+        /** @var \Psr\Log\LoggerInterface $appLogger */
+        $appLogger = $container->get('logger');
+        /** @var \Psr\Log\LoggerInterface $otherLogger */
+        $otherLogger = $container->get('monolog.logger.other');
+
+        $appLogger->warning('some-app-message');
+        $otherLogger->warning('some-other-message');
+
+        /** @var \Bugsnag\Client $client */
+        $client = $container->get('app.bugsnag_client');
+        $reports = self::getReports($client);
+        self::assertCount(1, $reports);
+        self::assertSame('some-other-message', $reports[0]->getName());
+    }
+
     public function testItLogsToBugsnagWhenHandlerConfigIsNull(): void
     {
         $kernel = new KernelStub(

@@ -60,6 +60,8 @@ final class EasyLoggingServiceProviderTest extends AbstractLaravelTestCase
     public function testItMasksSensitiveDataAfterOtherProcessors(): void
     {
         $handler = new TestHandler();
+        $processorConfig = ProcessorConfig::create(new SensitiveExtraProcessorStub());
+        $processorConfig->priority(10);
         $app = $this->getApp();
         self::tagInstance(
             $app,
@@ -68,7 +70,7 @@ final class EasyLoggingServiceProviderTest extends AbstractLaravelTestCase
         );
         self::tagInstance(
             $app,
-            new ProcessorConfigProviderStub([ProcessorConfig::create(new SensitiveExtraProcessorStub())]),
+            new ProcessorConfigProviderStub([$processorConfig]),
             ConfigTag::ProcessorConfigProvider
         );
 
@@ -118,15 +120,21 @@ final class EasyLoggingServiceProviderTest extends AbstractLaravelTestCase
 
     public function testItUsesTaggedHandlersInsteadOfDefaultStreamHandler(): void
     {
-        $handler = new TestHandler();
+        $firstHandler = new TestHandler();
+        $secondHandler = new TestHandler();
         $app = $this->getApp();
         self::tagInstance(
             $app,
-            new ArrayHandlerConfigProvider([HandlerConfig::create($handler)]),
+            new ArrayHandlerConfigProvider([HandlerConfig::create($firstHandler)]),
+            ConfigTag::HandlerConfigProvider
+        );
+        self::tagInstance(
+            $app,
+            new ArrayHandlerConfigProvider([HandlerConfig::create($secondHandler)]),
             ConfigTag::HandlerConfigProvider
         );
 
-        self::assertSame([$handler], self::getDefaultChannelHandlers($app));
+        self::assertSame([$firstHandler, $secondHandler], self::getDefaultChannelHandlers($app));
     }
 
     public function testItUsesTaggedLoggerConfigurators(): void
@@ -297,8 +305,9 @@ final class EasyLoggingServiceProviderTest extends AbstractLaravelTestCase
 
     private static function tagInstance(Application $app, object $instance, ConfigTag $tag): void
     {
-        $app->instance($instance::class, $instance);
-        $app->tag($instance::class, [$tag->value]);
+        $id = \spl_object_hash($instance);
+        $app->instance($id, $instance);
+        $app->tag($id, [$tag->value]);
     }
 
     private function hasSensitiveDataSanitizerProcessor(array $processors): bool

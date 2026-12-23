@@ -65,6 +65,17 @@ final class LoggerFactoryTest extends AbstractUnitTestCase
         self::assertInstanceOf(NullHandler::class, $logger->getHandlers()[0]);
     }
 
+    public function testItCreatesLazyLoggerForEachLazyChannel(): void
+    {
+        $sut = new LoggerFactory(lazyLoggers: ['first', 'second']);
+
+        $firstLogger = $sut->create('first');
+        $firstLogger->info('some-message');
+
+        self::assertInstanceOf(LazyLogger::class, $firstLogger);
+        self::assertInstanceOf(LazyLogger::class, $sut->create('second'));
+    }
+
     public function testItCreatesLazyLoggerUntilFirstUse(): void
     {
         $handler = new TestHandler();
