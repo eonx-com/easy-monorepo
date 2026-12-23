@@ -7,6 +7,8 @@ use EonX\EasySecurity\Tests\Fixture\App\Configurator\ApiKeySecurityContextConfig
 use EonX\EasySecurity\Tests\Fixture\App\Controller\SubRequestController;
 use EonX\EasySecurity\Tests\Fixture\App\Controller\UserController;
 use EonX\EasySecurity\Tests\Fixture\App\Controller\VoterController;
+use EonX\EasySecurity\Tests\Fixture\App\Provider\AnotherPermissionsProvider;
+use EonX\EasySecurity\Tests\Fixture\App\Provider\AnotherRolesProvider;
 use EonX\EasySecurity\Tests\Fixture\App\Provider\SomeDecoderProvider;
 use EonX\EasySecurity\Tests\Fixture\App\Provider\SomePermissionsProvider;
 use EonX\EasySecurity\Tests\Fixture\App\Provider\SomeRolesProvider;
@@ -17,6 +19,10 @@ return static function (ContainerConfigurator $container): void {
     $services->defaults()
         ->autowire()
         ->autoconfigure();
+
+    $services->set(AnotherPermissionsProvider::class);
+
+    $services->set(AnotherRolesProvider::class);
 
     $services->set(ApiKeySecurityContextConfigurator::class);
 

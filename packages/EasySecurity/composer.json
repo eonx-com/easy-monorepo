@@ -34,7 +34,8 @@
         "symfony/polyfill-php83": "^1.30",
         "symfony/security-bundle": "^7.4 || ^8.0",
         "symfony/translation": "^7.4 || ^8.0",
-        "symfony/twig-bundle": "^7.4 || ^8.0"
+        "symfony/twig-bundle": "^7.4 || ^8.0",
+        "symfony/validator": "^7.4 || ^8.0"
     },
     "autoload": {
         "psr-4": {

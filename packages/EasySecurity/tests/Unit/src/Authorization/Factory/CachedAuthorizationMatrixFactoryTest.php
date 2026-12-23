@@ -22,4 +22,17 @@ final class CachedAuthorizationMatrixFactoryTest extends AbstractUnitTestCase
         self::assertEquals($matrix, $cachedMatrix);
         self::assertSame(1, $stub->getCalls());
     }
+
+    public function testFactoriesWithDifferentKeysDoNotShareCache(): void
+    {
+        $cache = new ArrayAdapter();
+        $stub = new AuthorizationMatrixFactoryStub();
+
+        new CachedAuthorizationMatrixFactory($cache, $stub, 'some-key')
+            ->create();
+        new CachedAuthorizationMatrixFactory($cache, $stub, 'another-key')
+            ->create();
+
+        self::assertSame(2, $stub->getCalls());
+    }
 }

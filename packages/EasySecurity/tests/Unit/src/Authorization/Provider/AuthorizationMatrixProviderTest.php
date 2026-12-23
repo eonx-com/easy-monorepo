@@ -59,6 +59,23 @@ final class AuthorizationMatrixProviderTest extends AbstractUnitTestCase
         ];
     }
 
+    public function testGetByIdentifiersReturnsAllMatches(): void
+    {
+        $matrix = new AuthorizationMatrixProvider(
+            ['some-role', 'another-role', 'third-role'],
+            ['some-permission', 'another-permission', 'third-permission']
+        );
+
+        self::assertSame(
+            ['another-role', 'third-role'],
+            \array_map(\strval(...), $matrix->getRolesByIdentifiers(['third-role', 'another-role']))
+        );
+        self::assertSame(
+            ['another-permission', 'third-permission'],
+            \array_map(\strval(...), $matrix->getPermissionsByIdentifiers(['third-permission', 'another-permission']))
+        );
+    }
+
     /**
      * @param string[]|\EonX\EasySecurity\Authorization\ValueObject\Role[]|null $roles
      * @param string[]|\EonX\EasySecurity\Authorization\ValueObject\Permission[]|null $permissions

@@ -6,8 +6,7 @@ namespace EonX\EasySecurity\Tests\Unit\EasyBugsnag\Configurator;
 use Bugsnag\Client;
 use Bugsnag\Configuration;
 use EonX\EasyApiToken\Common\ValueObject\ApiKey;
-use EonX\EasySecurity\Authorization\ValueObject\Permission;
-use EonX\EasySecurity\Authorization\ValueObject\Role;
+use EonX\EasySecurity\Authorization\Provider\AuthorizationMatrixProvider;
 use EonX\EasySecurity\Common\Context\SecurityContextInterface;
 use EonX\EasySecurity\Common\Factory\SecurityContextFactory;
 use EonX\EasySecurity\Common\Resolver\SecurityContextResolver;
@@ -23,6 +22,16 @@ use RuntimeException;
 
 final class SecurityContextClientConfiguratorTest extends AbstractUnitTestCase
 {
+    public function testGetPriority(): void
+    {
+        $configurator = new SecurityContextClientConfigurator(
+            new SecurityContextResolver(new AuthorizationMatrixFactoryStub(), new SecurityContextFactory()),
+            15
+        );
+
+        self::assertSame(15, $configurator->getPriority());
+    }
+
     public function testItHashesTokenAndNeverExposesRawCredential(): void
     {
         $rawToken = 'super-secret-api-key';
@@ -58,8 +67,11 @@ final class SecurityContextClientConfiguratorTest extends AbstractUnitTestCase
     public function testItSendsRolesPermissionsProviderAndUser(): void
     {
         $payload = self::notify(static function (SecurityContextInterface $context): SecurityContextInterface {
-            $context->setRoles([new Role('role')]);
-            $context->addPermissions([new Permission('some-permission')]);
+            $context->setAuthorizationMatrix(
+                new AuthorizationMatrixProvider(['some-role', 'another-role'], [])
+            );
+            $context->setRoles(['some-role', 'another-role']);
+            $context->addPermissions(['some-permission', 'another-permission']);
             $context->setProvider(new ProviderStub('some-provider-id'));
             $context->setUser(new UserStub('some-user'));
 
@@ -67,8 +79,8 @@ final class SecurityContextClientConfiguratorTest extends AbstractUnitTestCase
         });
 
         self::assertSame([
-            'roles' => ['role'],
-            'permissions' => ['some-permission'],
+            'roles' => ['some-role', 'another-role'],
+            'permissions' => ['some-permission', 'another-permission'],
             'provider' => [
                 'class' => ProviderStub::class,
                 'id' => 'some-provider-id',

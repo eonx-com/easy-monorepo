@@ -5,6 +5,8 @@ namespace EonX\EasySecurity\Tests\Unit\SymfonySecurity\Provider;
 
 use EonX\EasySecurity\SymfonySecurity\Exception\PermissionConstantNotFoundException;
 use EonX\EasySecurity\SymfonySecurity\Provider\PermissionExpressionFunctionProvider;
+use EonX\EasySecurity\Tests\Fixture\App\Enum\AnotherPermission;
+use EonX\EasySecurity\Tests\Fixture\App\Enum\SomePermission;
 use EonX\EasySecurity\Tests\Unit\AbstractUnitTestCase;
 use PHPUnit\Framework\Attributes\RequiresMethod;
 use Symfony\Component\ExpressionLanguage\CompiledExpressionLanguage;
@@ -79,6 +81,22 @@ final class PermissionExpressionFunctionProviderTest extends AbstractUnitTestCas
 
         $function = new PermissionExpressionFunctionProvider([PermissionEnum::class])->getFunctions()[0];
         $function->getEvaluator()([], 'PermissionInvalid');
+    }
+
+    public function testPermissionExpressionFunctionReturnsEachPermission(): void
+    {
+        $evaluator = new PermissionExpressionFunctionProvider([SomePermission::class, AnotherPermission::class])
+            ->getFunctions()[0]
+            ->getEvaluator();
+
+        $results = [
+            $evaluator([], 'DocumentRead'),
+            $evaluator([], 'ReportRead'),
+            $evaluator([], 'DocumentRead'),
+            $evaluator([], 'ReportRead'),
+        ];
+
+        self::assertSame(['document:read', 'report:read', 'document:read', 'report:read'], $results);
     }
 }
 

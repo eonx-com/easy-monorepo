@@ -28,5 +28,8 @@ return App::config([
             'provider_voter' => true,
             'role_voter' => true,
         ],
+        'www_authenticate_header' => [
+            'default_challenge' => 'Basic realm="some-realm"',
+        ],
     ],
 ]);

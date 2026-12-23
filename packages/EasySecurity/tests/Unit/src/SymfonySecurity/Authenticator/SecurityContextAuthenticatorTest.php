@@ -3,10 +3,13 @@ declare(strict_types=1);
 
 namespace EonX\EasySecurity\Tests\Unit\SymfonySecurity\Authenticator;
 
+use EonX\EasySecurity\Common\Factory\SecurityContextFactory;
+use EonX\EasySecurity\Common\Resolver\SecurityContextResolver;
 use EonX\EasySecurity\Common\Resolver\SecurityContextResolverInterface;
 use EonX\EasySecurity\SymfonySecurity\Authenticator\SecurityContextAuthenticator;
 use EonX\EasySecurity\SymfonySecurity\Factory\AuthenticationFailureResponseFactory;
 use EonX\EasySecurity\Tests\Stub\Exception\CustomAuthenticationException;
+use EonX\EasySecurity\Tests\Stub\Factory\AuthorizationMatrixFactoryStub;
 use EonX\EasySecurity\Tests\Unit\AbstractUnitTestCase;
 use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -59,5 +62,32 @@ final class SecurityContextAuthenticatorTest extends AbstractUnitTestCase
         );
 
         $authenticator->authenticate(new Request());
+    }
+
+    public function testAuthenticateWrapsExceptionOfSecurityContext(): void
+    {
+        $exception = new RuntimeException('some-message', 5);
+        $securityContextResolver = new SecurityContextResolver(
+            new AuthorizationMatrixFactoryStub(),
+            new SecurityContextFactory()
+        );
+        $securityContextResolver->setConfigurator(static function () use ($exception): never {
+            throw $exception;
+        });
+        $authenticator = new SecurityContextAuthenticator(
+            $securityContextResolver,
+            new AuthenticationFailureResponseFactory()
+        );
+        $wrapper = null;
+
+        try {
+            $authenticator->authenticate(new Request());
+        } catch (AuthenticationException $authenticationException) {
+            $wrapper = $authenticationException;
+        }
+
+        self::assertSame('some-message', $wrapper?->getMessage());
+        self::assertSame(5, $wrapper->getCode());
+        self::assertSame($exception, $wrapper->getPrevious());
     }
 }

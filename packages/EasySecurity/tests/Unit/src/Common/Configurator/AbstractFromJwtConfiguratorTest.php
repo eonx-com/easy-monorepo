@@ -7,8 +7,12 @@ use EonX\EasyApiToken\Common\ValueObject\ApiKey;
 use EonX\EasyApiToken\Common\ValueObject\ApiTokenInterface;
 use EonX\EasyApiToken\Common\ValueObject\Jwt;
 use EonX\EasySecurity\Common\Context\SecurityContext;
+use EonX\EasySecurity\Common\Resolver\JwtClaimResolver;
+use EonX\EasySecurity\Tests\Stub\Configurator\PermissionsFromJwtConfiguratorStub;
 use EonX\EasySecurity\Tests\Stub\Configurator\UserFromJwtConfiguratorStub;
 use EonX\EasySecurity\Tests\Unit\AbstractUnitTestCase;
+use Monolog\Handler\TestHandler;
+use Monolog\Logger;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -45,5 +49,29 @@ final class AbstractFromJwtConfiguratorTest extends AbstractUnitTestCase
             ->configure($context, new Request());
 
         self::assertSame($expectedUserIdentifier, $context->getUser()?->getUserIdentifier());
+    }
+
+    public function testConfigureWithDefaultOfMainClaim(): void
+    {
+        $context = new SecurityContext();
+        $context->setToken(new Jwt([], 'some-jwt'));
+
+        new PermissionsFromJwtConfiguratorStub('some-main-claim')
+            ->configure($context, new Request());
+
+        self::assertSame(['some-default-permission'], \array_keys($context->getPermissions()));
+    }
+
+    public function testConfigureWithGivenClaimFetcher(): void
+    {
+        $context = new SecurityContext();
+        $context->setToken(new Jwt([], 'some-jwt'));
+        $logHandler = new TestHandler();
+        $configurator = new UserFromJwtConfiguratorStub('some-main-claim');
+        $configurator->setJwtClaimFetcher(new JwtClaimResolver(new Logger('test', [$logHandler])));
+
+        $configurator->configure($context, new Request());
+
+        self::assertTrue($logHandler->hasInfoThatContains('Exception while getting claim "sub"'));
     }
 }

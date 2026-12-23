@@ -9,6 +9,8 @@ use EonX\EasySecurity\Common\DataCollector\SecurityContextDataCollector;
 use EonX\EasySecurity\Tests\Application\AbstractApplicationTestCase;
 use EonX\EasySecurity\Tests\Fixture\App\Configurator\ApiKeySecurityContextConfigurator;
 use EonX\EasySecurity\Tests\Fixture\App\Entity\SymfonyUser;
+use EonX\EasySecurity\Tests\Fixture\App\Provider\AnotherPermissionsProvider;
+use EonX\EasySecurity\Tests\Fixture\App\Provider\AnotherRolesProvider;
 use EonX\EasySecurity\Tests\Fixture\App\Provider\SomePermissionsProvider;
 use EonX\EasySecurity\Tests\Fixture\App\Provider\SomeRolesProvider;
 use EonX\EasySecurity\Tests\Stub\Entity\ProviderStub;
@@ -23,19 +25,30 @@ final class SecurityContextDataCollectorTest extends AbstractApplicationTestCase
 
         self::assertSame([
             [
+                'class' => AnotherRolesProvider::class,
+                'filename' => new ReflectionClass(AnotherRolesProvider::class)->getFileName(),
+            ],
+            [
                 'class' => SomeRolesProvider::class,
                 'filename' => new ReflectionClass(SomeRolesProvider::class)->getFileName(),
             ],
         ], $collector->getRolesProviders());
         self::assertSame([
             [
+                'class' => AnotherPermissionsProvider::class,
+                'filename' => new ReflectionClass(AnotherPermissionsProvider::class)->getFileName(),
+            ],
+            [
                 'class' => SomePermissionsProvider::class,
                 'filename' => new ReflectionClass(SomePermissionsProvider::class)->getFileName(),
             ],
         ], $collector->getPermissionsProviders());
-        self::assertSame(['some:manager'], \array_keys($collector->getAuthorizationMatrix()->getRoles()));
         self::assertSame(
-            ['document:read', 'report:read'],
+            ['some:viewer', 'some:manager'],
+            \array_keys($collector->getAuthorizationMatrix()->getRoles())
+        );
+        self::assertSame(
+            ['document:read', 'report:write', 'report:read'],
             \array_keys($collector->getAuthorizationMatrix()->getPermissions())
         );
     }

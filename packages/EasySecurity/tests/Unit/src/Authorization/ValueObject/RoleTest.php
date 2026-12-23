@@ -10,6 +10,24 @@ use stdClass;
 
 final class RoleTest extends AbstractUnitTestCase
 {
+    public function testAddMetadataKeepsOtherMetadata(): void
+    {
+        $role = new Role('some-role', metadata: ['some-key' => 'some-value']);
+
+        $role->addMetadata('another-key', 'another-value');
+
+        self::assertSame(['some-key' => 'some-value', 'another-key' => 'another-value'], $role->getMetadata());
+    }
+
+    public function testRemoveMetadataKeepsOtherMetadata(): void
+    {
+        $role = new Role('some-role', metadata: ['some-key' => 'some-value', 'another-key' => 'another-value']);
+
+        $role->removeMetadata('some-key');
+
+        self::assertSame(['another-key' => 'another-value'], $role->getMetadata());
+    }
+
     public function testRole(): void
     {
         $role = new Role('app:role', [new Permission('perm'), 'perm-as-string', new stdClass()]);

@@ -54,7 +54,7 @@ final class SecurityContextAuthenticatorTest extends AbstractApplicationTestCase
         $client->request('GET', '/api/user');
 
         self::assertSame(200, $firstResponse->getStatusCode());
-        self::assertUnauthorized($client->getResponse(), 'Bearer');
+        self::assertUnauthorized($client->getResponse(), 'Basic realm="some-realm"');
     }
 
     public function testItLogsAuthenticationFailure(): void
@@ -65,15 +65,26 @@ final class SecurityContextAuthenticatorTest extends AbstractApplicationTestCase
             ApiKeySecurityContextConfigurator::API_KEY_WITHOUT_USER
         );
 
-        $records = \array_values(\array_filter(
-            self::getService(TestHandler::class)->getRecords(),
-            static fn(LogRecord $record): bool => $record->message === 'Authentication exception'
-        ));
+        $records = self::getAuthenticationFailureRecords();
         self::assertCount(1, $records);
         self::assertSame('security', $records[0]->channel);
         self::assertSame([
             'data' => [],
             'message' => 'An authentication exception occurred.',
+        ], $records[0]->context);
+    }
+
+    public function testItLogsAuthenticationFailureAsEntryPoint(): void
+    {
+        $client = self::createClient();
+
+        $client->request('GET', '/entry-point/user');
+
+        $records = self::getAuthenticationFailureRecords();
+        self::assertCount(1, $records);
+        self::assertSame([
+            'data' => [],
+            'message' => 'Not privileged to request the resource.',
         ], $records[0]->context);
     }
 
@@ -83,7 +94,7 @@ final class SecurityContextAuthenticatorTest extends AbstractApplicationTestCase
 
         $client->request('GET', '/entry-point/user');
 
-        self::assertUnauthorized($client->getResponse(), 'Bearer');
+        self::assertUnauthorized($client->getResponse(), 'Basic realm="some-realm"');
     }
 
     public function testItReturnsUnauthorizedWithoutUserInSecurityContext(): void
@@ -106,5 +117,16 @@ final class SecurityContextAuthenticatorTest extends AbstractApplicationTestCase
             'message' => 'Unauthorized',
             'subCode' => 0,
         ], self::decodeResponse($response));
+    }
+
+    /**
+     * @return \Monolog\LogRecord[]
+     */
+    private static function getAuthenticationFailureRecords(): array
+    {
+        return \array_values(\array_filter(
+            self::getService(TestHandler::class)->getRecords(),
+            static fn(LogRecord $record): bool => $record->message === 'Authentication exception'
+        ));
     }
 }

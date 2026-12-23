@@ -81,6 +81,23 @@ final class RolesFromJwtConfiguratorTest extends AbstractUnitTestCase
         self::assertEquals($roles ?? [], $context->getRoles());
     }
 
+    public function testConfigureKeepsEarlierRoles(): void
+    {
+        $context = new SecurityContext();
+        $context->setAuthorizationMatrix(new AuthorizationMatrixProvider(['some-role', 'another-role'], []));
+        $context->setRoles('some-role');
+        $context->setToken(new Jwt([
+            'some-claim' => [
+                'roles' => ['another-role'],
+            ],
+        ], 'some-jwt'));
+
+        new RolesFromJwtConfigurator('some-claim')
+            ->configure($context, new Request());
+
+        self::assertSame(['some-role', 'another-role'], \array_keys($context->getRoles()));
+    }
+
     public function testGetPriority(): void
     {
         $configurator = new RolesFromJwtConfigurator(self::$mainJwtClaim, 15);

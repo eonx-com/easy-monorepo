@@ -21,6 +21,7 @@ use EonX\EasySecurity\Tests\Fixture\App\Provider\SomeDecoderProvider;
 use EonX\EasyUtils\Laravel\EasyUtilsServiceProvider;
 use Illuminate\Http\Request;
 use Illuminate\Support\ServiceProvider;
+use Monolog\Handler\TestHandler;
 use Monolog\Logger;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use Psr\Log\LoggerInterface;
@@ -84,6 +85,17 @@ final class EasySecurityServiceProviderTest extends AbstractLaravelTestCase
 
         self::assertFalse($app->bound(ApiTokenConfigurator::class));
         self::assertCount(0, $app->tagged(ConfigTag::ContextConfigurator->value));
+    }
+
+    public function testDefaultConfiguratorsAreRegisteredWithConfiguredPriority(): void
+    {
+        $app = $this->getApplication(null, [
+            'easy-security' => [
+                'default_configurators_priority' => 50,
+            ],
+        ]);
+
+        self::assertSame(50, $app->make(ApiTokenConfigurator::class)->getPriority());
     }
 
     public function testEasyBugsnagConfiguratorIsNotRegisteredWhenDisabled(): void
@@ -152,5 +164,17 @@ final class EasySecurityServiceProviderTest extends AbstractLaravelTestCase
             ->setConfigurator(new DefaultSecurityContextConfigurator());
 
         self::assertInstanceOf(SecurityContext::class, $result->resolveContext());
+    }
+
+    public function testSecurityContextResolverLogsMissingConfigurator(): void
+    {
+        $app = $this->getApplication();
+        $logHandler = new TestHandler();
+        $app->instance(ConfigServiceId::Logger->value, new Logger('test', [$logHandler]));
+
+        $app->make(SecurityContextResolverInterface::class)
+            ->resolveContext();
+
+        self::assertTrue($logHandler->hasInfoThatContains('No security context configurator set on'));
     }
 }
