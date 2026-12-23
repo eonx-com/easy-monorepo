@@ -1,0 +1,240 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * @todo Remove when Doctrine DBAL 3 support is dropped
+ */
+
+namespace Doctrine\Bundle\DoctrineBundle {
+    use Doctrine\Common\EventManager;
+    use Doctrine\DBAL\Configuration;
+    use Doctrine\DBAL\Connection;
+    use Doctrine\DBAL\Driver\PDO\MySQL\Driver;
+
+    final class ConnectionFactory
+    {
+        public function __construct(array $typesConfig)
+        {
+        }
+
+        public function createConnection(
+            array $params,
+            ?Configuration $config = null,
+            ?EventManager $eventManager = null,
+            array $mappingTypes = []
+        ) {
+            return new Connection($params, new Driver(), $config, $eventManager);
+        }
+    }
+}
+
+namespace Doctrine\DBAL {
+    use Doctrine\Common\EventManager;
+    use Doctrine\DBAL\Driver\API\ExceptionConverter;
+    use Doctrine\DBAL\Driver\Connection as DriverConnection;
+    use Doctrine\DBAL\Platforms\AbstractPlatform;
+
+    final class ParameterType
+    {
+        public const NULL = 0;
+
+        public const INTEGER = 1;
+
+        public const STRING = 2;
+
+        public const LARGE_OBJECT = 3;
+
+        public const BOOLEAN = 5;
+
+        public const BINARY = 16;
+
+        public const ASCII = 17;
+    }
+
+    interface Driver
+    {
+        public function connect(array $params);
+
+        public function getDatabasePlatform();
+
+        public function getSchemaManager(Connection $conn, AbstractPlatform $platform);
+
+        public function getExceptionConverter(): ExceptionConverter;
+    }
+
+    class Connection
+    {
+        private ?AbstractPlatform $platform = null;
+
+        public function __construct(
+            private array $params,
+            private Driver $driver,
+            private ?Configuration $config = null,
+            private ?EventManager $eventManager = null
+        ) {
+        }
+
+        public function getConfiguration()
+        {
+            return $this->config;
+        }
+
+        public function getDatabasePlatform()
+        {
+            if ($this->platform === null) {
+                $this->platform = $this->driver->getDatabasePlatform();
+
+                if (method_exists($this->platform, 'setTypeProvider')) {
+                    $this->platform->setTypeProvider((new Configuration())->getTypeProvider());
+                }
+            }
+
+            return $this->platform;
+        }
+
+        public function getDriver()
+        {
+            return $this->driver;
+        }
+
+        public function getEventManager()
+        {
+            return $this->eventManager;
+        }
+
+        public function getParams()
+        {
+            return $this->params;
+        }
+    }
+}
+
+namespace Doctrine\DBAL\Driver {
+    use Doctrine\DBAL\ParameterType;
+
+    interface Connection
+    {
+        public function prepare(string $sql): Statement;
+
+        public function query(string $sql): Result;
+
+        public function quote($value, $type = ParameterType::STRING);
+
+        public function exec(string $sql): int;
+
+        public function lastInsertId($name = null);
+
+        public function beginTransaction();
+
+        public function commit();
+
+        public function rollBack();
+    }
+
+    interface Statement
+    {
+        public function bindValue($param, $value, $type = ParameterType::STRING);
+
+        public function bindParam($param, &$variable, $type = ParameterType::STRING, $length = null);
+
+        public function execute($params = null): Result;
+    }
+}
+
+namespace Doctrine\DBAL\Driver\PDO {
+    use Doctrine\DBAL\Driver\Connection as ConnectionInterface;
+    use Doctrine\DBAL\Driver\Result as ResultInterface;
+    use Doctrine\DBAL\Driver\Statement;
+    use Doctrine\DBAL\ParameterType;
+    use LogicException;
+    use PDO;
+
+    final class Connection implements ConnectionInterface
+    {
+        public function __construct(private PDO $connection)
+        {
+        }
+
+        public function beginTransaction()
+        {
+            return $this->connection->beginTransaction();
+        }
+
+        public function commit()
+        {
+            return $this->connection->commit();
+        }
+
+        public function exec(string $sql): int
+        {
+            return $this->connection->exec($sql);
+        }
+
+        public function lastInsertId($name = null)
+        {
+            return $this->connection->lastInsertId($name);
+        }
+
+        public function prepare(string $sql): Statement
+        {
+            throw new LogicException('Not used.');
+        }
+
+        public function query(string $sql): ResultInterface
+        {
+            return new Result($this->connection->query($sql));
+        }
+
+        public function quote($value, $type = ParameterType::STRING)
+        {
+            return $this->connection->quote($value, $type);
+        }
+
+        public function rollBack()
+        {
+            return $this->connection->rollBack();
+        }
+    }
+}
+
+namespace Doctrine\DBAL\Driver\PDO\MySQL {
+    use Doctrine\DBAL\Connection;
+    use Doctrine\DBAL\Driver as DriverInterface;
+    use Doctrine\DBAL\Driver\API\ExceptionConverter;
+    use Doctrine\DBAL\Driver\API\MySQL\ExceptionConverter as MySQLExceptionConverter;
+    use Doctrine\DBAL\Driver\PDO\Connection as PdoConnection;
+    use Doctrine\DBAL\Platforms\AbstractPlatform;
+    use Doctrine\DBAL\Platforms\MySQL80Platform;
+    use Doctrine\DBAL\Schema\MySQLSchemaManager;
+    use PDO;
+
+    final class Driver implements DriverInterface
+    {
+        public function connect(array $params)
+        {
+            return new PdoConnection(
+                new PDO($this->constructPdoDsn($params), $params['user'], $params['password'])
+            );
+        }
+
+        public function getDatabasePlatform()
+        {
+            return new MySQL80Platform();
+        }
+
+        public function getExceptionConverter(): ExceptionConverter
+        {
+            return new MySQLExceptionConverter();
+        }
+
+        public function getSchemaManager(Connection $conn, AbstractPlatform $platform)
+        {
+            return new MySQLSchemaManager($conn, $platform);
+        }
+
+        private function constructPdoDsn(array $params): string
+        {
+            return sprintf('mysql:host=%s;port=%d;dbname=%s', $params['host'], $params['port'], $params['dbname']);
+        }
+    }
+}

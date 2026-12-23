@@ -1,0 +1,11 @@
+#!/bin/sh
+while [ ! -f "$FSWATCH_TRIGGER_FILENAME" ]; do
+    kill -0 "$PPID" 2> /dev/null || exit
+    sleep 0.1
+done
+
+rm "$FSWATCH_TRIGGER_FILENAME"
+# The default latency of fswatch
+sleep 1
+echo "$4/ignored.txt"
+echo "$4/some.php"

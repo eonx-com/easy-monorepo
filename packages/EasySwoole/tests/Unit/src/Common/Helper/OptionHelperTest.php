@@ -14,6 +14,24 @@ final class OptionHelperTest extends AbstractUnitTestCase
      */
     public static function provideGetArrayData(): iterable
     {
+        yield 'Array from null' => [
+            [],
+            'some_option',
+            [],
+        ];
+
+        yield 'Array from scalar' => [
+            ['some_option' => 5],
+            'some_option',
+            [5],
+        ];
+
+        yield 'Array from string' => [
+            ['some_option' => 'first,second'],
+            'some_option',
+            ['first', 'second'],
+        ];
+
         yield 'Empty values preserved' => [
             [
                 'settings' => [
@@ -120,6 +138,20 @@ final class OptionHelperTest extends AbstractUnitTestCase
     }
 
     /**
+     * @see testGetStringNullable
+     */
+    public static function provideGetStringNullableData(): iterable
+    {
+        yield 'Null with empty string' => [['some_option' => ''], null];
+
+        yield 'Null with integer' => [['some_option' => 5], null];
+
+        yield 'Null with non-existent key' => [[], null];
+
+        yield 'String' => [['some_option' => 'some-value'], 'some-value'];
+    }
+
+    /**
      * @see testIsset
      */
     public static function provideIssetData(): iterable
@@ -151,6 +183,43 @@ final class OptionHelperTest extends AbstractUnitTestCase
         OptionHelper::setOptions($options);
 
         self::assertSame($expected, OptionHelper::getBoolean($key));
+    }
+
+    public function testGetIntegerUsesOptionThenEnvVarThenDefault(): void
+    {
+        OptionHelper::setOptions([]);
+        $defaultValue = OptionHelper::getInteger('port');
+        $_ENV['SWOOLE_PORT'] = '9001';
+        $envValue = OptionHelper::getInteger('port');
+        $_SERVER['SWOOLE_PORT'] = '9002';
+        $serverValue = OptionHelper::getInteger('port');
+        $_SERVER['SOME_PORT'] = '9003';
+        $customEnvVarValue = OptionHelper::getInteger('port', 'SOME_PORT');
+        OptionHelper::setOption('port', '9004');
+        $optionValue = OptionHelper::getInteger('port');
+        unset($_ENV['SWOOLE_PORT'], $_SERVER['SWOOLE_PORT'], $_SERVER['SOME_PORT']);
+
+        self::assertSame(
+            [8080, 9001, 9002, 9003, 9004],
+            [$defaultValue, $envValue, $serverValue, $customEnvVarValue, $optionValue]
+        );
+    }
+
+    public function testGetString(): void
+    {
+        OptionHelper::setOptions(['some_option' => 5]);
+
+        $result = OptionHelper::getString('some_option');
+
+        self::assertSame('5', $result);
+    }
+
+    #[DataProvider('provideGetStringNullableData')]
+    public function testGetStringNullable(array $options, ?string $expected): void
+    {
+        OptionHelper::setOptions($options);
+
+        self::assertSame($expected, OptionHelper::getStringNullable('some_option'));
     }
 
     #[DataProvider('provideIssetData')]

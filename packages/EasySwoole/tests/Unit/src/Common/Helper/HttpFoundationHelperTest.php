@@ -50,9 +50,42 @@ final class HttpFoundationHelperTest extends AbstractUnitTestCase
             ],
             self::sortByKey($result->headers->all())
         );
+        self::assertSame([], $result->attributes->all());
         self::assertSame('{}', $result->getContent());
         self::assertSame('bar', $result->query->get('foo'));
         self::assertSame('abc', $result->cookies->get('session'));
+    }
+
+    public function testFromSwooleRequestSkipsEmptyFiles(): void
+    {
+        $request = Request::create([]);
+        self::assertInstanceOf(Request::class, $request);
+        $filename = \tempnam(\sys_get_temp_dir(), 'easy-swoole');
+        $request->files = [
+            'empty_file' => [
+                'error' => \UPLOAD_ERR_NO_FILE,
+                'name' => '',
+                'size' => 0,
+                'tmp_name' => '',
+                'type' => '',
+            ],
+            'invalid_file' => 'some-value',
+            'some_file' => [
+                'error' => \UPLOAD_ERR_OK,
+                'name' => 'some-file.txt',
+                'size' => 0,
+                'tmp_name' => $filename,
+                'type' => 'text/plain',
+            ],
+        ];
+
+        $result = HttpFoundationHelper::fromSwooleRequest($request);
+
+        self::assertSame(['some_file'], $result->files->keys());
+        /** @var \Symfony\Component\HttpFoundation\File\UploadedFile $file */
+        $file = $result->files->get('some_file');
+        self::assertSame('some-file.txt', $file->getClientOriginalName());
+        \unlink((string) $filename);
     }
 
     /**
