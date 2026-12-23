@@ -14,6 +14,7 @@ use Doctrine\Persistence\ObjectManagerDecorator;
 use EonX\EasyDoctrine\SessionHandler\OrmSessionHandler;
 use EonX\EasyDoctrine\Tests\Unit\AbstractUnitTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use RuntimeException;
 use Symfony\Component\DependencyInjection\Container;
 
@@ -110,6 +111,7 @@ final class OrmSessionHandlerTest extends AbstractUnitTestCase
         self::assertTrue($sessionHandler->configureSchema(new Schema())->hasTable($result));
     }
 
+    #[RequiresPhpExtension('sqlite3')]
     public function testOpenThrowsExceptionWhenNativeConnectionIsNotPdo(): void
     {
         $connection = DriverManager::getConnection([
