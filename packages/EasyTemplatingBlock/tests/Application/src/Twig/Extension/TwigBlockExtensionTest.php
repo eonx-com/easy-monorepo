@@ -24,6 +24,16 @@ final class TwigBlockExtensionTest extends AbstractApplicationTestCase
             'expectedResult' => '<main><footer>EonX</footer></main>',
         ];
 
+        yield 'Object of another class and text block' => [
+            'template' => "<main>{{ render_templating_event('page_sidebar') }}</main>",
+            'expectedResult' => '<main><nav>Links</nav></main>',
+        ];
+
+        yield 'Text block with context' => [
+            'template' => "<main>{{ render_templating_event('page_title', {title: 'Home'}) }}</main>",
+            'expectedResult' => '<main>Home</main>',
+        ];
+
         yield 'Template block without context' => [
             'template' => "<main>{{ render_templating_event('page_header') }}</main>",
             'expectedResult' => "<main><span>Hello EonX!</span>\n</main>",

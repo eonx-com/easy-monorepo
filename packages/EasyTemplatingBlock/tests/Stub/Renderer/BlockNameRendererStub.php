@@ -5,21 +5,19 @@ namespace EonX\EasyTemplatingBlock\Tests\Stub\Renderer;
 
 use EonX\EasyTemplatingBlock\Common\Renderer\AbstractSimpleTemplatingBlockRenderer;
 use EonX\EasyTemplatingBlock\Common\ValueObject\AbstractTemplatingBlock;
+use EonX\EasyTemplatingBlock\Common\ValueObject\TemplateBlock;
 use EonX\EasyTemplatingBlock\Common\ValueObject\TextBlock;
 
-final class UppercaseTextBlockRendererStub extends AbstractSimpleTemplatingBlockRenderer
+final class BlockNameRendererStub extends AbstractSimpleTemplatingBlockRenderer
 {
     public function __construct(int $priority)
     {
         $this->doSetPriority($priority);
     }
 
-    /**
-     * @param \EonX\EasyTemplatingBlock\Common\ValueObject\TextBlock $block
-     */
     public function renderBlock(AbstractTemplatingBlock $block): string
     {
-        return \strtoupper($block->getContents());
+        return $block->getName();
     }
 
     /**
@@ -27,6 +25,6 @@ final class UppercaseTextBlockRendererStub extends AbstractSimpleTemplatingBlock
      */
     protected function getSupportedBlockClasses(): array
     {
-        return [TextBlock::class];
+        return [TemplateBlock::class, TextBlock::class];
     }
 }

@@ -19,6 +19,7 @@ final class PageBlockProvider implements TemplatingBlockProviderInterface
             'page_header' => [TemplateBlock::create('greeting', 'greeting.html.twig')],
             'page_divider' => [new DividerBlock('divider')],
             'page_footer' => [TextBlock::create('copyright', '<footer>EonX</footer>')],
+            'page_title' => [TextBlock::create('title', $context['title'] ?? 'No title')],
             'page_with_missing_template' => [TemplateBlock::create('missing', 'missing.html.twig')],
             default => [],
         };

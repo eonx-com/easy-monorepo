@@ -9,10 +9,11 @@ use EonX\EasyTemplatingBlock\Common\Renderer\TemplatingEventRenderer;
 use EonX\EasyTemplatingBlock\Common\Renderer\TextBlockRenderer;
 use EonX\EasyTemplatingBlock\Common\ValueObject\TemplateBlock;
 use EonX\EasyTemplatingBlock\Common\ValueObject\TextBlock;
-use EonX\EasyTemplatingBlock\Tests\Stub\Renderer\UppercaseTextBlockRendererStub;
+use EonX\EasyTemplatingBlock\Tests\Stub\Renderer\BlockNameRendererStub;
 use EonX\EasyTemplatingBlock\Tests\Unit\AbstractUnitTestCase;
 use EonX\EasyTemplatingBlock\Twig\Renderer\TwigBlockRenderer;
 use PHPUnit\Framework\Attributes\DataProvider;
+use stdClass;
 use Twig\Environment;
 use Twig\Loader\ArrayLoader;
 
@@ -86,6 +87,57 @@ final class TemplatingEventRendererTest extends AbstractUnitTestCase
             ],
         ];
 
+        yield 'Blocks of two events' => [
+            [
+                'my-event' => 'my event text',
+                'other-event' => 'other event text',
+            ],
+            null,
+            [
+                new ArrayTemplatingBlockProvider([
+                    'my-event' => [
+                        TextBlock::create('my-text-block', 'my event text'),
+                    ],
+                    'other-event' => [
+                        TextBlock::create('other-text-block', 'other event text'),
+                    ],
+                ]),
+            ],
+        ];
+
+        yield 'Provider of another class is skipped' => [
+            [
+                'my-event' => 'my event text',
+            ],
+            null,
+            [
+                new stdClass(),
+                new ArrayTemplatingBlockProvider([
+                    'my-event' => [
+                        TextBlock::create('my-text-block', 'my event text'),
+                    ],
+                ]),
+            ],
+        ];
+
+        yield 'Renderer of another class is skipped' => [
+            [
+                'my-event' => 'my event text',
+            ],
+            null,
+            [
+                new ArrayTemplatingBlockProvider([
+                    'my-event' => [
+                        TextBlock::create('my-text-block', 'my event text'),
+                    ],
+                ]),
+            ],
+            [
+                new stdClass(),
+                new TextBlockRenderer(),
+            ],
+        ];
+
         yield 'Multiple simple blocks' => [
             [
                 'my-event' => "text\ntext",
@@ -111,7 +163,7 @@ final class TemplatingEventRendererTest extends AbstractUnitTestCase
     {
         yield 'Custom renderer has lower priority' => [
             'priority' => -1,
-            'expectedResult' => 'TEXT',
+            'expectedResult' => 'my-text-block',
         ];
 
         yield 'Custom renderer has higher priority' => [
@@ -238,6 +290,32 @@ final class TemplatingEventRendererTest extends AbstractUnitTestCase
         $sut->renderEvent('my-event');
     }
 
+    public function testRenderEventUsesContextOfEachCall(): void
+    {
+        $twig = new Environment(new ArrayLoader([
+            'greeting' => 'Hello {{ name }}!',
+        ]));
+        $sut = new TemplatingEventRenderer(
+            [
+                new ArrayTemplatingBlockProvider([
+                    'my-event' => [TemplateBlock::create('greeting', 'greeting')],
+                ]),
+            ],
+            [new TwigBlockRenderer($twig)],
+            false
+        );
+
+        $firstResult = $sut->renderEvent('my-event', [
+            'name' => 'Nathan',
+        ]);
+        $secondResult = $sut->renderEvent('my-event', [
+            'name' => 'Pavel',
+        ]);
+
+        self::assertSame('Hello Nathan!', $firstResult);
+        self::assertSame('Hello Pavel!', $secondResult);
+    }
+
     #[DataProvider('provideRendererPriorities')]
     public function testRenderEventUsesRendererWithLowestPriority(int $priority, string $expectedResult): void
     {
@@ -247,7 +325,7 @@ final class TemplatingEventRendererTest extends AbstractUnitTestCase
                     'my-event' => [TextBlock::create('my-text-block', 'text')],
                 ]),
             ],
-            [new TextBlockRenderer(), new UppercaseTextBlockRendererStub($priority)],
+            [new TextBlockRenderer(), new BlockNameRendererStub($priority)],
             false
         );
 

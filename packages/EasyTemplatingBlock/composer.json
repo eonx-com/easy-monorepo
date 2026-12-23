@@ -15,7 +15,8 @@
         "eonx-com/easy-test": "^7.2",
         "phpunit/phpunit": "^12.5|^13.0",
         "symfony/framework-bundle": "^7.4 || ^8.0",
-        "symfony/twig-bundle": "^7.4 || ^8.0"
+        "symfony/twig-bundle": "^7.4 || ^8.0",
+        "symfony/validator": "^7.4 || ^8.0"
     },
     "autoload": {
         "psr-4": {
