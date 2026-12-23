@@ -84,6 +84,7 @@ final class RealTimeMessageTest extends AbstractUnitTestCase
     public function testInvalidTypeException(): void
     {
         $this->expectException(InvalidRealTimeMessageTypeException::class);
+        $this->expectExceptionMessage('Given type "Slack" invalid. Valid types: ["Flash", "RealTime"]');
 
         RealTimeMessage::create(null, null, MessageType::Slack);
     }

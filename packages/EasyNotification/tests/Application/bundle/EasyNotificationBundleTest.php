@@ -140,7 +140,7 @@ final class EasyNotificationBundleTest extends AbstractApplicationTestCase
             method: 'POST',
             url: 'https://some-api-url.com/providers/some-provider/subscribe-info',
             json: [
-                'topics' => ['some-topic'],
+                'topics' => ['some-topic', 'another-topic'],
             ],
             headers: [
                 'Accept' => 'application/json',
@@ -155,7 +155,7 @@ final class EasyNotificationBundleTest extends AbstractApplicationTestCase
         /** @var \EonX\EasyNotification\Provider\SubscribeInfoProviderInterface $sut */
         $sut = self::getService('test.subscribe_info_provider');
 
-        $result = $sut->provide('some-api-key', 'some-provider', ['some-topic']);
+        $result = $sut->provide('some-api-key', 'some-provider', ['some-topic', 'another-topic']);
 
         self::assertSame('some-jwt', $result->getJwt());
         self::assertSame(['some-formatted-topic'], $result->getTopics());

@@ -11,5 +11,6 @@ return App::config([
             'mock_response_factory' => TestResponseFactory::class,
         ],
         'test' => true,
+        'validation' => true,
     ],
 ]);

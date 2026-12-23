@@ -19,10 +19,11 @@ final class SubscribeInfoProviderTest extends AbstractUnitTestCase
             'url' => 'https://subscribe.com',
         ]));
         $httpClient = new MockHttpClient([$response]);
-        $subscribeInfoProvider = new SubscribeInfoProvider('https://my-url.com', $httpClient);
+        $subscribeInfoProvider = new SubscribeInfoProvider('https://my-url.com/', $httpClient);
 
         $subscribeInfo = $subscribeInfoProvider->provide('my-api-key', 'my-provider', ['/nathan']);
 
+        self::assertSame('https://my-url.com/providers/my-provider/subscribe-info', $response->getRequestUrl());
         self::assertEquals('my-jwt', $subscribeInfo->getJwt());
         self::assertEquals(['/nathan'], $subscribeInfo->getTopics());
         self::assertEquals('https://subscribe.com', $subscribeInfo->getUrl());
