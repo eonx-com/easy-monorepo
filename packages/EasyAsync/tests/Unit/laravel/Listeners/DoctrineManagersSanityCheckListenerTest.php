@@ -7,6 +7,8 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use EonX\EasyAsync\Doctrine\Exception\DoctrineManagerClosedException;
 use EonX\EasyAsync\Tests\Fixture\Job\SomeJob;
+use EonX\EasyAsync\Tests\Stub\Decorator\ObjectManagerDecoratorStub;
+use EonX\EasyAsync\Tests\Stub\Registry\ManagerRegistryStub;
 use EonX\EasyAsync\Tests\Unit\Laravel\AbstractQueueWorkerTestCase;
 use Illuminate\Queue\Events\JobFailed;
 use Monolog\Level;
@@ -81,6 +83,24 @@ final class DoctrineManagersSanityCheckListenerTest extends AbstractQueueWorkerT
         );
     }
 
+    public function testWorkerLogsWarningForUnsupportedManager(): void
+    {
+        self::bootKernel();
+        $app = $this->getApp();
+        $app->instance(ManagerRegistry::class, new ManagerRegistryStub([
+            'some-manager' => new ObjectManagerDecoratorStub(self::getEntityManager()),
+        ]));
+        $logHandler = self::createLogHandler($app, 'async');
+        self::pushJobs($app, new SomeJob());
+
+        self::runWorker($app);
+
+        self::assertTrue($logHandler->hasWarning(\sprintf(
+            'Type "%s" for manager "some-manager" not supported by sanity checker',
+            ObjectManagerDecoratorStub::class
+        )));
+    }
+
     public function testWorkerStopsAndKeepsJobsWhenManagerIsClosed(): void
     {
         self::bootKernel();
@@ -95,5 +115,6 @@ final class DoctrineManagersSanityCheckListenerTest extends AbstractQueueWorkerT
         self::assertTrue($logHandler->hasInfo(
             \sprintf('Kill worker because of exception "%s"', DoctrineManagerClosedException::class)
         ));
+        self::assertFalse($logHandler->hasInfoThatContains('Clearing doctrine managers before job'));
     }
 }

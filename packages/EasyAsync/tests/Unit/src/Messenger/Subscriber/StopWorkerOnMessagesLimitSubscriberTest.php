@@ -34,6 +34,10 @@ final class StopWorkerOnMessagesLimitSubscriberTest extends AbstractUnitTestCase
 
         self::assertSame(2, $firstWorkerHandledCount);
         self::assertSame(4, $messageHandler->getHandledCount());
+        self::assertSame(
+            \array_fill(0, 2, 'Worker stopped due to maximum count of {count} messages processed'),
+            self::getAsyncLogMessages()
+        );
         self::assertLoggerHasInfo('Worker stopped due to maximum count of {count} messages processed', ['count' => 2]);
     }
 

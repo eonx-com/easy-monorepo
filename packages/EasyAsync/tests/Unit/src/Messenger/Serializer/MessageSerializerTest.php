@@ -103,6 +103,21 @@ final class MessageSerializerTest extends AbstractUnitTestCase
         self::assertSame($encodedEnvelope, $result);
     }
 
+    public function testEncodeReturnsOriginalMessageOfNotSupportedMessage(): void
+    {
+        $sut = self::createMessageSerializer();
+        $encodedEnvelope = [
+            'body' => 'some-text',
+            'headers' => [
+                'type' => 'some-type',
+            ],
+        ];
+
+        $result = $sut->encode($sut->decode($encodedEnvelope));
+
+        self::assertSame($encodedEnvelope, $result);
+    }
+
     public function testEncodeThrowsExceptionWithoutOriginalMessageStamp(): void
     {
         $sut = self::createMessageSerializer();

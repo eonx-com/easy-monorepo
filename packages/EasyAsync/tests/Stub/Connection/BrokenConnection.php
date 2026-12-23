@@ -8,10 +8,15 @@ use Doctrine\DBAL\Driver\Result;
 use Doctrine\DBAL\Driver\Statement;
 use Doctrine\DBAL\ParameterType;
 use RuntimeException;
+use Throwable;
 
 if (\enum_exists(ParameterType::class)) {
-    final class BrokenConnection implements Connection
+    final readonly class BrokenConnection implements Connection
     {
+        public function __construct(
+            private Throwable $throwable,
+        ) {}
+
         public function beginTransaction(): void
         {
             throw new RuntimeException('Dummy');
@@ -49,7 +54,7 @@ if (\enum_exists(ParameterType::class)) {
 
         public function query(string $sql): Result
         {
-            throw new RuntimeException('Dummy');
+            throw $this->throwable;
         }
 
         public function quote(string $value): string

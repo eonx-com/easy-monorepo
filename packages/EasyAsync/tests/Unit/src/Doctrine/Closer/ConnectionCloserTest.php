@@ -3,18 +3,36 @@ declare(strict_types=1);
 
 namespace EonX\EasyAsync\Tests\Unit\Doctrine\Closer;
 
-use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use EonX\EasyAsync\Doctrine\Closer\ConnectionCloser;
 use EonX\EasyAsync\Tests\Stub\Decorator\ObjectManagerDecoratorStub;
 use EonX\EasyAsync\Tests\Stub\Registry\ManagerRegistryStub;
 use EonX\EasyAsync\Tests\Unit\AbstractUnitTestCase;
-use Monolog\Handler\TestHandler;
-use Monolog\Logger;
 
 final class ConnectionCloserTest extends AbstractUnitTestCase
 {
+    /**
+     * @see packages/EasyAsync/tests/Fixture/app/config/packages/two_managers
+     */
+    public function testCloseClosesManagersAfterSupportedAndUnsupportedOnes(): void
+    {
+        self::bootKernel(['environment' => 'two_managers']);
+        $registry = self::getService(ManagerRegistry::class);
+        $defaultConnection = self::getOpenConnection('default');
+        $otherConnection = self::getOpenConnection('other');
+        $sut = new ConnectionCloser(new ManagerRegistryStub([
+            'some-unsupported-manager' => new ObjectManagerDecoratorStub($registry->getManager('default')),
+            'some-manager' => $registry->getManager('default'),
+            'some-other-manager' => $registry->getManager('other'),
+        ]));
+
+        $sut->close();
+
+        self::assertFalse($defaultConnection->isConnected());
+        self::assertFalse($otherConnection->isConnected());
+    }
+
     /**
      * @see packages/EasyAsync/tests/Fixture/app/config/packages/two_managers
      */
@@ -31,21 +49,22 @@ final class ConnectionCloserTest extends AbstractUnitTestCase
         self::assertFalse($otherConnection->isConnected());
     }
 
+    /**
+     * @see packages/EasyAsync/tests/Fixture/app/config/services_unsupported_manager.php
+     */
     public function testCloseLogsWarningForUnsupportedManager(): void
     {
-        $logHandler = new TestHandler();
-        $registry = new ManagerRegistryStub([
-            'some-manager' => new ObjectManagerDecoratorStub(self::getEntityManager()),
-        ]);
-        $sut = new ConnectionCloser($registry, new Logger('some-channel', [$logHandler]));
+        self::bootKernel(['environment' => 'unsupported_manager']);
+        $sut = self::getService(ConnectionCloser::class);
 
         $sut->close();
 
-        self::assertCount(1, $logHandler->getRecords());
-        self::assertTrue($logHandler->hasWarning(\sprintf(
+        $expectedMessage = \sprintf(
             'Type "%s" for manager "some-manager" not supported by manager closer',
             ObjectManagerDecoratorStub::class
-        )));
+        );
+        self::assertSame([$expectedMessage], self::getAsyncLogMessages());
+        self::assertLoggerHasWarning($expectedMessage);
     }
 
     public function testCloseSuccessful(): void
@@ -57,14 +76,5 @@ final class ConnectionCloserTest extends AbstractUnitTestCase
         $sut->close();
 
         self::assertFalse($connection->isConnected());
-    }
-
-    private static function getOpenConnection(string $name): Connection
-    {
-        /** @var \Doctrine\DBAL\Connection $connection */
-        $connection = self::getService(ManagerRegistry::class)->getConnection($name);
-        $connection->executeQuery('SELECT 1');
-
-        return $connection;
     }
 }

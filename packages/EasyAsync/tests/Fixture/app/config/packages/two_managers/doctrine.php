@@ -7,6 +7,10 @@ namespace Symfony\Component\DependencyInjection\Loader\Configurator;
  * @see \EonX\EasyAsync\Tests\Unit\Doctrine\Checker\ManagersSanityCheckerTest
  * @see \EonX\EasyAsync\Tests\Unit\Doctrine\Clearer\ManagersClearerTest
  * @see \EonX\EasyAsync\Tests\Unit\Doctrine\Closer\ConnectionCloserTest
+ * @see \EonX\EasyAsync\Tests\Unit\Messenger\Listener\ClosePersistentConnectionListenerTest
+ * @see \EonX\EasyAsync\Tests\Unit\Messenger\Middleware\DoctrineManagersClearMiddlewareTest
+ * @see \EonX\EasyAsync\Tests\Unit\Messenger\Middleware\DoctrineManagersSanityCheckMiddlewareTest
+ * @see \EonX\EasyAsync\Tests\Unit\Messenger\Subscriber\ClosePersistentConnectionServerlessSubscriberTest
  * @see \EonX\EasyAsync\Tests\Unit\Laravel\Listeners\DoctrineManagersClearListenerTest
  * @see \EonX\EasyAsync\Tests\Unit\Laravel\Listeners\DoctrineManagersSanityCheckListenerTest
  */

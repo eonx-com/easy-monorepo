@@ -3,7 +3,8 @@ declare(strict_types=1);
 
 namespace EonX\EasyAsync\Tests\Unit\Messenger\Listener;
 
-use Doctrine\DBAL\Connection;
+use EonX\EasyAsync\Doctrine\Closer\ConnectionCloser;
+use EonX\EasyAsync\Messenger\Listener\ClosePersistentConnectionListener;
 use EonX\EasyAsync\Tests\Unit\AbstractUnitTestCase;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Messenger\Event\WorkerRunningEvent;
@@ -38,6 +39,21 @@ final class ClosePersistentConnectionListenerTest extends AbstractUnitTestCase
         self::assertTrue($connection->isConnected());
     }
 
+    /**
+     * @see packages/EasyAsync/tests/Fixture/app/config/packages/short_idle_time
+     */
+    public function testConnectionIsClosedWhenIdleTimeIsCountedFromFirstIdleEvent(): void
+    {
+        self::bootKernel(['environment' => 'short_idle_time']);
+        $connection = self::getOpenConnection();
+        self::dispatchWorkerRunningEvent(isWorkerIdle: true);
+        \usleep(600_000);
+
+        self::dispatchWorkerRunningEvent(isWorkerIdle: true);
+
+        self::assertFalse($connection->isConnected());
+    }
+
     public function testConnectionIsClosedWhenWorkerReachesMaxIdleTime(): void
     {
         self::bootKernel(['environment' => 'no_idle_time']);
@@ -69,6 +85,22 @@ final class ClosePersistentConnectionListenerTest extends AbstractUnitTestCase
     }
 
     /**
+     * @see packages/EasyAsync/tests/Fixture/app/config/packages/two_managers
+     */
+    public function testConnectionsOfOnlyGivenManagersAreClosed(): void
+    {
+        self::bootKernel(['environment' => 'two_managers']);
+        $defaultConnection = self::getOpenConnection('default');
+        $otherConnection = self::getOpenConnection('other');
+        $sut = new ClosePersistentConnectionListener(self::getService(ConnectionCloser::class), 0.0, ['other']);
+
+        $sut(new WorkerRunningEvent(new Worker([], self::getService(MessageBusInterface::class)), true));
+
+        self::assertTrue($defaultConnection->isConnected());
+        self::assertFalse($otherConnection->isConnected());
+    }
+
+    /**
      * @see packages/EasyAsync/tests/Fixture/app/config/packages/short_idle_time
      */
     public function testIdleTimeStartsAgainAfterWorkerProcessedMessage(): void
@@ -89,13 +121,5 @@ final class ClosePersistentConnectionListenerTest extends AbstractUnitTestCase
         $worker = new Worker([], self::getService(MessageBusInterface::class));
 
         self::getService(EventDispatcherInterface::class)->dispatch(new WorkerRunningEvent($worker, $isWorkerIdle));
-    }
-
-    private static function getOpenConnection(): Connection
-    {
-        $connection = self::getEntityManager()->getConnection();
-        $connection->executeQuery('SELECT 1');
-
-        return $connection;
     }
 }

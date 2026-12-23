@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 /**
- * @see \EonX\EasyAsync\Tests\Unit\Messenger\Listener\ClosePersistentConnectionListenerTest::testIdleTimeStartsAgainAfterWorkerProcessedMessage
+ * @see \EonX\EasyAsync\Tests\Unit\Messenger\Listener\ClosePersistentConnectionListenerTest
  */
 return App::config([
     'easy_async' => [

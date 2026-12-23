@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace EonX\EasyAsync\Tests\Unit;
 
+use Doctrine\DBAL\Connection;
+use Doctrine\Persistence\ManagerRegistry;
 use EonX\EasyAsync\Tests\Fixture\App\Kernel\ApplicationKernel;
 use EonX\EasyTest\Common\Trait\ContainerServiceTrait;
 use EonX\EasyTest\Monolog\Processor\LogCollectorProcessor;
@@ -79,6 +81,15 @@ abstract class AbstractUnitTestCase extends KernelTestCase
     protected static function getKernelClass(): string
     {
         return ApplicationKernel::class;
+    }
+
+    protected static function getOpenConnection(?string $name = null): Connection
+    {
+        /** @var \Doctrine\DBAL\Connection $connection */
+        $connection = self::getService(ManagerRegistry::class)->getConnection($name);
+        $connection->executeQuery('SELECT 1');
+
+        return $connection;
     }
 
     protected static function hideClass(string $hiddenClass): void

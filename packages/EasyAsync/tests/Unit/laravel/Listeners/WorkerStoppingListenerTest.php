@@ -22,9 +22,14 @@ final class WorkerStoppingListenerTest extends AbstractQueueWorkerTestCase
      */
     public static function provideReportedWorkerStopData(): iterable
     {
-        yield 'Status with reason' => [
+        yield 'Status with memory reason' => [
             'memoryExceededExitCode' => null,
             'expectedMessage' => 'Worker stopping with status "12" (Memory exceeded)',
+        ];
+
+        yield 'Status with timeout reason' => [
+            'memoryExceededExitCode' => 1,
+            'expectedMessage' => 'Worker stopping with status "1" (Timeout)',
         ];
 
         yield 'Status without reason' => [

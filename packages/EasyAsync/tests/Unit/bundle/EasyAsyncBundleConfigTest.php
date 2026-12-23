@@ -55,6 +55,19 @@ final class EasyAsyncBundleConfigTest extends AbstractUnitTestCase
     }
 
     /**
+     * @see packages/EasyAsync/tests/Fixture/app/config/packages/different_limits
+     */
+    public function testMessagesLimitIsReachedWhenTimeLimitIsNotReached(): void
+    {
+        self::bootKernel(['environment' => 'different_limits']);
+        self::dispatchMessages(new SomeMessage(), new SomeMessage(), new SomeMessage());
+
+        self::consumeMessages();
+
+        self::assertSame(2, self::getService(SomeMessageHandler::class)->getHandledCount());
+    }
+
+    /**
      * @see packages/EasyAsync/tests/Fixture/app/config/packages/wide_limits
      */
     public function testWorkerLimitsAreTakenFromRange(): void

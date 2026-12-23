@@ -14,6 +14,7 @@ use Illuminate\Support\ServiceProvider;
 use Monolog\Handler\TestHandler;
 use Monolog\Logger;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
+use PHPUnit\Framework\Attributes\WithEnvironmentVariable;
 use Psr\Log\LoggerInterface;
 
 final class EasyAsyncServiceProviderIntegrationTest extends AbstractQueueWorkerTestCase
@@ -39,6 +40,21 @@ final class EasyAsyncServiceProviderIntegrationTest extends AbstractQueueWorkerT
         $disabledListenersCount = $this->countQueueWorkerStoppingListeners(['log_queue_worker_stop' => false]);
 
         self::assertSame(1, $enabledListenersCount - $disabledListenersCount);
+    }
+
+    public function testLogQueueWorkerStopConfigIsEnabledByDefault(): void
+    {
+        $this->getApp();
+
+        self::assertTrue(\config('easy-async.log_queue_worker_stop'));
+    }
+
+    #[WithEnvironmentVariable('EASY_ASYNC_LOG_QUEUE_WORKER_STOP', 'false')]
+    public function testLogQueueWorkerStopConfigIsReadFromEnvironmentVariable(): void
+    {
+        $this->getApp();
+
+        self::assertFalse(\config('easy-async.log_queue_worker_stop'));
     }
 
     #[RunInSeparateProcess]
