@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
+use Doctrine\Bundle\MigrationsBundle\DoctrineMigrationsBundle;
 use EonX\EasyBugsnag\Bundle\EasyBugsnagBundle;
 use EonX\EasyDoctrine\Bundle\EasyDoctrineBundle;
 use EonX\EasyErrorHandler\Bundle\EasyErrorHandlerBundle;
@@ -28,6 +29,9 @@ return [
     ],
     DoctrineBundle::class => [
         'all' => true,
+    ],
+    DoctrineMigrationsBundle::class => [
+        'migrations' => true,
     ],
     FrameworkBundle::class => [
         'all' => true,

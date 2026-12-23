@@ -6,6 +6,7 @@ namespace EonX\EasyDoctrine\Tests\Unit\EntityEvent\Listener;
 use Carbon\CarbonImmutable;
 use DateTimeImmutable;
 use DateTimeZone;
+use Doctrine\ORM\Mapping\ClassMetadata;
 use EonX\EasyDoctrine\EntityEvent\Attribute\AsEntityCreatedEventListener;
 use EonX\EasyDoctrine\EntityEvent\Attribute\AsEntityDeletedEventListener;
 use EonX\EasyDoctrine\EntityEvent\Attribute\AsEntityUpdatedEventListener;
@@ -18,9 +19,11 @@ use EonX\EasyDoctrine\EntityEvent\Listener\EntityEventListener;
 use EonX\EasyDoctrine\Tests\Fixture\App\Entity\Category;
 use EonX\EasyDoctrine\Tests\Fixture\App\Entity\Product;
 use EonX\EasyDoctrine\Tests\Fixture\App\Entity\Tag;
+use EonX\EasyDoctrine\Tests\Fixture\App\Inheritance\Entity\Car;
 use EonX\EasyDoctrine\Tests\Fixture\App\ValueObject\Price;
 use EonX\EasyDoctrine\Tests\Unit\AbstractUnitTestCase;
 use EonX\EasyTest\EasyEventDispatcher\Dispatcher\EventDispatcherStub;
+use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use RuntimeException;
 
@@ -59,6 +62,75 @@ final class EntityEventListenerTest extends AbstractUnitTestCase
         $this->assertThrownException(RuntimeException::class, 1);
         $events = self::getService(EventDispatcherStub::class)->getDispatchedEvents();
         self::assertCount(2, $events);
+    }
+
+    public function testEventHasNewIdOfCollectionItemPersistedAgainAfterDeletion(): void
+    {
+        self::bootKernel(['environment' => 'product']);
+        self::initDatabase();
+        $entityManager = self::getEntityManager();
+        $entityManager->getClassMetadata(Product::class)
+            ->setChangeTrackingPolicy(ClassMetadata::CHANGETRACKING_DEFERRED_EXPLICIT);
+        $tag = new Tag()
+            ->setName('some-tag');
+        $product = new Product()
+            ->setName('some-product')
+            ->setPrice(new Price('1000', 'USD'))
+            ->addTag($tag);
+        $entityManager->persist($product);
+        $entityManager->flush();
+        $entityManager->remove($tag);
+        $entityManager->flush();
+        $eventCount = \count(self::getService(EventDispatcherStub::class)->getDispatchedEvents());
+
+        $product->addTag(new Tag()->setName('some-other-tag'));
+        $entityManager->persist($product);
+        $entityManager->flush();
+
+        $events = \array_slice(self::getService(EventDispatcherStub::class)->getDispatchedEvents(), $eventCount);
+        self::assertCount(2, $events);
+        self::assertInstanceOf(EntityUpdatedEvent::class, $events[0]['event']);
+        self::assertSame([2, 3], $events[0]['event']->getChangeSet()['tags'][1]);
+    }
+
+    public function testEventIsDispatchedForSubclassOfTrackableEntity(): void
+    {
+        self::bootKernel(['environment' => 'vehicle']);
+        self::initDatabase();
+        $entityManager = self::getEntityManager();
+        $car = new Car()
+            ->setModel('some-model');
+
+        $entityManager->persist($car);
+        $entityManager->flush();
+
+        $events = self::getService(EventDispatcherStub::class)->getDispatchedEvents();
+        self::assertCount(2, $events);
+        self::assertInstanceOf(EntityCreatedEvent::class, $events[0]['event']);
+        self::assertSame($car, $events[0]['event']->getEntity());
+        self::assertSame('entity.created.' . Car::class, $events[1]['eventName']);
+    }
+
+    public function testEventIsDispatchedIfOnlyMicrosecondsWereChanged(): void
+    {
+        self::bootKernel(['environment' => 'category']);
+        self::initDatabase();
+        $entityManager = self::getEntityManager();
+        CarbonImmutable::setTestNow('2022-12-20 16:23:52.1');
+        $category = new Category()
+            ->setName('some-name');
+        $entityManager->persist($category);
+        $entityManager->flush();
+        $eventCount = \count(self::getDispatchedEvents());
+
+        CarbonImmutable::setTestNow('2022-12-20 16:23:52.2');
+        $category->updateTimestamps();
+        $entityManager->flush();
+
+        $events = \array_slice(self::getDispatchedEvents(), $eventCount);
+        self::assertCount(2, $events);
+        self::assertInstanceOf(EntityUpdatedEvent::class, $events[0]);
+        self::assertSame(['updatedAt'], \array_keys($events[0]->getChangeSet()));
     }
 
     public function testEventIsDispatchedIfTimezoneWasChanged(): void
@@ -540,6 +612,51 @@ final class EntityEventListenerTest extends AbstractUnitTestCase
 
         $events = self::getService(EventDispatcherStub::class)->getDispatchedEvents();
         self::assertCount(0, $events);
+    }
+
+    public function testEventsHaveRemovedItemsOfSeveralCollections(): void
+    {
+        self::bootKernel(['environment' => 'product']);
+        self::initDatabase();
+        $entityManager = self::getEntityManager();
+        $firstTag = new Tag()
+            ->setName('some-tag');
+        $firstProduct = new Product()
+            ->setName('some-product')
+            ->setPrice(new Price('1000', 'USD'))
+            ->addTag($firstTag);
+        $secondTag = new Tag()
+            ->setName('some-other-tag');
+        $secondProduct = new Product()
+            ->setName('some-other-product')
+            ->setPrice(new Price('2000', 'USD'))
+            ->addTag($secondTag);
+        $entityManager->persist($firstProduct);
+        $entityManager->persist($secondProduct);
+        $entityManager->flush();
+        $eventCount = \count(self::getDispatchedEvents());
+
+        $firstProduct->addTag(new Tag()->setName('some-new-tag'));
+        $entityManager->remove($firstTag);
+        $entityManager->remove($secondTag);
+        $entityManager->flush();
+
+        $events = \array_slice(self::getDispatchedEvents(), $eventCount);
+        self::assertCount(4, $events);
+        self::assertInstanceOf(EntityUpdatedEvent::class, $events[0]);
+        self::assertSame($firstProduct, $events[0]->getEntity());
+        self::assertSame(['tags' => [[1], [3]]], $events[0]->getChangeSet());
+        self::assertInstanceOf(EntityUpdatedEvent::class, $events[2]);
+        self::assertSame($secondProduct, $events[2]->getEntity());
+        self::assertSame(['tags' => [[2], []]], $events[2]->getChangeSet());
+    }
+
+    public function testExceptionIsThrownWithoutTrackableEntities(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('You must provide at least one trackable entity.');
+
+        new EntityEventListener(self::getService(DeferredEntityEventDispatcherInterface::class));
     }
 
     public function testOneEventIsDispatchedForDeletedEntity(): void

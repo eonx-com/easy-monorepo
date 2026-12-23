@@ -1,0 +1,16 @@
+<?php
+declare(strict_types=1);
+
+namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+return App::config([
+    'doctrine' => [
+        'dbal' => [
+            'connections' => [
+                'default' => [
+                    'server_version' => '3.40.0',
+                ],
+            ],
+        ],
+    ],
+]);
