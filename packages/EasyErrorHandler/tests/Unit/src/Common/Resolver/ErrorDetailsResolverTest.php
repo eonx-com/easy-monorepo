@@ -42,6 +42,16 @@ final class ErrorDetailsResolverTest extends AbstractUnitTestCase
             'maxDepth' => -1,
         ];
 
+        yield 'previous has no trace' => [
+            'throwable' => new Exception('message', 0, new Exception()),
+            'assertions' => static function (array $details): void {
+                self::assertArrayHasKey('trace', $details);
+                self::assertArrayHasKey('previous_1', $details);
+                self::assertArrayNotHasKey('trace', $details['previous_1']);
+            },
+            'maxDepth' => null,
+        ];
+
         yield 'all previous in root level' => [
             'throwable' => self::createExceptionChain(2),
             'assertions' => static function (array $details): void {

@@ -4,8 +4,10 @@ declare(strict_types=1);
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 use EonX\EasyErrorHandler\Tests\Stub\Enum\ErrorCode;
+use EonX\EasyErrorHandler\Tests\Stub\Exception\DummyException;
 use EonX\EasyErrorHandler\Tests\Stub\Exception\DummyExceptionInterface;
 use EonX\EasyUtils\Common\Enum\HttpStatusCode;
+use OverflowException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return App::config([
@@ -28,10 +30,13 @@ return App::config([
             ],
         ],
         'exception_to_status_code' => [
+            OverflowException::class => HttpStatusCode::BadGateway,
             DummyExceptionInterface::class => HttpStatusCode::InsufficientStorage,
+            DummyException::class => HttpStatusCode::Conflict,
         ],
         'exception_to_code' => [
             NotFoundHttpException::class => ErrorCode::Code1,
+            OverflowException::class => 'some-string-code',
         ],
     ],
 ]);

@@ -15,6 +15,7 @@ use EonX\EasyErrorHandler\Tests\Stub\Exception\DummyException;
 use EonX\EasyErrorHandler\Tests\Stub\Exception\ValidationExceptionStub;
 use EonX\EasyUtils\Common\Enum\HttpStatusCode;
 use LengthException;
+use OverflowException;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -33,6 +34,7 @@ final class FailureController
             'forbidden' => new class ('Some forbidden') extends ForbiddenException {},
             'length' => new LengthException('Some length error'),
             'not-found' => new class ('Some not found') extends NotFoundException {},
+            'overflow' => new OverflowException('Some overflow error'),
             'skip-translation' => new BaseExceptionStub('some.exception_message')
                 ->setUserMessage('some.user_message')
                 ->skipTranslation(true),

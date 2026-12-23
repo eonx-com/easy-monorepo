@@ -14,6 +14,7 @@ use EonX\EasyErrorHandler\Common\Exception\RetryableException;
 use EonX\EasyErrorHandler\Laravel\EasyErrorHandlerServiceProvider;
 use EonX\EasyErrorHandler\Tests\Fixture\Autoloader\NamespaceHidingAutoloader;
 use EonX\EasyErrorHandler\Tests\Stub\Exception\BaseExceptionStub;
+use EonX\EasyErrorHandler\Tests\Stub\Ignorer\BugsnagExceptionIgnorerStub;
 use EonX\EasyWebhook\Common\Entity\Webhook;
 use EonX\EasyWebhook\Common\Entity\WebhookResult;
 use EonX\EasyWebhook\Common\Event\FinalFailedWebhookEvent;
@@ -24,9 +25,28 @@ use Monolog\Level;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\Attributes\TestWith;
 use RuntimeException;
+use UnderflowException;
 
 final class EasyErrorHandlerServiceProviderConfigTest extends AbstractLaravelTestCase
 {
+    public function testBugsnagCustomIgnorer(): void
+    {
+        $app = $this->getApplication();
+        $app->tag(BugsnagExceptionIgnorerStub::class, [ConfigTag::BugsnagExceptionIgnorer->value]);
+        $sut = $app->make(ExceptionHandler::class);
+
+        $sut->report(new UnderflowException('Some ignored message'));
+        $sut->report(new RuntimeException('Some message'));
+
+        self::assertSame(
+            [RuntimeException::class],
+            \array_map(
+                static fn(array $report): string => $report['exceptions'][0]['errorClass'],
+                $this->getBugsnagReports()
+            )
+        );
+    }
+
     public function testBugsnagIgnoredExceptions(): void
     {
         $sut = $this->getApplication([
@@ -42,6 +62,26 @@ final class EasyErrorHandlerServiceProviderConfigTest extends AbstractLaravelTes
 
         self::assertSame([], $this->getBugsnagReports());
         self::assertCount(1, $this->getLogger()->getErrorHandlerRecords());
+    }
+
+    #[TestWith([Level::Critical, 0])]
+    #[TestWith([Level::Info, 1])]
+    #[TestWith([Level::Warning, 1])]
+    public function testBugsnagThresholdLimitsReports(Level $threshold, int $expectedReports): void
+    {
+        $sut = $this->getApplication([
+            'easy-error-handler' => [
+                'bugsnag' => [
+                    'enabled' => true,
+                    'ignored_exceptions' => [],
+                    'threshold' => $threshold,
+                ],
+            ],
+        ])->make(ExceptionHandler::class);
+
+        $sut->report(new BaseExceptionStub('Some message')->setWarningLogLevel());
+
+        self::assertCount($expectedReports, $this->getBugsnagReports());
     }
 
     public function testClientConfiguratorsAreTagged(): void

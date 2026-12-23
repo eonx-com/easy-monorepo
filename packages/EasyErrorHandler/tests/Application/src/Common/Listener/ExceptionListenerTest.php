@@ -46,6 +46,16 @@ final class ExceptionListenerTest extends AbstractApplicationTestCase
             ],
         ];
 
+        yield 'Exception with configured string code' => [
+            'uri' => '/failures/overflow',
+            'expectedStatusCode' => 502,
+            'expectedData' => [
+                'custom_code' => 'some-string-code',
+                'custom_message' => 'Oops, something went wrong.',
+                'custom_time' => '2026-01-02T03:04:05Z',
+            ],
+        ];
+
         yield 'Exception with success status code' => [
             'uri' => '/failures/accepted',
             'expectedStatusCode' => 202,
@@ -130,6 +140,16 @@ final class ExceptionListenerTest extends AbstractApplicationTestCase
         self::assertCount(1, self::getLogger()->getErrorHandlerRecords());
     }
 
+    public function testInvokeAddsHeadersOfCustomBuilders(): void
+    {
+        self::bootKernel(['environment' => 'custom_providers']);
+
+        $response = self::request('/failures/unexpected');
+
+        self::assertSame('Early', $response->headers->get('X-Some-Early'));
+        self::assertSame('Late', $response->headers->get('X-Some-Late'));
+    }
+
     public function testInvokeDoesNotRenderResponseWhenFormatIsNotSupported(): void
     {
         self::bootKernel();
@@ -140,6 +160,18 @@ final class ExceptionListenerTest extends AbstractApplicationTestCase
         self::assertSame('text/html; charset=UTF-8', $response->headers->get('Content-Type'));
         self::assertStringNotContainsString('custom_message', (string) $response->getContent());
         self::assertCount(1, self::getLogger()->getErrorHandlerRecords());
+    }
+
+    public function testInvokePassesErrorHandlerToCustomBuilders(): void
+    {
+        self::bootKernel(['environment' => 'custom_providers']);
+
+        $response = self::request('/failures/unexpected');
+
+        self::assertSame(
+            ['Early' => false, 'Late' => false],
+            self::getResponseData($response)['custom_verbose']
+        );
     }
 
     public function testInvokeRendersExtendedResponseWhenVerbose(): void
@@ -164,6 +196,18 @@ final class ExceptionListenerTest extends AbstractApplicationTestCase
             'custom_time' => '2026-01-02T03:04:05Z',
         ], $data);
         self::assertSame('__invoke', $trace[0]['function']);
+    }
+
+    public function testInvokeUsesCustomBuildersInPriorityOrder(): void
+    {
+        self::bootKernel(['environment' => 'custom_providers']);
+
+        $response = self::request('/failures/unexpected');
+
+        $data = self::getResponseData($response);
+        self::assertSame(56, $data['custom_code']);
+        self::assertSame('Late', $data['custom_message']);
+        self::assertSame(['Early', 'Late'], $data['custom_order']);
     }
 
     public function testInvokeWithoutDefaultBuilders(): void

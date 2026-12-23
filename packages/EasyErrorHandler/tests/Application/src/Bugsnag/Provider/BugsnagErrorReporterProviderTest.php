@@ -11,6 +11,7 @@ use EonX\EasyErrorHandler\Tests\Stub\Exception\BaseExceptionStub;
 use OverflowException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Throwable;
+use UnderflowException;
 
 final class BugsnagErrorReporterProviderTest extends AbstractApplicationTestCase
 {
@@ -31,8 +32,13 @@ final class BugsnagErrorReporterProviderTest extends AbstractApplicationTestCase
             'expectedReports' => 0,
         ];
 
-        yield 'Ignored exception' => [
+        yield 'Exception ignored by config' => [
             'throwable' => new OverflowException('Some message'),
+            'expectedReports' => 0,
+        ];
+
+        yield 'Exception ignored by custom ignorer' => [
+            'throwable' => new UnderflowException('Some message'),
             'expectedReports' => 0,
         ];
     }

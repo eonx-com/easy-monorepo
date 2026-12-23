@@ -36,4 +36,14 @@ final class ErrorHandlerTest extends AbstractApplicationTestCase
 
         self::assertCount($expectedReports, self::getLogger()->getErrorHandlerRecords());
     }
+
+    public function testReportUsesCustomReportersInPriorityOrder(): void
+    {
+        self::bootKernel(['environment' => 'custom_providers']);
+        $sut = self::getService(ErrorHandlerInterface::class);
+
+        $sut->report(new Exception('Some message'));
+
+        self::assertSame(['Early', 'Some message', 'Late'], \array_column(self::getLogger()->getRecords(), 'message'));
+    }
 }
