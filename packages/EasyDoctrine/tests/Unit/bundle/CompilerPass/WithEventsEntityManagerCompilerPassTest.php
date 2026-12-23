@@ -58,7 +58,8 @@ final class WithEventsEntityManagerCompilerPassTest extends AbstractUnitTestCase
         $managerRegistry = self::getManagerRegistry();
 
         self::assertInstanceOf(Connection::class, $managerRegistry->getConnection('other'));
-        self::assertSame(['default'], \array_keys($managerRegistry->getManagerNames()));
-        self::assertInstanceOf(WithEventsEntityManager::class, $managerRegistry->getManager());
+        self::assertSame(['default', 'reporting'], \array_keys($managerRegistry->getManagerNames()));
+        self::assertInstanceOf(WithEventsEntityManager::class, $managerRegistry->getManager('default'));
+        self::assertInstanceOf(WithEventsEntityManager::class, $managerRegistry->getManager('reporting'));
     }
 }

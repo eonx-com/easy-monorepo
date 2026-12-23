@@ -3,8 +3,10 @@ declare(strict_types=1);
 
 namespace EonX\EasyDoctrine\Tests\Unit\AwsRds\Provider;
 
+use Aws\Credentials\Credentials;
 use EonX\EasyDoctrine\AwsRds\Enum\AwsRdsOption;
 use EonX\EasyDoctrine\AwsRds\Provider\AwsRdsAuthTokenCredentialsProvider;
+use EonX\EasyDoctrine\AwsRds\Provider\AwsRdsAuthTokenCredentialsProviderInterface;
 use EonX\EasyDoctrine\AwsRds\Provider\AwsRdsAuthTokenProvider;
 use EonX\EasyDoctrine\Tests\Unit\AbstractUnitTestCase;
 use Monolog\Handler\TestHandler;
@@ -93,6 +95,36 @@ final class AwsRdsAuthTokenProviderTest extends AbstractUnitTestCase
         self::assertSame('Generating a new AWS RDS IAM auth token', $records[0]->message);
         self::assertSame(['expiresAfter' => 270], $records[0]->context);
         self::assertSame('The new AWS RDS IAM auth token has been generated', $records[1]->message);
+    }
+
+    public function testProvidePassesRegionAndParamsToCredentialsProvider(): void
+    {
+        $credentialsProvider = new class implements AwsRdsAuthTokenCredentialsProviderInterface {
+            private array $calls = [];
+
+            public function getCalls(): array
+            {
+                return $this->calls;
+            }
+
+            public function provide(string $awsRegion, array $params): Credentials
+            {
+                $this->calls[] = [$awsRegion, $params];
+
+                return new Credentials('some-access-key-id', 'some-secret-access-key');
+            }
+        };
+        $provider = new AwsRdsAuthTokenProvider('us-east-1', 5, $credentialsProvider, new ArrayAdapter());
+        $params = [
+            ...self::PARAMS,
+            'driverOptions' => [
+                AwsRdsOption::Region->value => 'us-west-2',
+            ],
+        ];
+
+        $provider->provide($params);
+
+        self::assertSame([['us-west-2', $params]], $credentialsProvider->getCalls());
     }
 
     public function testProvideReturnsSignedToken(): void

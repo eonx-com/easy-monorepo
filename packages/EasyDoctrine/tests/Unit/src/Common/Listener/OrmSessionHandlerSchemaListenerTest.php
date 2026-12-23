@@ -5,6 +5,7 @@ namespace EonX\EasyDoctrine\Tests\Unit\Common\Listener;
 
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\Mapping\Driver\AttributeDriver;
 use Doctrine\ORM\Tools\Event\GenerateSchemaEventArgs;
 use Doctrine\ORM\Tools\SchemaTool;
@@ -12,6 +13,7 @@ use Doctrine\ORM\Tools\ToolEvents;
 use Doctrine\Persistence\ManagerRegistry;
 use EonX\EasyDoctrine\Common\Listener\OrmSessionHandlerSchemaListener;
 use EonX\EasyDoctrine\Tests\Fixture\App\Entity\Tag;
+use EonX\EasyDoctrine\Tests\Fixture\App\Inheritance\Entity\Vehicle;
 use EonX\EasyDoctrine\Tests\Unit\AbstractUnitTestCase;
 use PDO;
 use Symfony\Component\HttpFoundation\Session\Storage\Handler\PdoSessionHandler;
@@ -132,6 +134,24 @@ final class OrmSessionHandlerSchemaListenerTest extends AbstractUnitTestCase
         $schema = self::getSchemaFromMetadata($entityManager);
 
         self::assertTrue($schema->hasTable(self::SESSION_TABLE));
+    }
+
+    public function testItDoesNotAddSessionTableWhenOnlyRootEntityOfInheritanceIsMissing(): void
+    {
+        self::bootKernel(['environment' => self::ENVIRONMENT]);
+        $entityManager = self::getEntityManager();
+        self::enableSchemaEditorApi($entityManager);
+        $metadata = \array_filter(
+            $entityManager->getMetadataFactory()
+                ->getAllMetadata(),
+            static fn(ClassMetadata $classMetadata): bool => $classMetadata->getName() !== Vehicle::class
+        );
+
+        $schema = new SchemaTool($entityManager)
+            ->getSchemaFromMetadata(\array_values($metadata));
+
+        self::assertTrue($schema->hasTable('category'));
+        self::assertFalse($schema->hasTable(self::SESSION_TABLE));
     }
 
     public function testItDoesNotAddSessionTableWhenSchemaFilterExcludesIt(): void

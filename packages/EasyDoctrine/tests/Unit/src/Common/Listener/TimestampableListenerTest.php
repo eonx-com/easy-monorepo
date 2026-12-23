@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace EonX\EasyDoctrine\Tests\Unit\Common\Listener;
 
 use Carbon\CarbonImmutable;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Event\LoadClassMetadataEventArgs;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\Persistence\Mapping\RuntimeReflectionService;
@@ -35,6 +36,23 @@ final class TimestampableListenerTest extends AbstractUnitTestCase
 
         self::assertSame([], $classMetadata->getFieldNames());
         self::assertSame([], $classMetadata->lifecycleCallbacks);
+    }
+
+    public function testItKeepsExistingFieldMapping(): void
+    {
+        $classMetadata = new ClassMetadata(Category::class);
+        $classMetadata->initializeReflection(new RuntimeReflectionService());
+        $classMetadata->mapField([
+            'fieldName' => 'createdAt',
+            'type' => Types::DATE_IMMUTABLE,
+        ]);
+
+        new TimestampableListener()
+            ->loadClassMetadata(new LoadClassMetadataEventArgs($classMetadata, self::getEntityManager()));
+
+        self::assertSame(Types::DATE_IMMUTABLE, $classMetadata->getTypeOfField('createdAt'));
+        self::assertSame(Types::DATETIME_IMMUTABLE, $classMetadata->getTypeOfField('updatedAt'));
+        self::assertFalse($classMetadata->isNullable('updatedAt'));
     }
 
     public function testItSucceeds(): void

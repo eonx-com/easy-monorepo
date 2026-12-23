@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace EonX\EasyDoctrine\Tests\Unit\Common\Type;
 
 use Carbon\CarbonImmutable;
+use DateTime;
 use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
@@ -34,6 +35,11 @@ final class CarbonImmutableDateTimeMicrosecondsTypeTest extends AbstractUnitTest
             new CarbonImmutable('2022-01-01T10:00:00+09:00'),
             '2022-01-01 01:00:00.000000',
         ];
+
+        yield 'mutable datetime value with timezone' => [
+            new DateTime('2022-01-01T10:00:00+09:00'),
+            '2022-01-01 01:00:00.000000',
+        ];
     }
 
     /**
@@ -62,6 +68,16 @@ final class CarbonImmutableDateTimeMicrosecondsTypeTest extends AbstractUnitTest
             '2022-01-01T10:00:00+09:00',
             new DateTimeImmutable('2022-01-01 01:00:00.000000', new DateTimeZone('UTC')),
         ];
+    }
+
+    /**
+     * @see testConvertToPHPValueUsesUtcWhenDefaultTimezoneIsDifferent
+     */
+    public static function provideDatabaseValues(): iterable
+    {
+        yield 'datetime string with milliseconds' => ['2022-01-01 10:00:00.123'];
+
+        yield 'datetime string' => ['2022-01-01 10:00:00'];
     }
 
     /**
@@ -133,6 +149,16 @@ final class CarbonImmutableDateTimeMicrosecondsTypeTest extends AbstractUnitTest
         $type->convertToDatabaseValue($value, $platform);
     }
 
+    public function testConvertToPHPValueReturnsSameCarbonImmutable(): void
+    {
+        $type = new CarbonImmutableDateTimeMicrosecondsType();
+        $value = new CarbonImmutable('2022-01-01 10:00:00');
+
+        $result = $type->convertToPHPValue($value, self::makeSqlitePlatform());
+
+        self::assertSame($value, $result);
+    }
+
     #[DataProvider('provideConvertToPHPValues')]
     public function testConvertToPHPValueSucceeds(
         DateTimeInterface|string|null $value = null,
@@ -156,6 +182,22 @@ final class CarbonImmutableDateTimeMicrosecondsTypeTest extends AbstractUnitTest
             . 'to Doctrine Type EonX\EasyDoctrine\Common\Type\CarbonImmutableDateTimeMicrosecondsType.');
 
         $type->convertToPHPValue($value, $platform);
+    }
+
+    #[DataProvider('provideDatabaseValues')]
+    public function testConvertToPHPValueUsesUtcWhenDefaultTimezoneIsDifferent(string $value): void
+    {
+        $type = new CarbonImmutableDateTimeMicrosecondsType();
+        $defaultTimezone = \date_default_timezone_get();
+        \date_default_timezone_set('Asia/Tokyo');
+
+        try {
+            $result = $type->convertToPHPValue($value, self::makeSqlitePlatform());
+        } finally {
+            \date_default_timezone_set($defaultTimezone);
+        }
+
+        self::assertSame('2022-01-01T10:00:00+00:00', $result?->toAtomString());
     }
 
     /**

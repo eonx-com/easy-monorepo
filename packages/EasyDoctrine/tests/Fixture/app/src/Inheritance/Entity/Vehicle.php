@@ -10,7 +10,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\DiscriminatorMap(['car' => Car::class, 'vehicle' => self::class])]
 #[ORM\Entity]
 #[ORM\InheritanceType('SINGLE_TABLE')]
-class Vehicle
+class Vehicle extends AbstractVehicle
 {
     #[ORM\Column(type: Types::INTEGER)]
     #[ORM\GeneratedValue]

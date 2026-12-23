@@ -6,6 +6,7 @@ namespace EonX\EasyDoctrine\Tests\Unit\Common\Type;
 use Doctrine\DBAL\Types\ConversionException;
 use EonX\EasyDoctrine\Common\Type\JsonbType;
 use EonX\EasyDoctrine\Tests\Unit\AbstractUnitTestCase;
+use JsonException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -111,15 +112,18 @@ final class JsonbTypeTest extends AbstractUnitTestCase
     public function testConvertToDatabaseValueThrowsConversionException(): void
     {
         $type = new JsonbType();
-        $platform = self::makeSqlitePlatform();
         $value = \urldecode('some incorrectly encoded utf string %C4');
-        $this->expectException(ConversionException::class);
-        $this->expectExceptionMessage(
-            "Could not convert PHP value 'some incorrectly encoded utf string "
-            . \urldecode('%C4') . "' to type EonX\EasyDoctrine\Common\Type\JsonbType."
+
+        $result = self::catchConversionException(
+            static fn(): ?string => $type->convertToDatabaseValue($value, self::makeSqlitePlatform())
         );
 
-        $type->convertToDatabaseValue($value, $platform);
+        self::assertStringStartsWith(
+            "Could not convert PHP value 'some incorrectly encoded utf string "
+            . \urldecode('%C4') . "' to type EonX\EasyDoctrine\Common\Type\JsonbType.",
+            $result->getMessage()
+        );
+        self::assertInstanceOf(JsonException::class, $result->getPrevious());
     }
 
     public function testConvertToPhpValueReadsResource(): void
@@ -159,13 +163,17 @@ final class JsonbTypeTest extends AbstractUnitTestCase
     public function testConvertToPhpValueThrowsConversionException(): void
     {
         $type = new JsonbType();
-        $platform = self::makeSqlitePlatform();
-        $value = 'ineligible-value';
-        $this->expectException(ConversionException::class);
-        $this->expectExceptionMessage('Could not convert database value "ineligible-value" to Doctrine Type'
-            . ' EonX\EasyDoctrine\Common\Type\JsonbType.');
 
-        $type->convertToPHPValue($value, $platform);
+        $result = self::catchConversionException(
+            static fn(): mixed => $type->convertToPHPValue('ineligible-value', self::makeSqlitePlatform())
+        );
+
+        self::assertStringStartsWith(
+            'Could not convert database value "ineligible-value" to Doctrine Type'
+            . ' EonX\EasyDoctrine\Common\Type\JsonbType.',
+            $result->getMessage()
+        );
+        self::assertInstanceOf(JsonException::class, $result->getPrevious());
     }
 
     public function testGetNameSucceeds(): void
@@ -185,5 +193,16 @@ final class JsonbTypeTest extends AbstractUnitTestCase
         $result = $type->getSQLDeclaration([], $platform);
 
         self::assertSame('JSONB', $result);
+    }
+
+    private static function catchConversionException(callable $callback): ConversionException
+    {
+        try {
+            $callback();
+        } catch (ConversionException $exception) {
+            return $exception;
+        }
+
+        self::fail('ConversionException was not thrown.');
     }
 }

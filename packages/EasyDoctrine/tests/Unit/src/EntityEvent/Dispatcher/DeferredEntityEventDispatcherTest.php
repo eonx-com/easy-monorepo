@@ -6,6 +6,7 @@ namespace EonX\EasyDoctrine\Tests\Unit\EntityEvent\Dispatcher;
 use EonX\EasyDoctrine\EntityEvent\Dispatcher\DeferredEntityEventDispatcherInterface;
 use EonX\EasyDoctrine\EntityEvent\Event\EntityDeletedEvent;
 use EonX\EasyDoctrine\EntityEvent\Event\EntityUpdatedEvent;
+use EonX\EasyDoctrine\Tests\Fixture\App\Entity\Offer;
 use EonX\EasyDoctrine\Tests\Fixture\App\Entity\Product;
 use EonX\EasyDoctrine\Tests\Fixture\App\Entity\Tag;
 use EonX\EasyDoctrine\Tests\Fixture\App\ValueObject\Price;
@@ -24,21 +25,25 @@ final class DeferredEntityEventDispatcherTest extends AbstractUnitTestCase
     public function testClearWithNestingLevelForgetsUpdateOfEntityThatIsDeletedLater(): void
     {
         $entityManager = self::getEntityManager();
-        $product = self::createProduct('some-name');
+        $firstProduct = self::createProduct('some-name');
+        $secondProduct = self::createProduct('some-other-name');
         $eventCount = \count(self::getDispatchedEvents());
 
         $entityManager->beginTransaction();
         $entityManager->beginTransaction();
-        $product->setName('some-new-name');
+        $firstProduct->setName('some-new-name');
+        $secondProduct->setName('some-other-new-name');
         $entityManager->flush();
         $entityManager->rollback();
-        $entityManager->remove($product);
+        $entityManager->remove($firstProduct);
+        $entityManager->remove($secondProduct);
         $entityManager->flush();
         $entityManager->commit();
 
         $events = \array_slice(self::getDispatchedEvents(), $eventCount);
-        self::assertCount(2, $events);
+        self::assertCount(4, $events);
         self::assertInstanceOf(EntityDeletedEvent::class, $events[0]);
+        self::assertInstanceOf(EntityDeletedEvent::class, $events[2]);
     }
 
     public function testClearWithNestingLevelKeepsCollectionUpdateOfLowerLevel(): void
@@ -88,6 +93,26 @@ final class DeferredEntityEventDispatcherTest extends AbstractUnitTestCase
         self::assertSame(['name' => ['some-name', 'some-new-name']], $events[0]->getChangeSet());
     }
 
+    public function testClearWithNestingLevelRemovesEventsOfHigherLevels(): void
+    {
+        $entityManager = self::getEntityManager();
+        $changedProduct = self::createProduct('some-name');
+        $productWithTag = self::createProduct('some-other-name');
+        $eventCount = \count(self::getDispatchedEvents());
+
+        $entityManager->beginTransaction();
+        $entityManager->beginTransaction();
+        $changedProduct->setName('some-new-name');
+        $productWithTag->addTag(new Tag()->setName('some-tag'));
+        $entityManager->flush();
+        $entityManager->commit();
+        $entityManager->rollback();
+        $entityManager->beginTransaction();
+        $entityManager->commit();
+
+        self::assertCount($eventCount, self::getDispatchedEvents());
+    }
+
     public function testDisableIgnoresCollectionUpdateAndDelete(): void
     {
         $entityManager = self::getEntityManager();
@@ -106,6 +131,35 @@ final class DeferredEntityEventDispatcherTest extends AbstractUnitTestCase
         self::assertCount($eventCount, self::getDispatchedEvents());
         self::assertEntityCount(Product::class, 1);
         self::assertEntityCount(Tag::class, 1);
+    }
+
+    public function testDispatchMergesCollectionUpdatesOfSeveralEntities(): void
+    {
+        $entityManager = self::getEntityManager();
+        $firstProduct = self::createProduct('some-name');
+        $secondProduct = self::createProduct('some-other-name');
+        $eventCount = \count(self::getDispatchedEvents());
+
+        $firstProduct->addTag(new Tag()->setName('some-tag'));
+        $firstProduct->addTag(new Tag()->setName('some-second-tag'));
+        $firstProduct->addOffer(new Offer()->setName('some-offer'));
+        $secondProduct->addTag(new Tag()->setName('some-other-tag'));
+        $entityManager->flush();
+
+        $events = \array_slice(self::getDispatchedEvents(), $eventCount);
+        self::assertCount(4, $events);
+        self::assertInstanceOf(EntityUpdatedEvent::class, $events[0]);
+        self::assertSame($firstProduct, $events[0]->getEntity());
+        self::assertEquals(
+            [
+                'offers' => [[], [1]],
+                'tags' => [[], [1, 2]],
+            ],
+            $events[0]->getChangeSet()
+        );
+        self::assertInstanceOf(EntityUpdatedEvent::class, $events[2]);
+        self::assertSame($secondProduct, $events[2]->getEntity());
+        self::assertSame(['tags' => [[], [3]]], $events[2]->getChangeSet());
     }
 
     private static function createProduct(string $name): Product

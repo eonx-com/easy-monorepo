@@ -11,6 +11,17 @@ return App::config([
                     'driver' => 'pdo_sqlite',
                     'url' => 'sqlite:///:memory:',
                 ],
+                'reporting' => [
+                    'driver' => 'pdo_sqlite',
+                    'url' => 'sqlite:///:memory:',
+                ],
+            ],
+        ],
+        'orm' => [
+            'entity_managers' => [
+                'reporting' => [
+                    'connection' => 'reporting',
+                ],
             ],
         ],
     ],
