@@ -21,11 +21,19 @@
         "symfony/messenger": "^7.4 || ^8.0"
     },
     "require-dev": {
+        "async-aws/dynamo-db": "^3.6",
         "doctrine/dbal": "^3.8 || ^4.4",
+        "eonx-com/easy-logging": "^7.2",
         "eonx-com/easy-test": "^7.2",
         "illuminate/database": "^13.0",
         "laravel/framework": "^13.0",
-        "phpunit/phpunit": "^12.5|^13.0"
+        "monolog/monolog": "^3.9",
+        "phpunit/phpunit": "^12.5|^13.0",
+        "symfony/clock": "^7.4 || ^8.0",
+        "symfony/doctrine-bridge": "^7.4 || ^8.0",
+        "symfony/filesystem": "^7.4 || ^8.0",
+        "symfony/framework-bundle": "^7.4 || ^8.0",
+        "symfony/polyfill-php83": "^1.30"
     },
     "autoload": {
         "psr-4": {
@@ -37,6 +45,9 @@
     "autoload-dev": {
         "psr-4": {
             "EonX\\EasyWebhook\\Tests\\": "tests",
+            "EonX\\EasyWebhook\\Tests\\Application\\": "tests/Application/src",
+            "EonX\\EasyWebhook\\Tests\\Application\\Bundle\\": "tests/Application/bundle",
+            "EonX\\EasyWebhook\\Tests\\Fixture\\App\\": "tests/Fixture/app/src",
             "EonX\\EasyWebhook\\Tests\\Unit\\": "tests/Unit/src",
             "EonX\\EasyWebhook\\Tests\\Unit\\Bundle\\": "tests/Unit/bundle",
             "EonX\\EasyWebhook\\Tests\\Unit\\Laravel\\": "tests/Unit/laravel"

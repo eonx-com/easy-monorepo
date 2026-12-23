@@ -13,6 +13,7 @@ use EonX\EasyWebhook\Messenger\Message\SendWebhookMessage;
 use EonX\EasyWebhook\Messenger\Middleware\RetrySendWebhookMiddleware;
 use EonX\EasyWebhook\Tests\Unit\AbstractUnitTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use stdClass;
 use Symfony\Component\DependencyInjection\Container;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Middleware\StackMiddleware;
@@ -38,6 +39,42 @@ final class RetrySendWebhookMiddlewareTest extends AbstractUnitTestCase
             ),
             0,
         ];
+    }
+
+    /**
+     * @see testHandleDoesNotSendTheMessageBack
+     */
+    public static function provideNotRetryableEnvelopeData(): iterable
+    {
+        $failedResult = new WebhookResult(
+            Webhook::create('https://eonx.com')->maxAttempt(3),
+            null,
+            new WebhookRequestFailedException('failed')
+        );
+
+        yield 'other message' => [new Envelope(new stdClass(), [new ReceivedStamp('async')])];
+
+        yield 'message without result' => [
+            new Envelope(new SendWebhookMessage('webhook-id'), [new ReceivedStamp('async')]),
+        ];
+
+        yield 'message not received from a transport' => [
+            new Envelope(new SendWebhookMessage('webhook-id')->setResult($failedResult)),
+        ];
+    }
+
+    #[DataProvider('provideNotRetryableEnvelopeData')]
+    public function testHandleDoesNotSendTheMessageBack(Envelope $envelope): void
+    {
+        $transport = new InMemoryTransport();
+        $container = new Container();
+        $container->set('async', $transport);
+        $middleware = new RetrySendWebhookMiddleware($container, new MultiplierWebhookRetryStrategy());
+
+        $result = $middleware->handle($envelope, new StackMiddleware());
+
+        self::assertSame($envelope, $result);
+        self::assertSame([], $transport->getSent());
     }
 
     #[DataProvider('provideFailedResultData')]

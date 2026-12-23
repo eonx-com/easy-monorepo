@@ -114,6 +114,7 @@
         "symfony/browser-kit": "^7.4 || ^8.0",
         "symfony/clock": "^7.4 || ^8.0",
         "symfony/monolog-bundle": "^3.11.1 || ^4.0",
+        "symfony/polyfill-php83": "^1.30",
         "symfony/process": "^7.4 || ^8.0",
         "symfony/routing": "^7.4 || ^8.0",
         "symfony/twig-bundle": "^7.4 || ^8.0",
@@ -330,6 +331,9 @@
             "EonX\\EasyUtils\\Tests\\Unit\\Bundle\\": "packages/EasyUtils/tests/Unit/bundle",
             "EonX\\EasyUtils\\Tests\\Unit\\Laravel\\": "packages/EasyUtils/tests/Unit/laravel",
             "EonX\\EasyWebhook\\Tests\\": "packages/EasyWebhook/tests",
+            "EonX\\EasyWebhook\\Tests\\Application\\": "packages/EasyWebhook/tests/Application/src",
+            "EonX\\EasyWebhook\\Tests\\Application\\Bundle\\": "packages/EasyWebhook/tests/Application/bundle",
+            "EonX\\EasyWebhook\\Tests\\Fixture\\App\\": "packages/EasyWebhook/tests/Fixture/app/src",
             "EonX\\EasyWebhook\\Tests\\Unit\\": "packages/EasyWebhook/tests/Unit/src",
             "EonX\\EasyWebhook\\Tests\\Unit\\Bundle\\": "packages/EasyWebhook/tests/Unit/bundle",
             "EonX\\EasyWebhook\\Tests\\Unit\\Laravel\\": "packages/EasyWebhook/tests/Unit/laravel"

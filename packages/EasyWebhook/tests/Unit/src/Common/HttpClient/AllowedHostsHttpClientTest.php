@@ -6,6 +6,7 @@ namespace EonX\EasyWebhook\Tests\Unit\Common\HttpClient;
 use EonX\EasyWebhook\Common\HttpClient\AllowedHostsHttpClient;
 use EonX\EasyWebhook\Tests\Unit\AbstractUnitTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\HttpClient\Exception\InvalidArgumentException;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\NoPrivateNetworkHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -235,6 +236,22 @@ final class AllowedHostsHttpClientTest extends AbstractUnitTestCase
         self::assertSame(0, $unprotectedClient->getRequestsCount());
     }
 
+    public function testResetResetsBothClients(): void
+    {
+        $protectedClient = new MockHttpClient(static fn(): MockResponse => new MockResponse('protected'));
+        $unprotectedClient = new MockHttpClient(static fn(): MockResponse => new MockResponse('unprotected'));
+        $client = new AllowedHostsHttpClient($protectedClient, $unprotectedClient, ['api.ahi.example']);
+        $client->request('GET', 'https://api.ahi.example/webhooks')
+            ->getContent();
+        $client->request('GET', 'https://other.example/webhooks')
+            ->getContent();
+
+        $client->reset();
+
+        self::assertSame(0, $protectedClient->getRequestsCount());
+        self::assertSame(0, $unprotectedClient->getRequestsCount());
+    }
+
     public function testStreamsAllowedAndProtectedResponsesTogether(): void
     {
         $baseClient = new MockHttpClient([new MockResponse('first'), new MockResponse('second')]);
@@ -325,6 +342,16 @@ final class AllowedHostsHttpClientTest extends AbstractUnitTestCase
         self::assertSame('protected', $content);
         self::assertSame(1, $protectedClient->getRequestsCount());
         self::assertSame(0, $unprotectedClient->getRequestsCount());
+    }
+
+    public function testUrlWithoutHostIsRejected(): void
+    {
+        $client = new AllowedHostsHttpClient(new MockHttpClient(), new MockHttpClient(), ['api.ahi.example']);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('host is missing in "https:/webhooks"');
+
+        $client->request('GET', 'https:/webhooks');
     }
 
     public function testWithOptionsCannotStreamAllowedAndProtectedResponsesTogether(): void

@@ -12,6 +12,28 @@ use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 
 final class RequestLimitsHttpClientTest extends AbstractUnitTestCase
 {
+    public function testAbortsWhenDeclaredContentLengthExceedsLimit(): void
+    {
+        $client = new RequestLimitsHttpClient(
+            client: new MockHttpClient(new MockResponse(\str_repeat('a', 101), [
+                'response_headers' => [
+                    'Content-Length' => '101',
+                ],
+            ])),
+            timeout: 0,
+            maxDuration: 0,
+            maxResponseBytes: 100
+        );
+
+        try {
+            $client->request('POST', 'https://example.test/big')
+                ->getHeaders();
+            self::fail('Expected the oversized response to be aborted');
+        } catch (TransportExceptionInterface $exception) {
+            self::assertTrue(WebhookResponseTooLargeException::isInChain($exception));
+        }
+    }
+
     public function testAbortsWhenResponseExceedsLimit(): void
     {
         $client = new RequestLimitsHttpClient(
@@ -137,6 +159,34 @@ final class RequestLimitsHttpClientTest extends AbstractUnitTestCase
             ->getContent();
 
         self::assertSame(50 * 1024, \strlen($content));
+    }
+
+    public function testPassesTimeoutChunkThrough(): void
+    {
+        $client = new RequestLimitsHttpClient(
+            client: new MockHttpClient(new MockResponse(['some-', '', 'body'])),
+            timeout: 0,
+            maxDuration: 0,
+            maxResponseBytes: 100
+        );
+        $response = $client->request('GET', 'https://example.test/slow');
+        $timeoutsCount = 0;
+        $content = '';
+
+        for ($streamsCount = 0; $streamsCount < 2; $streamsCount++) {
+            foreach ($client->stream($response) as $chunk) {
+                if ($chunk->isTimeout()) {
+                    $timeoutsCount++;
+
+                    break;
+                }
+
+                $content .= $chunk->getContent();
+            }
+        }
+
+        self::assertSame(1, $timeoutsCount);
+        self::assertSame('some-body', $content);
     }
 
     public function testPreservesCallerOnProgress(): void

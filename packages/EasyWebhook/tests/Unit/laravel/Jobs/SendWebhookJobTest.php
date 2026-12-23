@@ -45,6 +45,18 @@ final class SendWebhookJobTest extends AbstractUnitTestCase
         $job->assertNotReleased();
     }
 
+    public function testItDoesNotReleaseTheJobWhenWebhookIsNotFound(): void
+    {
+        $store = new ArrayStore(self::getRandomGenerator(), $this->getDataCleaner());
+        $client = new WebhookClientStub(new WebhookRequestFailedException('failed'));
+        $job = new SendWebhookJob('some-unknown-webhook', 3)
+            ->withFakeQueueInteractions();
+
+        $job->handle($client, new MultiplierWebhookRetryStrategy(), $store);
+
+        $job->assertNotReleased();
+    }
+
     public function testItReleasesTheJobWhenRequestFailed(): void
     {
         $store = new ArrayStore(self::getRandomGenerator(), $this->getDataCleaner());

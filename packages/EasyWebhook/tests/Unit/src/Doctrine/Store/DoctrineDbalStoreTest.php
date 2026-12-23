@@ -12,9 +12,19 @@ use EonX\EasyWebhook\Common\Enum\WebhookOption;
 use EonX\EasyWebhook\Common\Enum\WebhookStatus;
 use EonX\EasyWebhook\Doctrine\Store\DoctrineDbalStore;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\Uid\Uuid;
 
 final class DoctrineDbalStoreTest extends AbstractDoctrineDbalStoreTestCase
 {
+    private const string NOW = '2026-06-01 12:00:00';
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+
+        parent::tearDown();
+    }
+
     /**
      * @see testFindDueWebhooks
      */
@@ -48,28 +58,28 @@ final class DoctrineDbalStoreTest extends AbstractDoctrineDbalStoreTestCase
         $sendAfter = Carbon::parse('2026-06-02 12:00:00', 'UTC');
 
         yield 'now in UTC, send_after just ahead, not due' => [
-            self::createWebhookForSendAfter(Carbon::now('UTC')->addMinute()),
+            self::createWebhookForSendAfter(Carbon::parse(self::NOW, 'UTC')->addMinute()),
             null,
             'UTC',
             0,
         ];
 
         yield 'now in UTC+14, send_after just ahead of UTC, due' => [
-            self::createWebhookForSendAfter(Carbon::now('UTC')->addMinute()),
+            self::createWebhookForSendAfter(Carbon::parse(self::NOW, 'UTC')->addMinute()),
             null,
             'Pacific/Kiritimati',
             1,
         ];
 
         yield 'now in UTC+14, send_after just inside the window, due' => [
-            self::createWebhookForSendAfter(Carbon::now('UTC')->addHours(14)->subMinute()),
+            self::createWebhookForSendAfter(Carbon::parse(self::NOW, 'UTC')->addHours(14)->subMinute()),
             null,
             'Pacific/Kiritimati',
             1,
         ];
 
         yield 'now in UTC+14, send_after just past the window, not due' => [
-            self::createWebhookForSendAfter(Carbon::now('UTC')->addHours(14)->addMinute()),
+            self::createWebhookForSendAfter(Carbon::parse(self::NOW, 'UTC')->addHours(14)->addMinute()),
             null,
             'Pacific/Kiritimati',
             0,
@@ -125,6 +135,7 @@ final class DoctrineDbalStoreTest extends AbstractDoctrineDbalStoreTestCase
         string $timezone,
         int $expectedDue,
     ): void {
+        Carbon::setTestNow(Carbon::parse(self::NOW, 'UTC'));
         $store = $this->getStore();
         $store->store($webhook);
 
@@ -175,6 +186,18 @@ final class DoctrineDbalStoreTest extends AbstractDoctrineDbalStoreTestCase
 
         self::assertInstanceOf(WebhookInterface::class, $found);
         self::assertSame('2026-06-02 12:00:00.123456', $found->getSendAfter()?->format('Y-m-d H:i:s.u'));
+    }
+
+    public function testGenerateWebhookIdReturnsNewUuidEachTime(): void
+    {
+        $store = $this->getStore();
+
+        $firstId = $store->generateWebhookId();
+        $secondId = $store->generateWebhookId();
+
+        self::assertTrue(Uuid::isValid($firstId));
+        self::assertTrue(Uuid::isValid($secondId));
+        self::assertNotSame($firstId, $secondId);
     }
 
     public function testStore(): void
