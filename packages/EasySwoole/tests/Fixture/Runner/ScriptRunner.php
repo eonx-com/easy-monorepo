@@ -17,6 +17,8 @@ final readonly class ScriptRunner
 {
     private const string COVERAGE_FILTER_FILENAME = 'filter';
 
+    private const array COVERAGE_INI_SETTINGS = ['pcov.directory', 'pcov.enabled', 'pcov.exclude', 'xdebug.mode'];
+
     private const string SCRIPT = <<<'PHP'
         <?php
         ini_set('display_errors', 'stderr');
@@ -89,6 +91,14 @@ final readonly class ScriptRunner
                 $workingDir . '/' . self::COVERAGE_FILTER_FILENAME,
                 \serialize($codeCoverage->codeCoverage()->filter()->files())
             );
+
+            foreach (self::COVERAGE_INI_SETTINGS as $name) {
+                $value = (string) \ini_get($name);
+
+                if ($value !== '') {
+                    \array_push($command, '-d', $name . '=' . $value);
+                }
+            }
         }
 
         if ($disabledExtension !== null) {
@@ -156,7 +166,7 @@ final readonly class ScriptRunner
     {
         $codeCoverage = CodeCoverage::instance();
 
-        if ($codeCoverage->isActive()) {
+        if ($codeCoverage->isActive() && \is_dir($this->workingDir)) {
             foreach (new Finder()->in($this->workingDir)->files()->name('coverage-*') as $file) {
                 /** @var \SebastianBergmann\CodeCoverage\CodeCoverage $processCoverage */
                 $processCoverage = \unserialize($file->getContents());
