@@ -28,6 +28,22 @@ final class ApiTokenDecoderFactoryTest extends AbstractUnitTestCase
         self::assertSame($decoder, $result);
     }
 
+    public function testBuildReturnsEachDecoderOfProvider(): void
+    {
+        $firstDecoder = new BasicAuthDecoder('first');
+        $secondDecoder = new BasicAuthDecoder('second');
+        $sut = new ApiTokenDecoderFactory(
+            [new ConfigurableDecoderProviderStub([$firstDecoder, $secondDecoder])],
+            new HashedApiKeyDriver()
+        );
+
+        $firstResult = $sut->build('first');
+        $secondResult = $sut->build('second');
+
+        self::assertSame($firstDecoder, $firstResult);
+        self::assertSame($secondDecoder, $secondResult);
+    }
+
     public function testBuildSetsHashedApiKeyDriverOnApiKeyDecoder(): void
     {
         $hashedApiKeyDriver = new HashedApiKeyDriver();

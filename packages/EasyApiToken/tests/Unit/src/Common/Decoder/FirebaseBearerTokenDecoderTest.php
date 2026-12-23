@@ -39,6 +39,18 @@ final class FirebaseBearerTokenDecoderTest extends AbstractFirebaseJwtTokenTestC
         }
     }
 
+    public function testJwtTokenKeepsOriginalToken(): void
+    {
+        $jwt = $this->createToken();
+
+        $token = new BearerTokenDecoder($this->createFirebaseJwtDriver())
+            ->decode($this->createRequest([
+                'HTTP_AUTHORIZATION' => 'Bearer ' . $jwt,
+            ]));
+
+        self::assertSame($jwt, \trim((string) $token?->getOriginalToken()));
+    }
+
     public function testJwtTokenLogsReasonIfUnableToDecodeToken(): void
     {
         /** @var resource $output */

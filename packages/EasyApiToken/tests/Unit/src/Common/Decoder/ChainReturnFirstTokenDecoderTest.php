@@ -42,6 +42,11 @@ final class ChainReturnFirstTokenDecoderTest extends AbstractUnitTestCase
         self::assertNull($this->createChainReturnFirstTokenDecoder()->decode($this->createRequest()));
     }
 
+    public function testGetNameReturnsGivenName(): void
+    {
+        self::assertSame('some-chain', new ChainDecoder([], 'some-chain')->getName());
+    }
+
     private function createChainReturnFirstTokenDecoder(): ChainDecoder
     {
         return new ChainDecoder([new BasicAuthDecoder(), new ApiKeyDecoder()]);

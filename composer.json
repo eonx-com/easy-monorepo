@@ -108,7 +108,7 @@
         "phpseclib/phpseclib": "^3.0.57 || ^4.0.1",
         "phpspec/prophecy-phpunit": "^2.0",
         "phpstan/phpstan": "^1.11",
-        "psr-discovery/discovery": "^1.0.2",
+        "psr-discovery/http-client-implementations": "^1.6",
         "psr/simple-cache": "^3.0",
         "symfony/amazon-sqs-messenger": "^7.4 || ^8.0",
         "symfony/browser-kit": "^7.4 || ^8.0",

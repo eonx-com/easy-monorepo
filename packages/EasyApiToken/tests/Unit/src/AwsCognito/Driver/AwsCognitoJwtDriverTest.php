@@ -12,6 +12,7 @@ use EonX\EasyApiToken\Tests\Unit\AbstractUnitTestCase;
 use Firebase\JWT\ExpiredException;
 use Firebase\JWT\JWT;
 use Firebase\JWT\SignatureInvalidException;
+use OpenSSLAsymmetricKey;
 use PHPUnit\Framework\Attributes\DataProvider;
 use UnexpectedValueException;
 
@@ -132,6 +133,48 @@ final class AwsCognitoJwtDriverTest extends AbstractUnitTestCase
 
         $result = $this->createDriver()
             ->decode($token);
+
+        self::assertSame($claims, (array) $result);
+    }
+
+    public function testDecodeSucceedsWithEachKeyOfUserPool(): void
+    {
+        $claims = [
+            'client_id' => 'app',
+            'iss' => self::ISSUER,
+            'token_use' => 'access',
+        ];
+        $secondKey = \openssl_pkey_new();
+        self::assertInstanceOf(OpenSSLAsymmetricKey::class, $secondKey);
+        $secondKeyDetails = \openssl_pkey_get_details($secondKey);
+        self::assertIsArray($secondKeyDetails);
+        $jwkProvider = new AwsCognitoJwkProviderStub([
+            'key-1' => $this->getPublicKey(),
+            'key-2' => $secondKeyDetails['key'],
+        ]);
+        $sut = new AwsCognitoJwtDriver(new UserPoolConfig('app', 'region', 'user-pool-id'), $jwkProvider);
+
+        $firstResult = $sut->decode(JWT::encode($claims, $this->getPrivateKey(), 'RS256', 'key-1'));
+        $secondResult = $sut->decode(JWT::encode($claims, $secondKey, 'RS256', 'key-2'));
+
+        self::assertSame($claims, (array) $firstResult);
+        self::assertSame($claims, (array) $secondResult);
+    }
+
+    public function testDecodeSucceedsWithGivenAlgorithm(): void
+    {
+        $claims = [
+            'client_id' => 'app',
+            'iss' => self::ISSUER,
+            'token_use' => 'access',
+        ];
+        $sut = new AwsCognitoJwtDriver(
+            new UserPoolConfig('app', 'region', 'user-pool-id'),
+            new AwsCognitoJwkProviderStub([self::KEY_ID => $this->getPublicKey()]),
+            defaultJwtAlgorithm: 'RS512'
+        );
+
+        $result = $sut->decode(JWT::encode($claims, $this->getPrivateKey(), 'RS512', self::KEY_ID));
 
         self::assertSame($claims, (array) $result);
     }

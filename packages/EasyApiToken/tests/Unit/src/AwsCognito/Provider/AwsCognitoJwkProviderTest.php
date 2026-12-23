@@ -60,6 +60,55 @@ final class AwsCognitoJwkProviderTest extends AbstractUnitTestCase
         self::assertSame(self::normalizePem(self::getFixturePublicKey()), self::normalizePem($result[self::KEY_ID]));
     }
 
+    public function testGetJwksFetchesKeysAgainWhenTheirCacheIsExpired(): void
+    {
+        $httpClient = new MockHttpClient(
+            static fn(): JsonMockResponse => new JsonMockResponse(['keys' => [self::createJwk()]])
+        );
+        $provider = new AwsCognitoJwkProvider(new ArrayAdapter(), 0, $httpClient);
+        $userPoolConfig = self::createUserPoolConfig();
+
+        $provider->getJwks($userPoolConfig);
+        $provider->getJwks($userPoolConfig);
+
+        self::assertSame(2, $httpClient->getRequestsCount());
+    }
+
+    public function testGetJwksReturnsAllKeysOfEachUserPool(): void
+    {
+        $firstPublicKey = self::normalizePem(self::getFixturePublicKey());
+        $secondPublicKey = self::normalizePem(self::createPublicKey());
+        $thirdPublicKey = self::normalizePem(self::createPublicKey());
+        $firstPoolResponse = new JsonMockResponse([
+            'keys' => [
+                ['kid' => 'key-1'] + self::createJwk($firstPublicKey),
+                ['kid' => 'key-2'] + self::createJwk($secondPublicKey),
+            ],
+        ]);
+        $secondPoolResponse = new JsonMockResponse([
+            'keys' => [['kid' => 'key-3'] + self::createJwk($thirdPublicKey)],
+        ]);
+        $httpClient = new MockHttpClient([$firstPoolResponse, $secondPoolResponse]);
+        $provider = new AwsCognitoJwkProvider(new ArrayAdapter(), 3600, $httpClient);
+
+        $firstPoolKeys = $provider->getJwks(new UserPoolConfig('app', 'region', 'pool-1'));
+        $secondPoolKeys = $provider->getJwks(new UserPoolConfig('app', 'region', 'pool-2'));
+
+        self::assertSame(
+            ['key-1' => $firstPublicKey, 'key-2' => $secondPublicKey],
+            \array_map(self::normalizePem(...), $firstPoolKeys)
+        );
+        self::assertSame(['key-3' => $thirdPublicKey], \array_map(self::normalizePem(...), $secondPoolKeys));
+        self::assertSame(
+            'https://cognito-idp.region.amazonaws.com/pool-1/.well-known/jwks.json',
+            $firstPoolResponse->getRequestUrl()
+        );
+        self::assertSame(
+            'https://cognito-idp.region.amazonaws.com/pool-2/.well-known/jwks.json',
+            $secondPoolResponse->getRequestUrl()
+        );
+    }
+
     public function testGetJwksReturnsKeyAbleToVerifySignedJwt(): void
     {
         $httpClient = new MockHttpClient(new JsonMockResponse(['keys' => [self::createJwk()]]));
@@ -108,11 +157,11 @@ final class AwsCognitoJwkProviderTest extends AbstractUnitTestCase
     /**
      * @return array<string, string>
      */
-    private static function createJwk(): array
+    private static function createJwk(?string $publicKey = null): array
     {
-        $publicKey = \openssl_pkey_get_public(self::getFixturePublicKey());
-        self::assertInstanceOf(OpenSSLAsymmetricKey::class, $publicKey);
-        $details = \openssl_pkey_get_details($publicKey);
+        $key = \openssl_pkey_get_public($publicKey ?? self::getFixturePublicKey());
+        self::assertInstanceOf(OpenSSLAsymmetricKey::class, $key);
+        $details = \openssl_pkey_get_details($key);
         self::assertIsArray($details);
 
         return [
@@ -123,6 +172,16 @@ final class AwsCognitoJwkProviderTest extends AbstractUnitTestCase
             'n' => JWT::urlsafeB64Encode($details['rsa']['n']),
             'use' => 'sig',
         ];
+    }
+
+    private static function createPublicKey(): string
+    {
+        $key = \openssl_pkey_new();
+        self::assertInstanceOf(OpenSSLAsymmetricKey::class, $key);
+        $details = \openssl_pkey_get_details($key);
+        self::assertIsArray($details);
+
+        return $details['key'];
     }
 
     private static function createUserPoolConfig(): UserPoolConfig

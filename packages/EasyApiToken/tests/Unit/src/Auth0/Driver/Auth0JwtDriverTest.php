@@ -12,7 +12,11 @@ use Firebase\JWT\JWT;
 use OpenSSLCertificate;
 use OpenSSLCertificateSigningRequest;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PsrDiscovery\Implementations\Psr18\Clients;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Psr18Client;
+use Symfony\Component\HttpClient\Response\JsonMockResponse;
 
 final class Auth0JwtDriverTest extends AbstractUnitTestCase
 {
@@ -25,6 +29,13 @@ final class Auth0JwtDriverTest extends AbstractUnitTestCase
     private const string KEY = '1234567890123456789012345678901234567890123456789012345678901234';
 
     private const string TENANT_ISSUER = 'https://example.com/';
+
+    protected function tearDown(): void
+    {
+        Clients::use(null);
+
+        parent::tearDown();
+    }
 
     /**
      * @see testDecodeSucceedsWithAuthorizedIssuer
@@ -73,11 +84,6 @@ final class Auth0JwtDriverTest extends AbstractUnitTestCase
             'token' => JWT::encode($validClaims, \strrev(self::KEY), 'HS256'),
             'expectedMessage' => 'Cannot verify signature',
         ];
-
-        yield 'token signed with algorithm that is not allowed' => [
-            'token' => JWT::encode($validClaims, self::KEY, 'HS512'),
-            'expectedMessage' => 'Expected token signed with "HS256" algorithm, but token uses "HS512"',
-        ];
     }
 
     /**
@@ -100,6 +106,41 @@ final class Auth0JwtDriverTest extends AbstractUnitTestCase
         $this->expectExceptionMessage('Auth0 requires at least one authorized issuer');
 
         $this->createDriver([]);
+    }
+
+    public function testDecodeFetchesPublicKeyAgainWhenItsCacheIsExpired(): void
+    {
+        $privateKey = (string) \file_get_contents(__DIR__ . '/../../../../Fixture/keys/jwt_private.pem');
+        $jwks = [
+            'keys' => [
+                [
+                    'kid' => 'key-id',
+                    'x5c' => [$this->createCertificate($privateKey)],
+                ],
+            ],
+        ];
+        $httpClient = new MockHttpClient(static fn(): JsonMockResponse => new JsonMockResponse($jwks));
+        Clients::use(new Psr18Client($httpClient));
+        $claims = [
+            'aud' => self::AUDIENCE,
+            'exp' => \time() + 60,
+            'iss' => self::ISSUER,
+        ];
+        $token = JWT::encode($claims, $privateKey, 'RS256', 'key-id');
+        $sut = new Auth0JwtDriver(
+            [self::AUDIENCE],
+            [self::ISSUER],
+            self::DOMAIN,
+            cache: new ArrayAdapter(),
+            cacheTtl: 0
+        );
+
+        $firstResult = $sut->decode($token);
+        $secondResult = $sut->decode($token);
+
+        self::assertSame($claims, $firstResult);
+        self::assertSame($claims, $secondResult);
+        self::assertSame(2, $httpClient->getRequestsCount());
     }
 
     #[DataProvider('provideAuthorizedIssuers')]
@@ -132,6 +173,22 @@ final class Auth0JwtDriverTest extends AbstractUnitTestCase
         $result = $sut->decode(JWT::encode($claims, $privateKey, 'RS256', 'key-id'));
 
         self::assertSame($claims, $result);
+    }
+
+    public function testDecodeThrowsWithAlgorithmOutsideAllowedList(): void
+    {
+        $sut = new Auth0JwtDriver(
+            [self::AUDIENCE],
+            [self::ISSUER],
+            self::DOMAIN,
+            self::KEY,
+            allowedAlgorithms: ['RS256']
+        );
+
+        $this->expectException(InvalidEasyApiTokenFromRequestException::class);
+        $this->expectExceptionMessage('Expected token signed with "RS256" algorithm, but token uses "HS256"');
+
+        $sut->decode($this->createToken(self::ISSUER));
     }
 
     #[DataProvider('provideInvalidTokens')]
@@ -184,6 +241,21 @@ final class Auth0JwtDriverTest extends AbstractUnitTestCase
         self::assertSame(['read'], $result['scopes']);
         self::assertSame('some-user-id', $result['sub']);
         self::assertSame(60, $result['exp'] - $result['iat']);
+    }
+
+    public function testEncodeUsesGivenAudience(): void
+    {
+        $sut = new Auth0JwtDriver(
+            ['some-audience', 'another-audience'],
+            [self::ISSUER],
+            self::DOMAIN,
+            self::KEY,
+            'another-audience'
+        );
+
+        $token = $sut->encode([]);
+
+        self::assertSame('another-audience', $sut->decode($token)['aud']);
     }
 
     private function createCertificate(string $privateKey): string
