@@ -14,6 +14,7 @@ final class LoggerAwareChangeNameMiddlewareStub implements MiddlewareInterface, 
 
     public function __construct(
         private ChangeNameMiddlewareStub $decorated,
+        private ?string $logName = null,
     ) {}
 
     public function handle(mixed $input, callable $next): mixed
@@ -22,7 +23,10 @@ final class LoggerAwareChangeNameMiddlewareStub implements MiddlewareInterface, 
             $previousName = $input->getName();
 
             $this->decorated->handle($input, function (InputStub $input) use ($previousName): InputStub {
-                $this->log(\sprintf('Changed name "%s" to "%s"', $previousName, $input->getName()));
+                $this->log(
+                    \sprintf('Changed name "%s" to "%s"', $previousName, $input->getName()),
+                    $this->logName
+                );
 
                 return $input;
             });

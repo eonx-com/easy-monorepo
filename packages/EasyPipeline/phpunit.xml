@@ -16,6 +16,7 @@
 
     <source ignoreSuppressionOfDeprecations="true">
         <include>
+            <directory>laravel</directory>
             <directory>src</directory>
         </include>
     </source>
