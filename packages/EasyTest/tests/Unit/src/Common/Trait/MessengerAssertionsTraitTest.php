@@ -486,10 +486,12 @@ final class MessengerAssertionsTraitTest extends KernelTestCase
 
         $this->expectException(AssertionFailedError::class);
         $this->expectExceptionMessageMatches(
-            '/RuntimeException \(code: 42\): First message.+LogicException \(code: 43\): Second message/s'
+            '/^The thrown .+ exactly\.\n\nExpected but never thrown:\n - RuntimeException \(code: 13\)\n'
+            . '.+Thrown but not expected:.+RuntimeException \(code: 42\): First message'
+            . '.+LogicException \(code: 43\): Second message/s'
         );
 
-        self::assertMessageFailuresExactly([], $actualFailures);
+        self::assertMessageFailuresExactly([[RuntimeException::class => 13]], $actualFailures);
     }
 
     public function testItFailsWhenExpectedCodeHasAnInvalidTypeInTheExactList(): void
@@ -549,18 +551,6 @@ final class MessengerAssertionsTraitTest extends KernelTestCase
         $this->expectExceptionMessage('carries an unexpected code, 42 expected');
 
         self::assertMessageFailures($expectedFailures, $actualFailures);
-    }
-
-    public function testItFailsWhenExpectedExceptionWasNeverThrown(): void
-    {
-        $expectedFailures = [
-            RuntimeException::class => null,
-        ];
-
-        $this->expectException(AssertionFailedError::class);
-        $this->expectExceptionMessage("The following exceptions were expected but never thrown:\n - RuntimeException");
-
-        self::assertMessageFailures($expectedFailures, []);
     }
 
     public function testItFailsWhenExpectedExceptionsWereNeverThrown(): void

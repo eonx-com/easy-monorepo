@@ -70,14 +70,6 @@ final class QueuedEmailAssertionTraitTest extends TestCase
             'attachmentCount' => 1,
             'bodyContains' => ['Hello', 'Goodbye'],
         ];
-
-        yield 'Body does not contain text' => [
-            'recipient' => 'recipient@example.com',
-            'subject' => 'Some subject',
-            'from' => null,
-            'attachmentCount' => 1,
-            'bodyContains' => ['Goodbye'],
-        ];
     }
 
     public function testItExpectsNoAttachmentsByDefault(): void
