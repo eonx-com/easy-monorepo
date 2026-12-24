@@ -11,6 +11,7 @@ use EonX\EasyTest\Common\Trait\ContainerServiceTrait;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpKernel\KernelInterface;
 
 abstract class AbstractApplicationTestCase extends KernelTestCase
 {
@@ -46,6 +47,13 @@ abstract class AbstractApplicationTestCase extends KernelTestCase
         $_SERVER = $this->server;
         \putenv('APP_RUNTIME_MODE');
         \putenv('LAMBDA_REQUEST_CONTEXT');
+    }
+
+    protected static function createKernel(array $options = []): KernelInterface
+    {
+        Bref::reset();
+
+        return parent::createKernel($options);
     }
 
     protected static function getKernelClass(): string

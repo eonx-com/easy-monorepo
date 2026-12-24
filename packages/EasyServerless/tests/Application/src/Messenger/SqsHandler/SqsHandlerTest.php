@@ -88,6 +88,18 @@ final class SqsHandlerTest extends AbstractApplicationTestCase
             45,
         ];
 
+        yield 'retry delay is limited' => [
+            new RecoverableMessageHandlingException('First', retryDelay: 50000000),
+            null,
+            42000,
+        ];
+
+        yield 'retry delay is rounded up' => [
+            new RecoverableMessageHandlingException('First', retryDelay: 1500),
+            null,
+            2,
+        ];
+
         yield 'second handler fails with a shorter retry delay' => [
             new RecoverableMessageHandlingException('First', retryDelay: 30000),
             new RecoverableMessageHandlingException('Second', retryDelay: 20000),
