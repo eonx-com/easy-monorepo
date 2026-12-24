@@ -4,8 +4,10 @@ declare(strict_types=1);
 namespace EonX\EasyServerless\Tests\Unit\Datadog\Helper;
 
 use EonX\EasyServerless\Datadog\Helper\RootSpanHelper;
+use EonX\EasyServerless\Tests\Fixture\Runner\ScriptRunner;
 use EonX\EasyServerless\Tests\Unit\AbstractUnitTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 
 use function DDTrace\root_span;
@@ -44,6 +46,61 @@ final class RootSpanHelperTest extends AbstractUnitTestCase
         yield 'no status, cli, enable off overrides enable_cli' => [false, true, '0', '1', 'cli', false];
     }
 
+    /**
+     * @see testGetPhpRuntimeInfoReturnsOpcacheInfo
+     */
+    public static function provideOpcacheIniSettings(): iterable
+    {
+        yield 'disabled' => [
+            [
+                'display_errors' => '0',
+                'log_errors' => '0',
+                'opcache.enable' => '0',
+                'opcache.enable_cli' => '1',
+                'opcache.jit' => 'tracing',
+                'opcache.jit_buffer_size' => '64M',
+                'opcache.restrict_api' => '/some-path',
+            ],
+            'false',
+            'false',
+        ];
+
+        yield 'enabled' => [
+            [
+                'opcache.enable' => '1',
+                'opcache.enable_cli' => '1',
+                'opcache.jit' => 'disable',
+            ],
+            'true',
+            'false',
+        ];
+
+        yield 'enabled with JIT, status is restricted' => [
+            [
+                'display_errors' => '0',
+                'log_errors' => '0',
+                'opcache.enable' => '1',
+                'opcache.enable_cli' => '1',
+                'opcache.jit' => 'tracing',
+                'opcache.jit_buffer_size' => '64M',
+                'opcache.restrict_api' => '/some-path',
+            ],
+            'true',
+            'true',
+        ];
+
+        yield 'enabled, status is restricted' => [
+            [
+                'opcache.enable' => '1',
+                'opcache.enable_cli' => '1',
+                'opcache.jit' => 'disable',
+                'opcache.restrict_api' => '/some-path',
+            ],
+            'true',
+            'false',
+        ];
+    }
+
     #[RunInSeparateProcess]
     public function testAddPhpRuntimeInfoAddsTagsAndMetricsToRootSpan(): void
     {
@@ -72,6 +129,25 @@ final class RootSpanHelperTest extends AbstractUnitTestCase
         RootSpanHelper::addPhpRuntimeInfo();
 
         $this->addToAssertionCount(1);
+    }
+
+    #[DataProvider('provideOpcacheIniSettings')]
+    #[RequiresPhpExtension('Zend OPcache')]
+    public function testGetPhpRuntimeInfoReturnsOpcacheInfo(
+        array $iniSettings,
+        string $expectedOpcacheEnabled,
+        string $expectedJitEnabled,
+    ): void {
+        $process = ScriptRunner::run(
+            'echo json_encode(EonX\EasyServerless\Datadog\Helper\RootSpanHelper::getPhpRuntimeInfo());',
+            iniSettings: $iniSettings
+        );
+
+        /** @var array<string, string> $runtimeInfo */
+        $runtimeInfo = \json_decode($process->getOutput(), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertSame($expectedOpcacheEnabled, $runtimeInfo['php.opcache.enabled']);
+        self::assertSame($expectedJitEnabled, $runtimeInfo['php.opcache.jit.enabled']);
+        self::assertSame('', $process->getErrorOutput());
     }
 
     public function testGetPhpRuntimeInfoSucceeds(): void
